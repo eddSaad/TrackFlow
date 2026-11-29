@@ -1,0 +1,97 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway
+
+  # Charge .env en local (en prod : vraies variables d'environnement / secrets K8s)
+  config:
+    import: optional:file:.env[.properties]
+
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          http-client:
+            connect-timeout: 2s
+            read-timeout: 10s
+          routes:
+            - id: identity
+              uri: ${IDENTITY_URI:http://localhost:8081}
+              predicates:
+                - Path=/v1/api/auth/**
+
+            - id: shipment
+              uri: ${SHIPMENT_URI:http://localhost:8083}
+              predicates:
+                - Path=/v1/api/shipment/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: shipmentCircuitBreaker
+                    fallbackUri: forward:/fallback/shipment
+                    statusCodes:
+                      - 500
+                      - 502
+                      - 503
+                      - 504
+
+            - id: tracking
+              uri: ${TRACKING_URI:http://localhost:8082}
+              predicates:
+                - Path=/v1/api/tracking/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: trackingCircuitBreaker
+                    fallbackUri: forward:/fallback/tracking
+                    statusCodes:
+                      - 500
+                      - 502
+                      - 503
+                      - 504
+
+# --- Niveau racine (et non sous "spring:") ---
+
+jwt:
+  secret: ${JWT_SECRET}
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+    instances:
+      shipmentCircuitBreaker:
+        baseConfig: default
+      trackingCircuitBreaker:
+        baseConfig: default
+  timelimiter:
+    configs:
+      default:
+        timeoutDuration: 10s   # le défaut (1s) provoque des fallbacks parasites
+    instances:
+      shipmentCircuitBreaker:
+        baseConfig: default
+      trackingCircuitBreaker:
+        baseConfig: default
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  pattern:
+    level: "%5p [%X{correlationId:-}]"
