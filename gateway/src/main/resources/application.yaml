@@ -5,7 +5,7 @@ spring:
   application:
     name: gateway
 
-  # Charge .env en local (en prod : vraies variables d'environnement / secrets K8s)
+  # Charge .env en local (en prod : variables d'environnement / secrets K8s)
   config:
     import: optional:file:.env[.properties]
 
@@ -18,12 +18,17 @@ spring:
             read-timeout: 10s
           routes:
             - id: identity
-              uri: ${IDENTITY_URI:http://localhost:8081}
+              uri: lb://identity-service
               predicates:
                 - Path=/v1/api/auth/**
 
+            - id: customer
+              uri: lb://identity-service
+              predicates:
+                - Path=/v1/api/customer/**
+
             - id: shipment
-              uri: ${SHIPMENT_URI:http://localhost:8083}
+              uri: lb://shipment-service
               predicates:
                 - Path=/v1/api/shipment/**
               filters:
@@ -38,7 +43,7 @@ spring:
                       - 504
 
             - id: tracking
-              uri: ${TRACKING_URI:http://localhost:8082}
+              uri: lb://tracking-service
               predicates:
                 - Path=/v1/api/tracking/**
               filters:
@@ -53,6 +58,11 @@ spring:
                       - 504
 
 # --- Niveau racine (et non sous "spring:") ---
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
 
 jwt:
   secret: ${JWT_SECRET}
@@ -76,7 +86,7 @@ resilience4j:
   timelimiter:
     configs:
       default:
-        timeoutDuration: 10s   # le défaut (1s) provoque des fallbacks parasites
+        timeoutDuration: 10s
     instances:
       shipmentCircuitBreaker:
         baseConfig: default
