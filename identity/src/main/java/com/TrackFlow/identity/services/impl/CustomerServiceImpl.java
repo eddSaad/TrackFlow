@@ -4,6 +4,7 @@ import com.TrackFlow.identity.dtos.entities.CustomerDTO;
 import com.TrackFlow.identity.entities.Customer;
 import com.TrackFlow.identity.repositories.CustomerRepository;
 import com.TrackFlow.identity.services.CustomerService;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +19,7 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasRole('AGENT')")
     public Customer findOrCreateCustomer(CustomerDTO customerDTO){
         return customerRepository
                 .findByIdTypeAndIdNumber(

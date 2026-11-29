@@ -1,5 +1,6 @@
 package com.TrackFlow.identity.dtos.request;
 
+import com.TrackFlow.identity.entities.enums.IdType;
 import jakarta.validation.constraints.*;
 import java.time.LocalDate;
 
@@ -13,9 +14,13 @@ public record RegisterRequest(
         @Size(max = 30)
         String lastName,
 
+        @NotNull
+        IdType idType,
+
         @NotBlank
         @Size(max = 20)
-        String cin,
+        String idNumber,
+
 
         @NotBlank
         @Email

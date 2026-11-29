@@ -1,8 +1,7 @@
 package com.TrackFlow.identity.exceptions;
 
 import com.TrackFlow.identity.dtos.exceptions.ExceptionDTO;
-import com.TrackFlow.identity.exceptions.exceptions.CinAlreadyExistsException;
-import com.TrackFlow.identity.exceptions.exceptions.EmailAlreadyExistsException;
+import com.TrackFlow.identity.exceptions.exceptions.*;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.http.HttpStatus;
@@ -58,12 +57,30 @@ public class GlobalExceptionHandler {
                 "Malformed or unreadable request body");
     }
 
+    @ExceptionHandler(InvalidCodeException.class)
+    public ResponseEntity<ExceptionDTO> handleInvalidCode(InvalidCodeException ex) {
+        return buildResponse(HttpStatus.BAD_REQUEST,
+                ex.getMessage());
+    }
+
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ExceptionDTO> handleMethodNotSupported(
             HttpRequestMethodNotSupportedException ex) {
 
         return buildResponse(HttpStatus.METHOD_NOT_ALLOWED,
                 "HTTP method not supported");
+    }
+
+    @ExceptionHandler(InvalidRegistrationSessionException.class)
+    public ResponseEntity<ExceptionDTO> handleInvalidSession(InvalidRegistrationSessionException ex) {
+        return buildResponse(HttpStatus.BAD_REQUEST,
+                ex.getMessage());
+    }
+
+    @ExceptionHandler(ContactVerificationFailedException.class)
+    public ResponseEntity<ExceptionDTO> handleContactVerificationFailed(ContactVerificationFailedException ex) {
+        return buildResponse(HttpStatus.BAD_REQUEST,
+                ex.getMessage());
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)

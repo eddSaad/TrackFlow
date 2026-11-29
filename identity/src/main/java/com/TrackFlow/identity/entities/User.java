@@ -1,11 +1,10 @@
 package com.TrackFlow.identity.entities;
 
+import com.TrackFlow.identity.entities.enums.IdType;
 import com.TrackFlow.identity.entities.enums.Role;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -14,7 +13,8 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
-@Table(name = "users")
+@Table(name = "users",
+        uniqueConstraints = @UniqueConstraint(columnNames = {"id_type", "id_number"}))
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -34,10 +34,16 @@ public class User {
     @Column(name = "last_name", length = 30, nullable = false)
     private String lastName;
 
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(name = "id_type", nullable = false)
+    private IdType idType;
+
     @NotBlank
     @Size(max = 20)
-    @Column(unique = true, nullable = false, length = 20)
-    private String cin;
+    @Column(nullable = false, length = 20)
+    private String idNumber;
+
 
     @NotBlank
     @Email
@@ -49,7 +55,7 @@ public class User {
     private String password;
 
     @Pattern(regexp = "^\\+?[0-9]{8,15}$")
-    @Column(name = "phone_number", length = 15)
+    @Column(nullable = false, name = "phone_number", length = 15)
     private String phoneNumber;
 
     @Past
@@ -71,6 +77,8 @@ public class User {
     private boolean enabled = true;
 
     @OneToOne(mappedBy = "user")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private Customer customer;
 
 }

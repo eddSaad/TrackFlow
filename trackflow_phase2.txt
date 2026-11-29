@@ -1,0 +1,92 @@
+TRACKFLOW - PHASE 2
+===================
+
+ETAPE 0 : CORRECTIONS AVANT LA PHASE 2
+--------------------------------------
+- Supprimer Flyway : dependance, dossier db/migration, proprietes spring.flyway.*
+  ddl-auto=update en dev
+- S2  : reactiver @PreAuthorize sur addShipment
+- S4  : createdBy = subject du JWT
+- S10 : appel a identity hors transaction ; documenter @Retryable
+- S11 : delais RestClient 2 s / 3 s ; erreur 5xx d'identity -> 502/503
+- Secrets JWT et base : gardes en clair pour le dev (a corriger en phase de durcissement)
+
+
+FONCTIONNALITES
+---------------
+
+1. pricing-service (nouveau)
+   - Services : STANDARD, EXPRESS
+   - Table city : code, nom, latitude, longitude
+     (distance a vol d'oiseau, formule de Haversine - A CONFIRMER)
+   - Table tariff (une ligne par service) :
+     baseFee, ratePerKm, ratePerKg, baseDays, kmPerDay
+   - Prix  = baseFee + km x ratePerKm + poids x ratePerKg
+   - Delai = baseDays + arrondi superieur(km / kmPerDay)
+   - GET  /v1/api/pricing/cities : liste des villes
+   - POST /v1/api/pricing/quote  : ville origine, ville destination, poids, service
+                                   -> prix, devise, distance km, delai en jours
+   - Pricing indisponible : 503, jamais de prix par defaut
+
+2. Integration a la creation d'une expedition (shipment)
+   - La requete de creation recoit originCity, destinationCity, serviceLevel
+   - Shipment appelle le devis cote serveur ; jamais de prix venu de la requete
+   - Stocke : service, prix, distance, date de livraison estimee
+     (date de creation + delai)
+   - L'agent peut aussi appeler le devis seul avant de creer
+
+3. Liste de mes expeditions (client)
+   - GET /v1/api/shipment/client, pagine
+
+4. ADMIN
+   - Cree les comptes AGENT et DELIVERY_PERSON
+   - Modifie les tarifs (table tariff), avec updatedAt et updatedBy
+   - Pas de grille versionnee en phase 2
+
+5. DELIVERY_PERSON (livreur)
+   - Passe le statut a DELIVERED apres signature du client (mecanisme a discuter)
+   - Peut creer une expedition lors d'une collecte chez le client
+     (meme endpoint / meme procedure que AGENT : a decider)
+   - Sans affectation (phase 3) : transitions limitees
+     (ex. OUT_FOR_DELIVERY -> DELIVERED ou FAILED), limite connue
+
+6. Outbox transactionnel
+   - A planifier au moment d'ajouter les nouveaux evenements, avant la notification
+   - Verifier : relais sans double envoi en multi-instances, purge des lignes publiees
+
+7. Notification de statut
+   - notification consomme shipment.status-changed
+   - Envoie un email si le client en a un
+
+
+ORDRE PROPOSE
+-------------
+1. Etape 0
+2. pricing-service
+3. Integration a la creation
+4. Liste de mes expeditions
+5. ADMIN
+6. DELIVERY_PERSON
+7. Outbox
+8. Notification de statut
+
+
+DECISIONS OUVERTES
+------------------
+- Distance : Haversine sur coordonnees (propose) ou table de distances ville a ville
+- Acces au devis : quels roles (AGENT, SERVICE)
+- Signature de livraison : ou la stocker, comment la prendre
+- Livreur : endpoint de creation commun avec AGENT ou non
+- Notification : contact client obtenu par appel a identity (token SERVICE, propose)
+  ou email dans l'evenement
+
+
+PLUS TARD (PHASE DE DURCISSEMENT ET REVISION DU PROJET)
+-------------------------------------------------------
+- Rate limiting et journal d'audit (dont find-or-create et ses garde-fous CIN)
+- Tests de charge de chaque fonctionnalite (avant le rate limiting)
+- Geocodage a partir des adresses
+- Grille tarifaire versionnee
+- Canal SMS
+- Affectation des livreurs (phase 3, repartition)
+- Secrets en variables d'environnement

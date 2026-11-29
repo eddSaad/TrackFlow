@@ -2,9 +2,7 @@ package com.TrackFlow.identity.entities;
 
 import com.TrackFlow.identity.entities.enums.IdType;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 import java.util.UUID;
 
@@ -39,5 +37,7 @@ public class Customer {
 
     @OneToOne
     @JoinColumn(name = "user_id")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private User user;
 }

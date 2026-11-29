@@ -3,6 +3,7 @@ package com.TrackFlow.identity;
 import com.TrackFlow.identity.dtos.request.LoginRequest;
 import com.TrackFlow.identity.dtos.request.RegisterRequest;
 import com.TrackFlow.identity.entities.User;
+import com.TrackFlow.identity.entities.enums.IdType;
 import com.TrackFlow.identity.entities.enums.Role;
 import com.TrackFlow.identity.repositories.UserRepository;
 import tools.jackson.databind.JsonNode;
@@ -49,8 +50,8 @@ class AuthIntegrationTest {
         userRepository.deleteAll();
     }
 
-    private RegisterRequest registerRequest(String email, String cin) {
-        return new RegisterRequest("Saad", "Ait", cin, email, "password123",
+    private RegisterRequest registerRequest(String email, String idNumber) {
+        return new RegisterRequest("Saad", "Ait", IdType.CIN, idNumber, email, "password123",
                 "+212600000000", LocalDate.of(2000, 1, 1), "Marrakech");
     }
 
@@ -123,7 +124,7 @@ class AuthIntegrationTest {
     @Test
     @DisplayName("register with invalid body -> 400 and nothing persisted")
     void register_invalid() throws Exception {
-        RegisterRequest invalid = new RegisterRequest("Saad", "Ait", "AB123456", "bad-email",
+        RegisterRequest invalid = new RegisterRequest("Saad", "Ait", IdType.CIN,"AB123456", "bad-email",
                 "short", null, null, null);
 
         mockMvc.perform(post(REGISTER)

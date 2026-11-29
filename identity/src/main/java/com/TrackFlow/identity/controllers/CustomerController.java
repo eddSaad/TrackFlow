@@ -4,6 +4,7 @@ import com.TrackFlow.identity.dtos.entities.CustomerDTO;
 import com.TrackFlow.identity.dtos.response.CustomerResponse;
 import com.TrackFlow.identity.entities.Customer;
 import com.TrackFlow.identity.services.CustomerService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -21,7 +22,7 @@ public class CustomerController {
     }
     @PostMapping("/find-or-create")
     public ResponseEntity<CustomerResponse> findOrCreateCustomer(
-            @RequestBody CustomerDTO customerDTO) {
+            @Valid @RequestBody CustomerDTO customerDTO) {
 
         Customer customer = customerServiceImpl.findOrCreateCustomer(customerDTO);
 

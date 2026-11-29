@@ -15,7 +15,7 @@ public class RestClientConfig {
     @Bean
     public RestClient identityRestClient(@Value("${identity.base-url}") String baseUrl) {
         return RestClient.builder()
-                .baseUrl("http://localhost:8081")
+                .baseUrl(baseUrl)
                 .requestInterceptor((request, body, execution) -> {
                     Authentication auth = SecurityContextHolder.getContext().getAuthentication();
                     if (auth instanceof JwtAuthenticationToken jwtAuth) {

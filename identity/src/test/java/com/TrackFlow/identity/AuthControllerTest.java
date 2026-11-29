@@ -5,6 +5,7 @@ import com.TrackFlow.identity.dtos.request.LoginRequest;
 import com.TrackFlow.identity.dtos.request.RegisterRequest;
 import com.TrackFlow.identity.dtos.response.LoginResponse;
 import com.TrackFlow.identity.dtos.response.RegisterResponse;
+import com.TrackFlow.identity.entities.enums.IdType;
 import com.TrackFlow.identity.entities.enums.Role;
 import com.TrackFlow.identity.exceptions.GlobalExceptionHandler;
 import com.TrackFlow.identity.exceptions.exceptions.CinAlreadyExistsException;
@@ -56,7 +57,7 @@ class AuthControllerTest {
     @MockitoBean private UserDetailsService userDetailsService;
 
     private RegisterRequest validRegister() {
-        return new RegisterRequest("Saad", "Ait", "AB123456", "saad@example.com",
+        return new RegisterRequest("Saad", "Ait", IdType.CIN, "AB123456", "saad@example.com",
                 "password123", "+212600000000", LocalDate.of(2000, 1, 1), "Marrakech");
     }
 
@@ -82,7 +83,7 @@ class AuthControllerTest {
     @Test
     @DisplayName("POST /register with invalid fields -> 400 listing the fields")
     void register_validationError() throws Exception {
-        RegisterRequest invalid = new RegisterRequest("", "Ait", "AB123456", "not-an-email",
+        RegisterRequest invalid = new RegisterRequest("", "Ait", IdType.CIN, "AB123456", "not-an-email",
                 "short", "abc", LocalDate.now().plusDays(1), "Marrakech");
 
         mockMvc.perform(post(REGISTER)
