@@ -3,6 +3,7 @@ package com.TrackFlow.shipment;
 import com.TrackFlow.shipment.dtos.entitiesDTO.CustomerDTO;
 import com.TrackFlow.shipment.dtos.requests.CreateShipmentRequest;
 import com.TrackFlow.shipment.dtos.requests.UpdateStatusRequest;
+import com.TrackFlow.shipment.dtos.response.CustomerResponse;
 import com.TrackFlow.shipment.dtos.response.ShipmentResponse;
 import com.TrackFlow.shipment.entities.Shipment;
 import com.TrackFlow.shipment.entities.ShipmentStatusHistory;
@@ -25,7 +26,8 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-
+import com.TrackFlow.shipment.services.implementations.IdentityClient;
+import org.springframework.context.ApplicationEventPublisher;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Optional;
@@ -45,6 +47,12 @@ public class ShipmentServiceImplTest {
 
     @Mock
     TrackingNumberGenerator trackingNumberGenerator;
+
+    @Mock
+    IdentityClient identityClient;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     ShipmentServiceImpl shipmentService;
@@ -89,6 +97,8 @@ public class ShipmentServiceImplTest {
 
     @Test
     void shouldSaveShipmentWithRequestDataWhenAddShipment() {
+        when(identityClient.getCustomerIdByIdNumber(any(CustomerDTO.class)))
+                .thenReturn(new CustomerResponse(customerId));
         when(trackingNumberGenerator.generate()).thenReturn("TF-TEST000001");
         when(shipmentRepository.save(any(Shipment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -111,6 +121,8 @@ public class ShipmentServiceImplTest {
 
     @Test
     void shouldCreateInitialStatusHistoryWhenAddShipment() {
+        when(identityClient.getCustomerIdByIdNumber(any(CustomerDTO.class)))
+                .thenReturn(new CustomerResponse(customerId));
         when(trackingNumberGenerator.generate()).thenReturn("TF-TEST000001");
         when(shipmentRepository.save(any(Shipment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));

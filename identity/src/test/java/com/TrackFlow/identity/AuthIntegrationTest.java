@@ -5,6 +5,7 @@ import com.TrackFlow.identity.dtos.request.RegisterRequest;
 import com.TrackFlow.identity.entities.User;
 import com.TrackFlow.identity.entities.enums.IdType;
 import com.TrackFlow.identity.entities.enums.Role;
+import com.TrackFlow.identity.repositories.CustomerRepository;
 import com.TrackFlow.identity.repositories.UserRepository;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -44,10 +45,12 @@ class AuthIntegrationTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private UserRepository userRepository;
+    @Autowired private CustomerRepository customerRepository;
 
     @BeforeEach
     void cleanDb() {
-        userRepository.deleteAll();
+        customerRepository.deleteAllInBatch();
+        userRepository.deleteAllInBatch();
     }
 
     private RegisterRequest registerRequest(String email, String idNumber) {
@@ -205,13 +208,13 @@ class AuthIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer not.a.jwt"))
                 .andExpect(status().isUnauthorized());
     }
-
     @Test
     @DisplayName("token of a deleted user -> 401 (currently 500, see reply)")
     void protected_tokenOfDeletedUser() throws Exception {
         register(registerRequest("saad@example.com", "AB123456"));
         String token = loginAndGetToken("saad@example.com", "password123");
-        userRepository.deleteAll();
+        customerRepository.deleteAllInBatch();   // remplace userRepository.deleteAll()
+        userRepository.deleteAllInBatch();
 
         mockMvc.perform(get(PROTECTED)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
