@@ -19,6 +19,7 @@ import com.TrackFlow.identity.services.JwtService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -32,13 +33,14 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Slf4j
 public class AuthServiceImpl implements AuthService {
-
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final CustomerRepository customerRepository;
 
+
+    // cela doit etre un endpoint du admin, seul les admins peuvent cree des agents
     @Override
     @Transactional
     public RegisterResponse register(RegisterRequest request) {
@@ -66,7 +68,7 @@ public class AuthServiceImpl implements AuthService {
         user.setPhoneNumber(request.phoneNumber());
         user.setBirthday(request.birthday());
         user.setAddress(request.address());
-        user.setRole(Role.CUSTOMER);
+        user.setRole(Role.AGENT);
 
         User savedUser = userRepository.save(user);
 

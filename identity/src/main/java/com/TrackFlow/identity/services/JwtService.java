@@ -46,7 +46,7 @@ public class JwtService {
             builder.claim("customerId", customerId.toString());
         }
 
-        return builder.signWith(key).compact();
+        return builder.signWith(key, Jwts.SIG.HS256).compact();
     }
 
     public String generateServiceToken(String serviceName) {
@@ -56,7 +56,7 @@ public class JwtService {
                 .claim("roles", List.of("SERVICE"))
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expirationMs))
-                .signWith(key)
+                .signWith(key, Jwts.SIG.HS256)
                 .compact();
     }
 

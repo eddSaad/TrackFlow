@@ -1,10 +1,6 @@
 package com.TrackFlow.identity;
 
-import com.TrackFlow.identity.dtos.request.CompleteRegistrationRequest;
-import com.TrackFlow.identity.dtos.request.ResendCodeRequest;
-import com.TrackFlow.identity.dtos.request.StartRegistrationRequest;
-import com.TrackFlow.identity.dtos.request.VerifyCodeRequest;
-import com.TrackFlow.identity.dtos.request.VerifyContactRequest;
+import com.TrackFlow.identity.dtos.request.*;
 import com.TrackFlow.identity.dtos.response.ContactOption;
 import com.TrackFlow.identity.dtos.response.RegisterResponse;
 import com.TrackFlow.identity.dtos.response.StartRegistrationResponse;
@@ -23,7 +19,7 @@ import com.TrackFlow.identity.exceptions.exceptions.InvalidRegistrationSessionEx
 import com.TrackFlow.identity.repositories.CustomerRepository;
 import com.TrackFlow.identity.repositories.RegistrationSessionRepository;
 import com.TrackFlow.identity.repositories.UserRepository;
-import com.TrackFlow.identity.clients.NotificationClient;
+import com.TrackFlow.identity.feign.NotificationClient;
 import com.TrackFlow.identity.services.impl.RegistrationServiceImpl;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -180,7 +176,7 @@ class RegistrationServiceImplTest {
         service.verifyContact(new VerifyContactRequest(sessionId, ContactChannel.EMAIL, "  SAAD@Example.com "));
 
         ArgumentCaptor<String> code = ArgumentCaptor.forClass(String.class);
-        verify(notificationClient).sendOtp(eq(ContactChannel.EMAIL), eq("saad@example.com"), code.capture());
+        verify(notificationClient).sendOtp(new SendOtpRequest(eq(ContactChannel.EMAIL), eq("saad@example.com"), code.capture()));
         assertThat(code.getValue()).matches("\\d{6}");
         verify(passwordEncoder).encode(code.getValue());
 
@@ -201,7 +197,7 @@ class RegistrationServiceImplTest {
 
         service.verifyContact(new VerifyContactRequest(sessionId, ContactChannel.PHONE, "0612345678"));
 
-        verify(notificationClient).sendOtp(eq(ContactChannel.PHONE), eq("06 12 34 56 78"), anyString());
+        verify(notificationClient).sendOtp(new SendOtpRequest(eq(ContactChannel.PHONE), eq("06 12 34 56 78"), anyString()));
         assertThat(s.getStatus()).isEqualTo(RegistrationStatus.CONTACT_VERIFIED);
         assertThat(s.getChannel()).isEqualTo(ContactChannel.PHONE);
     }
@@ -277,7 +273,7 @@ class RegistrationServiceImplTest {
         givenSession(session(customer("saad@example.com", "0612345678"), RegistrationStatus.ID_MATCHED));
         when(passwordEncoder.encode(anyString())).thenReturn("HASH");
         doThrow(new ResourceAccessException("timeout"))
-                .when(notificationClient).sendOtp(any(), any(), any());
+                .when(notificationClient).sendOtp(new SendOtpRequest(any(), any(), any()));
 
         assertThatThrownBy(() ->
                 service.verifyContact(new VerifyContactRequest(sessionId, ContactChannel.EMAIL, "saad@example.com")))
@@ -381,7 +377,7 @@ class RegistrationServiceImplTest {
         service.resendCode(new ResendCodeRequest(sessionId));
 
         ArgumentCaptor<String> code = ArgumentCaptor.forClass(String.class);
-        verify(notificationClient).sendOtp(eq(ContactChannel.EMAIL), eq("saad@example.com"), code.capture());
+        verify(notificationClient).sendOtp(new SendOtpRequest(eq(ContactChannel.EMAIL), eq("saad@example.com"), code.capture()));
         assertThat(code.getValue()).matches("\\d{6}");
         assertThat(s.getCodeHash()).isEqualTo("NEW");
         assertThat(s.getCodeExpiresAt())
@@ -405,7 +401,7 @@ class RegistrationServiceImplTest {
         givenSession(sessionWithCode(RegistrationStatus.CONTACT_VERIFIED));
         when(passwordEncoder.encode(anyString())).thenReturn("NEW");
         doThrow(new ResourceAccessException("timeout"))
-                .when(notificationClient).sendOtp(any(), any(), any());
+                .when(notificationClient).sendOtp(new SendOtpRequest(any(), any(), any()));
 
         assertThatThrownBy(() -> service.resendCode(new ResendCodeRequest(sessionId)))
                 .isInstanceOf(ResourceAccessException.class);

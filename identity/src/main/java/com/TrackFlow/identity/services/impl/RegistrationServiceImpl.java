@@ -1,6 +1,6 @@
 package com.TrackFlow.identity.services.impl;
 
-import com.TrackFlow.identity.clients.NotificationClient;
+import com.TrackFlow.identity.feign.NotificationClient;
 import com.TrackFlow.identity.dtos.request.*;
 import com.TrackFlow.identity.dtos.response.ContactOption;
 import com.TrackFlow.identity.dtos.response.RegisterResponse;
@@ -86,7 +86,7 @@ public class RegistrationServiceImpl implements RegistrationService {
         Customer customer = session.getCustomer();
 
         boolean matches = switch (request.channel()) {
-            case EMAIL -> customer  .getEmail() != null
+            case EMAIL -> customer.getEmail() != null
                     && customer.getEmail().trim().equalsIgnoreCase(request.value().trim());
             case PHONE -> customer.getPhone() != null
                     && normalizePhone(customer.getPhone()).equals(normalizePhone(request.value()));
@@ -135,9 +135,12 @@ public class RegistrationServiceImpl implements RegistrationService {
             throw new InvalidRegistrationSessionException();
         }
 
-        String email = customer.getEmail() != null ? customer.getEmail() : request.email();
+        String email = customer.getEmail();
         if (email == null || email.isBlank()) {
             throw new EmailRequiredException();
+        }
+        if (request.email() == null || !email.trim().equalsIgnoreCase(request.email().trim())) {
+            throw new EmailMismatchException();
         }
         if (userRepository.existsByEmail(email)) {
             throw new EmailAlreadyExistsException("Email already exists");
@@ -213,6 +216,8 @@ public class RegistrationServiceImpl implements RegistrationService {
         String recipient = session.getChannel() == ContactChannel.EMAIL
                 ? customer.getEmail()
                 : customer.getPhone();
-        notificationClient.sendOtp(session.getChannel(), recipient, code);
+
+
+        notificationClient.sendOtp(new SendOtpRequest(session.getChannel(), recipient, code));
     }
 }

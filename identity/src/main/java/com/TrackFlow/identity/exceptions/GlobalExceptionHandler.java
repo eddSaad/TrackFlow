@@ -15,6 +15,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import io.jsonwebtoken.JwtException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import feign.FeignException;
+import feign.RetryableException;
+import org.springframework.http.ProblemDetail;
 
 import java.time.Instant;
 import java.util.stream.Collectors;
@@ -122,6 +125,29 @@ public class GlobalExceptionHandler {
             CinAlreadyExistsException ex) {
 
         return buildResponse(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+
+    @ExceptionHandler(FeignException.class)
+    public ResponseEntity<ExceptionDTO> handleFeign(FeignException ex) {
+        int downstream = ex.status();
+
+        // Pas de stacktrace, pas de body, pas de request (elle contient le code OTP)
+        log.warn("Downstream call failed: status={}", downstream);
+
+        if (ex instanceof RetryableException || downstream == -1 || downstream == 503) {
+            return buildResponse(HttpStatus.SERVICE_UNAVAILABLE,
+                    "A required service is temporarily unavailable. Please try again later.");
+        }
+
+        // 401/403 inclus : problème service-à-service, pas d'authentification du client
+        return buildResponse(HttpStatus.BAD_GATEWAY,
+                "A required service could not process the request.");
+    }
+
+    @ExceptionHandler(EmailMismatchException.class)
+    public ResponseEntity<ExceptionDTO> handleEmailMismatch(EmailMismatchException ex) {
+        return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
     @ExceptionHandler(Exception.class)
