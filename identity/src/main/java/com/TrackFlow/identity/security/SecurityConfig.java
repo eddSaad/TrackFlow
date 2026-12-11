@@ -37,6 +37,7 @@ public class SecurityConfig {
                         .accessDeniedHandler(accessDeniedHandler)
                 )
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/v1/api/auth/**").permitAll()
                         .requestMatchers("/v1/api/customer/**").hasRole("AGENT")
                         .anyRequest().authenticated()

@@ -74,21 +74,6 @@ public class AuthServiceImpl implements AuthService {
 
         log.info("User registered successfully with id: {}", savedUser.getId());
 
-        Customer customer = customerRepository
-                .findByIdTypeAndIdNumber(request.idType(), request.idNumber())
-                .orElseGet(() -> {
-                    Customer c = new Customer();
-                    c.setIdType(request.idType());
-                    c.setIdNumber(request.idNumber());
-                    c.setFirstName(savedUser.getFirstName());
-                    c.setLastName(savedUser.getLastName());
-                    c.setPhone(savedUser.getPhoneNumber());
-                    c.setEmail(savedUser.getEmail());
-                    return c;
-                });
-        customer.setUser(savedUser);
-        customerRepository.save(customer);
-        savedUser.setCustomer(customer);
 
         return new RegisterResponse(
                 savedUser.getId(),
