@@ -2,8 +2,17 @@ package com.TrackFlow.tracking.controllers;
 
 import com.TrackFlow.tracking.dtos.TrackingEventResponse;
 import com.TrackFlow.tracking.services.TrackingService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,18 +29,49 @@ import java.util.UUID;
 @Validated
 @RestController
 @RequestMapping("/v1/api/tracking")
+@Tag(
+        name = "Tracking",
+        description = "Shipment tracking history. Exposes the chronological list of tracking events "
+                + "(status changes, location scans, delivery attempts) for a shipment, "
+                + "with separate endpoints for customers and agents."
+)
+@SecurityRequirement(name = "bearerAuth")
 public class TrackingController {
 
     private final TrackingService trackingService;
 
-    public TrackingController(TrackingService trackingService){
+    public TrackingController(TrackingService trackingService) {
         this.trackingService = trackingService;
     }
 
-    @GetMapping("/customer/shipment-historique/{trackingNumber}")
+    @Operation(
+            summary = "Get shipment history (customer)",
+            description = "Returns the tracking events of a shipment identified by its tracking number. "
+                    + "The customer is identified from the `customerId` claim of the JWT, and only "
+                    + "shipments belonging to that customer can be retrieved."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Tracking events retrieved successfully",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            array = @ArraySchema(schema = @Schema(implementation = TrackingEventResponse.class))
+                    )
+            ),
+            @ApiResponse(responseCode = "400", description = "Invalid or blank tracking number", content = @Content),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
+            @ApiResponse(responseCode = "403",
+                    description = "Missing/invalid `customerId` claim, or the shipment does not belong to the customer",
+                    content = @Content),
+            @ApiResponse(responseCode = "404", description = "No shipment found for this tracking number", content = @Content)
+    })
+    @GetMapping(value = "/customer/shipment-historique/{trackingNumber}",
+            produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<TrackingEventResponse>> getShipmentHistorizes(
+            @Parameter(description = "Unique tracking number of the shipment", example = "TF-2026-000123", required = true)
             @NotBlank @PathVariable String trackingNumber,
-            @AuthenticationPrincipal Jwt jwt
+            @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt
     ) {
         UUID customerId = extractCustomerId(jwt);
 
@@ -42,9 +82,29 @@ public class TrackingController {
         );
     }
 
-    @GetMapping("/agent/shipment-historique/{trackingNumber}")
+    @Operation(
+            summary = "Get shipment history (agent)",
+            description = "Returns the full tracking events of any shipment by tracking number. "
+                    + "Intended for internal agents: no ownership check is applied."
+    )
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Tracking events retrieved successfully",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            array = @ArraySchema(schema = @Schema(implementation = TrackingEventResponse.class))
+                    )
+            ),
+            @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Caller does not have the agent role", content = @Content),
+            @ApiResponse(responseCode = "404", description = "No shipment found for this tracking number", content = @Content)
+    })
+    @GetMapping(value = "/agent/shipment-historique/{trackingNumber}",
+            produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<List<TrackingEventResponse>> getShipmentHistorizesForAgent(
-            @PathVariable String trackingNumber
+            @Parameter(description = "Unique tracking number of the shipment", example = "TF-2026-000123", required = true)
+            @NotBlank @PathVariable String trackingNumber
     ) {
         return ResponseEntity.ok(
                 trackingService.getShipmentHistorizesByTrackingNumberForAgent(trackingNumber)

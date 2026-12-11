@@ -13,6 +13,8 @@ import com.TrackFlow.shipment.exceptions.exceptons.InvalidStatusTransitionExcept
 import com.TrackFlow.shipment.exceptions.exceptons.ShipmentNotFoundException;
 import com.TrackFlow.shipment.repositories.ShipmentRepository;
 import com.TrackFlow.shipment.services.interfaces.ShipmentService;
+import com.TrackFlow.shipment.clients.IdentityClient;
+
 import com.TrackFlow.shipment.services.interfaces.TrackingNumberGenerator;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -22,7 +24,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import org.springframework.security.access.AccessDeniedException;
 
@@ -51,7 +52,7 @@ public class ShipmentServiceImpl implements ShipmentService {
     @Override
     @Transactional
     @Retryable(includes = DataIntegrityViolationException.class, maxRetries = 3)
-    // @PreAuthorize("hasRole('AGENT')")
+    @PreAuthorize("hasRole('AGENT')")
     public ShipmentResponse addShipment(CreateShipmentRequest request) {
 
         //SHIPMENT CREATION
@@ -62,7 +63,7 @@ public class ShipmentServiceImpl implements ShipmentService {
         shipment.setPickupDate(request.pickupDate());
         shipment.setWeightKg(BigDecimal.valueOf(request.weightKg()));
         CustomerResponse customerResponse = identityClient.getCustomerIdByIdNumber(request.customerDTO());
-        shipment.setCustomerId(customerResponse.customerId()); // TODO: replace it with customerId from customer_service
+        shipment.setCustomerId(customerResponse.customerId()); 
 
          //SHIPMENT STATUS HISTORY CREATION
         ShipmentStatusHistory shipmentStatusHistory = createShipmentStatusHistory(shipment, null);

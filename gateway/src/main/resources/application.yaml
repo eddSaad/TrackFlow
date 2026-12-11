@@ -59,6 +59,18 @@ spring:
               uri: lb://tracking
               predicates:
                 - Path=/v1/api/tracking/**
+              filters:
+                - name: Retry
+                  args:
+                    retries: 3
+                    methods: GET
+                    statuses: BAD_GATEWAY, SERVICE_UNAVAILABLE, GATEWAY_TIMEOUT
+                    exceptions: java.io.IOException, java.util.concurrent.TimeoutException
+                    backoff:
+                      firstBackoff: 100ms
+                      maxBackoff: 1s
+                      factor: 2
+                      basedOnPreviousValue: false
 
 
 # --- Niveau racine (et non sous "spring:") ---

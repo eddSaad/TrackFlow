@@ -30,7 +30,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -59,7 +58,7 @@ class AuthServiceImplTest {
     // ---------------------------------------------------------------- register
 
     @Test
-    @DisplayName("register: persists user with encoded password and CUSTOMER role")
+    @DisplayName("register: persists user with encoded password and AGENT role, without touching Customer")
     void register_success() {
         RegisterRequest request = registerRequest();
         UUID id = UUID.randomUUID();
@@ -72,8 +71,6 @@ class AuthServiceImplTest {
             u.setId(id);
             return u;
         });
-        when(customerRepository.findByIdTypeAndIdNumber(request.idType(), request.idNumber()))
-                .thenReturn(Optional.empty());
 
         RegisterResponse response = authService.register(request);
 
@@ -82,7 +79,7 @@ class AuthServiceImplTest {
         User saved = captor.getValue();
 
         assertThat(saved.getPassword()).isEqualTo("ENCODED").isNotEqualTo(request.password());
-        assertThat(saved.getRole()).isEqualTo(Role.CUSTOMER);
+        assertThat(saved.getRole()).isEqualTo(Role.AGENT);
         assertThat(saved.getFirstName()).isEqualTo(request.firstName());
         assertThat(saved.getLastName()).isEqualTo(request.lastName());
         assertThat(saved.getIdType()).isEqualTo(request.idType());
@@ -96,69 +93,9 @@ class AuthServiceImplTest {
         assertThat(response.email()).isEqualTo(request.email());
         assertThat(response.firstName()).isEqualTo(request.firstName());
         assertThat(response.lastName()).isEqualTo(request.lastName());
-        assertThat(response.role()).isEqualTo(Role.CUSTOMER);
-    }
+        assertThat(response.role()).isEqualTo(Role.AGENT);
 
-    @Test
-    @DisplayName("register: creates and links a new Customer when none exists for the ID")
-    void register_createsCustomer() {
-        RegisterRequest request = registerRequest();
-
-        when(userRepository.existsByEmail(request.email())).thenReturn(false);
-        when(userRepository.existsByIdTypeAndIdNumber(request.idType(), request.idNumber())).thenReturn(false);
-        when(passwordEncoder.encode(request.password())).thenReturn("ENCODED");
-        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(customerRepository.findByIdTypeAndIdNumber(request.idType(), request.idNumber()))
-                .thenReturn(Optional.empty());
-
-        authService.register(request);
-
-        ArgumentCaptor<Customer> userCaptor = ArgumentCaptor.forClass(Customer.class);
-        verify(customerRepository).save(userCaptor.capture());
-        Customer customer = userCaptor.getValue();
-
-        assertThat(customer.getIdType()).isEqualTo(request.idType());
-        assertThat(customer.getIdNumber()).isEqualTo(request.idNumber());
-        assertThat(customer.getFirstName()).isEqualTo(request.firstName());
-        assertThat(customer.getLastName()).isEqualTo(request.lastName());
-        assertThat(customer.getPhone()).isEqualTo(request.phoneNumber());
-        assertThat(customer.getEmail()).isEqualTo(request.email());
-        assertThat(customer.getUser()).isNotNull();
-        assertThat(customer.getUser().getEmail()).isEqualTo(request.email());
-        assertThat(customer.getUser().getCustomer()).isSameAs(customer);
-    }
-
-    @Test
-    @DisplayName("register: links the existing Customer created by an agent instead of creating a new one")
-    void register_linksExistingCustomer() {
-        RegisterRequest request = registerRequest();
-        UUID existingCustomerId = UUID.randomUUID();
-        Customer existing = new Customer();
-        existing.setId(existingCustomerId);
-        existing.setIdType(request.idType());
-        existing.setIdNumber(request.idNumber());
-        existing.setFirstName("Created");
-        existing.setLastName("ByAgent");
-        existing.setPhone("0611111111");
-
-        when(userRepository.existsByEmail(request.email())).thenReturn(false);
-        when(userRepository.existsByIdTypeAndIdNumber(request.idType(), request.idNumber())).thenReturn(false);
-        when(passwordEncoder.encode(request.password())).thenReturn("ENCODED");
-        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(customerRepository.findByIdTypeAndIdNumber(request.idType(), request.idNumber()))
-                .thenReturn(Optional.of(existing));
-
-        authService.register(request);
-
-        ArgumentCaptor<Customer> captor = ArgumentCaptor.forClass(Customer.class);
-        verify(customerRepository).save(captor.capture());
-        Customer saved = captor.getValue();
-
-        assertThat(saved).isSameAs(existing);
-        assertThat(saved.getId()).isEqualTo(existingCustomerId);
-        assertThat(saved.getFirstName()).isEqualTo("Created");
-        assertThat(saved.getUser()).isNotNull();
-        assertThat(saved.getUser().getEmail()).isEqualTo(request.email());
+        verifyNoInteractions(customerRepository);
     }
 
     @Test
