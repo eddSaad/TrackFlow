@@ -33,10 +33,19 @@ spring:
                       maxBackoff: 1s
                       factor: 2
                       basedOnPreviousValue: false
+                - name: CircuitBreaker
+                  args:
+                    name: identityCB
+                    fallbackUri: forward:/fallback/identity
             - id: customer
               uri: lb://identity
               predicates:
                 - Path=/v1/api/customer/**
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: identityCB
+                    fallbackUri: forward:/fallback/identity
 
             - id: shipment
               uri: lb://shipment
@@ -54,6 +63,10 @@ spring:
                       maxBackoff: 1s
                       factor: 2
                       basedOnPreviousValue: false
+                - name: CircuitBreaker
+                  args:
+                    name: shipmentCB
+                    fallbackUri: forward:/fallback/shipment
 
             - id: tracking
               uri: lb://tracking
@@ -71,6 +84,10 @@ spring:
                       maxBackoff: 1s
                       factor: 2
                       basedOnPreviousValue: false
+                - name: CircuitBreaker
+                  args:
+                    name: trackingCB
+                    fallbackUri: forward:/fallback/tracking
 
 
 # --- Niveau racine (et non sous "spring:") ---
@@ -85,5 +102,37 @@ jwt:
 
 logging:
   level:
+    org.springframework.core.retry: TRACE
     org.springframework.cloud.gateway: DEBUG
-    reactor.netty: INFO
+    org.springframework.cloud.loadbalancer: DEBUG
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+    instances:
+      shipmentCB:
+        baseConfig: default
+      trackingCB:
+        baseConfig: default
+      identityCB:
+        baseConfig: default
+        failureRateThreshold: 40   # plus strict : l'authentification est critique
+  timelimiter:
+    configs:
+      default:
+        timeoutDuration: 3s
+    instances:
+      shipmentCB:
+        timeoutDuration: 3s
+      trackingCB:
+        timeoutDuration: 3s
+      identityCB:
+        timeoutDuration: 2s
