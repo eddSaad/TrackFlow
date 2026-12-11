@@ -29,8 +29,8 @@ public class LoggingFilter extends OncePerRequestFilter {
     public static final String CORRELATION_HEADER = "X-Correlation-ID";
     public static final String MDC_KEY = "correlationId";
 
-    // Évite l'injection de logs : on n'accepte qu'un ID simple et court
-    private static final Pattern VALID_ID = Pattern.compile("^[A-Za-z0-9_-]{1,64}$");
+    private static final Pattern VALID_ID =
+            Pattern.compile("^[A-Za-z0-9_-]{1,64}$");
 
     @Override
     protected void doFilterInternal(
@@ -49,43 +49,88 @@ public class LoggingFilter extends OncePerRequestFilter {
         String uri = request.getRequestURI();
 
         try {
-            log.info("Incoming request: {} {}", method, uri);
+            log.info("========== INCOMING REQUEST ==========");
+            log.info("Correlation ID : {}", correlationId);
+            log.info("Method         : {}", method);
+            log.info("URI            : {}", uri);
+            log.info("Remote Address : {}", request.getRemoteAddr());
+            log.info("Content Type   : {}", request.getContentType());
+            log.info("Authorization  : {}",
+                    request.getHeader("Authorization") != null
+                            ? "Bearer token present"
+                            : "No token provided");
 
-            // La requête enveloppée porte l'ID : il est transmis aux services en aval
-            filterChain.doFilter(new CorrelationRequest(request, correlationId), response);
+            log.debug("Request Headers:");
+            Collections.list(request.getHeaderNames())
+                    .forEach(header -> {
+                        // Ne jamais afficher les tokens ou les données sensibles
+                        if (!header.equalsIgnoreCase("Authorization")
+                                && !header.equalsIgnoreCase("Cookie")) {
+                            log.debug("{}: {}", header, request.getHeader(header));
+                        }
+                    });
 
-        } catch (Exception ex) {
-            log.error("Request processing failed: {} {}", method, uri, ex);
+            log.info("Passing request to filter chain...");
+
+            filterChain.doFilter(
+                    new CorrelationRequest(request, correlationId),
+                    response
+            );
+
+            log.info("Filter chain completed successfully.");
+
+        } catch (IOException | ServletException ex) {
+            log.error("Request processing exception!");
+            log.error("Exception Type    : {}", ex.getClass().getName());
+            log.error("Exception Message : {}", ex.getMessage(), ex);
+            throw ex;
+
+        } catch (RuntimeException ex) {
+            log.error("Unexpected runtime exception!");
+            log.error("Exception Type    : {}", ex.getClass().getName());
+            log.error("Exception Message : {}", ex.getMessage(), ex);
             throw ex;
 
         } finally {
             long duration = System.currentTimeMillis() - startTime;
-            log.info("Completed request: {} {} | Status: {} | Duration: {} ms",
-                    method, uri, response.getStatus(), duration);
+
+            log.info("========== OUTGOING RESPONSE ==========");
+            log.info("Correlation ID : {}", correlationId);
+            log.info("Method         : {}", method);
+            log.info("URI            : {}", uri);
+            log.info("HTTP Status    : {}", response.getStatus());
+            log.info("Duration       : {} ms", duration);
+            log.info("=======================================");
+
             MDC.remove(MDC_KEY);
         }
     }
 
     private String resolveCorrelationId(HttpServletRequest request) {
         String incoming = request.getHeader(CORRELATION_HEADER);
+
         return (incoming != null && VALID_ID.matcher(incoming).matches())
                 ? incoming
                 : UUID.randomUUID().toString();
     }
 
-    /** Ajoute/remplace X-Correlation-ID dans les en-têtes vus par la suite de la chaîne. */
     private static class CorrelationRequest extends HttpServletRequestWrapper {
 
         private final String correlationId;
 
-        CorrelationRequest(HttpServletRequest request, String correlationId) {
+        CorrelationRequest(
+                HttpServletRequest request,
+                String correlationId
+        ) {
             super(request);
             this.correlationId = correlationId;
         }
 
         @Override
         public String getHeader(String name) {
-            return CORRELATION_HEADER.equalsIgnoreCase(name) ? correlationId : super.getHeader(name);
+            return CORRELATION_HEADER.equalsIgnoreCase(name)
+                    ? correlationId
+                    : super.getHeader(name);
         }
 
         @Override
@@ -97,7 +142,9 @@ public class LoggingFilter extends OncePerRequestFilter {
 
         @Override
         public Enumeration<String> getHeaderNames() {
-            Set<String> names = new LinkedHashSet<>(Collections.list(super.getHeaderNames()));
+            Set<String> names =
+                    new LinkedHashSet<>(Collections.list(super.getHeaderNames()));
+
             names.add(CORRELATION_HEADER);
             return Collections.enumeration(names);
         }

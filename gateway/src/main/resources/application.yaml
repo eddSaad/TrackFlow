@@ -18,44 +18,48 @@ spring:
             read-timeout: 10s
           routes:
             - id: identity
-              uri: lb://identity-service
+              uri: lb://identity
               predicates:
                 - Path=/v1/api/auth/**
-
+              filters:
+                - name: Retry
+                  args:
+                    retries: 3
+                    methods: GET
+                    statuses: BAD_GATEWAY, SERVICE_UNAVAILABLE, GATEWAY_TIMEOUT
+                    exceptions: java.io.IOException, java.util.concurrent.TimeoutException
+                    backoff:
+                      firstBackoff: 100ms
+                      maxBackoff: 1s
+                      factor: 2
+                      basedOnPreviousValue: false
             - id: customer
-              uri: lb://identity-service
+              uri: lb://identity
               predicates:
                 - Path=/v1/api/customer/**
 
             - id: shipment
-              uri: lb://shipment-service
+              uri: lb://shipment
               predicates:
                 - Path=/v1/api/shipment/**
               filters:
-                - name: CircuitBreaker
+                - name: Retry
                   args:
-                    name: shipmentCircuitBreaker
-                    fallbackUri: forward:/fallback/shipment
-                    statusCodes:
-                      - 500
-                      - 502
-                      - 503
-                      - 504
+                    retries: 3
+                    methods: GET
+                    statuses: BAD_GATEWAY, SERVICE_UNAVAILABLE, GATEWAY_TIMEOUT
+                    exceptions: java.io.IOException, java.util.concurrent.TimeoutException
+                    backoff:
+                      firstBackoff: 100ms
+                      maxBackoff: 1s
+                      factor: 2
+                      basedOnPreviousValue: false
 
             - id: tracking
-              uri: lb://tracking-service
+              uri: lb://tracking
               predicates:
                 - Path=/v1/api/tracking/**
-              filters:
-                - name: CircuitBreaker
-                  args:
-                    name: trackingCircuitBreaker
-                    fallbackUri: forward:/fallback/tracking
-                    statusCodes:
-                      - 500
-                      - 502
-                      - 503
-                      - 504
+
 
 # --- Niveau racine (et non sous "spring:") ---
 
@@ -67,41 +71,7 @@ eureka:
 jwt:
   secret: ${JWT_SECRET}
 
-resilience4j:
-  circuitbreaker:
-    configs:
-      default:
-        slidingWindowType: COUNT_BASED
-        slidingWindowSize: 10
-        minimumNumberOfCalls: 5
-        failureRateThreshold: 50
-        waitDurationInOpenState: 10s
-        permittedNumberOfCallsInHalfOpenState: 3
-        automaticTransitionFromOpenToHalfOpenEnabled: true
-    instances:
-      shipmentCircuitBreaker:
-        baseConfig: default
-      trackingCircuitBreaker:
-        baseConfig: default
-  timelimiter:
-    configs:
-      default:
-        timeoutDuration: 10s
-    instances:
-      shipmentCircuitBreaker:
-        baseConfig: default
-      trackingCircuitBreaker:
-        baseConfig: default
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info,metrics
-  endpoint:
-    health:
-      show-details: when-authorized
-
 logging:
-  pattern:
-    level: "%5p [%X{correlationId:-}]"
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    reactor.netty: INFO
