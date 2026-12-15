@@ -64,7 +64,7 @@ class ShipmentEventIT {
     }
 
     @Test
-    void shouldPublishShipmentCreatedEventToKafka() {
+    void shouldPublishShipmentCreatedEventToKafka() throws Exception{
         Properties props = new Properties();
         props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, "localhost:9092");
         props.put(ConsumerConfig.GROUP_ID_CONFIG, "test-" + UUID.randomUUID());
@@ -99,7 +99,7 @@ class ShipmentEventIT {
     }
 
     @Test
-    void shouldPublishShipmentStatusChangedEventToKafka() {
+    void shouldPublishShipmentStatusChangedEventToKafka() throws Exception {
         Properties props = new Properties();
         props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, "localhost:9092");
         props.put(ConsumerConfig.GROUP_ID_CONFIG, "test-" + UUID.randomUUID());

@@ -1,5 +1,6 @@
 package com.TrackFlow.shipment;
 
+import com.TrackFlow.shipment.clients.IdentityClient;
 import com.TrackFlow.shipment.dtos.entitiesDTO.CustomerDTO;
 import com.TrackFlow.shipment.dtos.requests.CreateShipmentRequest;
 import com.TrackFlow.shipment.dtos.requests.UpdateStatusRequest;
@@ -11,9 +12,12 @@ import com.TrackFlow.shipment.entities.enums.IdType;
 import com.TrackFlow.shipment.entities.enums.ShipmentStatus;
 import com.TrackFlow.shipment.exceptions.exceptons.InvalidStatusTransitionException;
 import com.TrackFlow.shipment.exceptions.exceptons.ShipmentNotFoundException;
+import com.TrackFlow.shipment.repositories.OutboxEventRepository;
 import com.TrackFlow.shipment.repositories.ShipmentRepository;
 import com.TrackFlow.shipment.services.implementations.ShipmentServiceImpl;
 import com.TrackFlow.shipment.services.interfaces.TrackingNumberGenerator;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,6 +25,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -55,6 +60,12 @@ public class ShipmentServiceImplTest {
 
     @InjectMocks
     ShipmentServiceImpl shipmentService;
+
+    @Mock
+    OutboxEventRepository outboxEventRepository;
+
+    @Spy
+    ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
     private Shipment shipment;
     private UUID customerId;
@@ -95,7 +106,7 @@ public class ShipmentServiceImplTest {
     // ---------- addShipment ----------
 
     @Test
-    void shouldSaveShipmentWithRequestDataWhenAddShipment() {
+    void shouldSaveShipmentWithRequestDataWhenAddShipment() throws Exception {
         when(identityClient.getCustomerIdByIdNumber(any(CustomerDTO.class)))
                 .thenReturn(new CustomerResponse(customerId));
         when(trackingNumberGenerator.generate()).thenReturn("TF-TEST000001");
@@ -119,7 +130,7 @@ public class ShipmentServiceImplTest {
     }
 
     @Test
-    void shouldCreateInitialStatusHistoryWhenAddShipment() {
+    void shouldCreateInitialStatusHistoryWhenAddShipment() throws  Exception{
         when(identityClient.getCustomerIdByIdNumber(any(CustomerDTO.class)))
                 .thenReturn(new CustomerResponse(customerId));
         when(trackingNumberGenerator.generate()).thenReturn("TF-TEST000001");
@@ -223,7 +234,7 @@ public class ShipmentServiceImplTest {
     }
 
     @Test
-    void shouldInvokeFindByTrackingNumberWhenUpdateShipmentStatusIsCalled() {
+    void shouldInvokeFindByTrackingNumberWhenUpdateShipmentStatusIsCalled() throws Exception{
         UpdateStatusRequest request =
                 new UpdateStatusRequest(shipment.getTrackingNumber(), ShipmentStatus.CANCELED);
         when(shipmentRepository.findByTrackingNumber(shipment.getTrackingNumber()))
@@ -250,7 +261,7 @@ public class ShipmentServiceImplTest {
     }
 
     @Test
-    void shouldUpdateShipmentStatusWhenTransitionIsValid() {
+    void shouldUpdateShipmentStatusWhenTransitionIsValid() throws Exception{
         UpdateStatusRequest request =
                 new UpdateStatusRequest(shipment.getTrackingNumber(), ShipmentStatus.PICKED_UP);
         when(shipmentRepository.findByTrackingNumber(shipment.getTrackingNumber()))
@@ -264,7 +275,7 @@ public class ShipmentServiceImplTest {
     }
 
     @Test
-    void shouldRecordFromAndToStatusInHistoryWhenTransitionIsValid() {
+    void shouldRecordFromAndToStatusInHistoryWhenTransitionIsValid() throws Exception {
         ShipmentStatus previous = shipment.getStatus();
         UpdateStatusRequest request =
                 new UpdateStatusRequest(shipment.getTrackingNumber(), ShipmentStatus.PICKED_UP);
@@ -296,7 +307,7 @@ public class ShipmentServiceImplTest {
     }
 
     @Test
-    void shouldNotCallSaveWhenUpdateShipmentStatus() {
+    void shouldNotCallSaveWhenUpdateShipmentStatus() throws Exception {
         UpdateStatusRequest request =
                 new UpdateStatusRequest(shipment.getTrackingNumber(), ShipmentStatus.PICKED_UP);
         when(shipmentRepository.findByTrackingNumber(shipment.getTrackingNumber()))

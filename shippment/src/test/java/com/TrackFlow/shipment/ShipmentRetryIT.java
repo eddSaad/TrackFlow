@@ -63,7 +63,7 @@ class ShipmentRetryIT {
     }
 
     @Test
-    void shouldRetryWhenTrackingNumberCollides() {
+    void shouldRetryWhenTrackingNumberCollides() throws Exception{
         Shipment existing = new Shipment();
         existing.setTrackingNumber("TF-DUP");
         existing.setOriginAddress("Rabat");

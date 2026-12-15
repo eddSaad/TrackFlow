@@ -3,6 +3,7 @@ package com.TrackFlow.shipment.exceptions;
 import com.TrackFlow.shipment.dtos.exceptions.ExceptionDTO;
 import com.TrackFlow.shipment.exceptions.exceptons.InvalidStatusTransitionException;
 import com.TrackFlow.shipment.exceptions.exceptons.ShipmentNotFoundException;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -106,6 +107,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ExceptionDTO> handleAccessDenied(AccessDeniedException ex){
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(new ExceptionDTO(Instant.now(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(JsonProcessingException.class)
+    public ResponseEntity<ExceptionDTO> handleJsonProcessing(JsonProcessingException ex) {
+        log.error("JSON serialization failed", ex);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new ExceptionDTO(Instant.now(), "Event serialization failed"));
     }
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ExceptionDTO> handleException(Exception ex) {
