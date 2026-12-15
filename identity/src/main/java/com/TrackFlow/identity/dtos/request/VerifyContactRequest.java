@@ -1,6 +1,6 @@
 package com.TrackFlow.identity.dtos.request;
 
-import com.TrackFlow.identity.entities.enums.ContactChannel;
+import com.TrackFlow.identity.dtos.clients.noification.ContactChannel;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 

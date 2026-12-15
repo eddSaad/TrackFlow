@@ -1,6 +1,7 @@
 package com.TrackFlow.identity.services.impl;
 
-import com.TrackFlow.identity.feign.NotificationClient;
+import com.TrackFlow.identity.dtos.clients.noification.ContactChannel;
+import com.TrackFlow.identity.dtos.clients.noification.SendOtpRequest;
 import com.TrackFlow.identity.dtos.request.*;
 import com.TrackFlow.identity.dtos.response.ContactOption;
 import com.TrackFlow.identity.dtos.response.RegisterResponse;
@@ -8,7 +9,6 @@ import com.TrackFlow.identity.dtos.response.StartRegistrationResponse;
 import com.TrackFlow.identity.entities.Customer;
 import com.TrackFlow.identity.entities.RegistrationSession;
 import com.TrackFlow.identity.entities.User;
-import com.TrackFlow.identity.entities.enums.ContactChannel;
 import com.TrackFlow.identity.entities.enums.RegistrationStatus;
 import com.TrackFlow.identity.entities.enums.Role;
 import com.TrackFlow.identity.exceptions.exceptions.*;
@@ -16,6 +16,7 @@ import com.TrackFlow.identity.repositories.CustomerRepository;
 import com.TrackFlow.identity.repositories.RegistrationSessionRepository;
 import com.TrackFlow.identity.repositories.UserRepository;
 import com.TrackFlow.identity.services.RegistrationService;
+import com.TrackFlow.identity.services.sender.OtpSender;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -43,7 +44,7 @@ public class RegistrationServiceImpl implements RegistrationService {
     private final RegistrationSessionRepository registrationSessionRepository;
     private final SecureRandom secureRandom = new SecureRandom();
     private final PasswordEncoder passwordEncoder;
-    private final NotificationClient notificationClient;
+    private final OtpSender otpSender;
 
 
     @Override
@@ -95,7 +96,7 @@ public class RegistrationServiceImpl implements RegistrationService {
         if (!matches) {
             throw new ContactVerificationFailedException();
         }
-
+        log.info("call issue Code method");
         session.setChannel(request.channel());
         session.setStatus(RegistrationStatus.CONTACT_VERIFIED);
         issueCode(session);
@@ -206,8 +207,8 @@ public class RegistrationServiceImpl implements RegistrationService {
         return String.format("%06d", secureRandom.nextInt(1_000_000));
     }
 
-
     private void issueCode(RegistrationSession session) {
+        log.info("send request to notification service to send code");
         String code = generateCode();
         session.setCodeHash(passwordEncoder.encode(code));
         session.setCodeExpiresAt(Instant.now().plus(CODE_TTL));
@@ -217,7 +218,6 @@ public class RegistrationServiceImpl implements RegistrationService {
                 ? customer.getEmail()
                 : customer.getPhone();
 
-
-        notificationClient.sendOtp(new SendOtpRequest(session.getChannel(), recipient, code));
+        otpSender.send(new SendOtpRequest(session.getChannel(), recipient, code));
     }
 }

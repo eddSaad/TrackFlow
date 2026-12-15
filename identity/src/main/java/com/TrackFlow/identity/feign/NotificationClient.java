@@ -1,7 +1,7 @@
 package com.TrackFlow.identity.feign;
 
 import com.TrackFlow.identity.configuration.NotificationFeignConfig;
-import com.TrackFlow.identity.dtos.request.SendOtpRequest;
+import com.TrackFlow.identity.dtos.clients.noification.SendOtpRequest;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;

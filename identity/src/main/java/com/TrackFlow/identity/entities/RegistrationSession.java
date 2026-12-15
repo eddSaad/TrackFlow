@@ -1,6 +1,6 @@
 package com.TrackFlow.identity.entities;
 
-import com.TrackFlow.identity.entities.enums.ContactChannel;
+import com.TrackFlow.identity.dtos.clients.noification.ContactChannel;
 import com.TrackFlow.identity.entities.enums.RegistrationStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
