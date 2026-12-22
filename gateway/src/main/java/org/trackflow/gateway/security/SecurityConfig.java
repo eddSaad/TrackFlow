@@ -58,8 +58,8 @@ public class SecurityConfig {
     JwtDecoder jwtDecoder(@Value("${jwt.secret}") String secret) {
         byte[] keyBytes = Base64.getDecoder().decode(secret);
         return NimbusJwtDecoder
-                .withSecretKey(new SecretKeySpec(keyBytes, "HmacSHA384"))
-                .macAlgorithm(MacAlgorithm.HS384)
+                .withSecretKey(new SecretKeySpec(keyBytes, "HmacSHA256"))
+                .macAlgorithm(MacAlgorithm.HS256)
                 .build();
     }
 
@@ -75,13 +75,13 @@ public class SecurityConfig {
 
     @Bean
     CorsConfigurationSource corsConfigurationSource(
-            @Value("${cors.allowed-origins:http://localhost:3000,http://localhost:5173}")
+            @Value("${cors.allowed-origins:http://localhost:4200}")
             List<String> allowedOrigins) {
 
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(allowedOrigins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Correlation-ID"));
         config.setExposedHeaders(List.of("X-Correlation-ID"));
         config.setMaxAge(3600L);
 
