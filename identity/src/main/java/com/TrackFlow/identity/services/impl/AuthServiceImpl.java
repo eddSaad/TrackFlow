@@ -43,6 +43,7 @@ public class AuthServiceImpl implements AuthService {
     // cela doit etre un endpoint du admin, seul les admins peuvent cree des agents
     @Override
     @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
     public RegisterResponse register(RegisterRequest request) {
 
         log.info("Registration attempt for email: {}", request.email());

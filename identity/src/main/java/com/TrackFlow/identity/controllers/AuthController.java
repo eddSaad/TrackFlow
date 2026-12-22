@@ -27,9 +27,8 @@ public class AuthController {
     @Operation(
             summary = "Create a user with the AGENT role",
             description = """
-            Creates a user with the AGENT role. This is meant to be an admin-only route.
-            No restriction is applied for now. It will be restricted to the ADMIN role
-            once that role exists, and customer sign-up will go through the registration endpoints.
+            Creates a user with the AGENT role. Requires the ADMIN role.
+            Customers sign up through the registration endpoints.
             """
     )
     @ApiResponses({

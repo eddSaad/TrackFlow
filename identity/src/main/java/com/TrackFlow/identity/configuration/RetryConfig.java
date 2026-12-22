@@ -1,8 +1,9 @@
 package com.TrackFlow.identity.configuration;
 
 import org.springframework.context.annotation.Configuration;
-import org.springframework.retry.annotation.EnableRetry;
+import org.springframework.resilience.annotation.EnableResilientMethods;
 
 @Configuration
-@EnableRetry
-public class RetryConfig {}
+@EnableResilientMethods
+public class RetryConfig {
+}

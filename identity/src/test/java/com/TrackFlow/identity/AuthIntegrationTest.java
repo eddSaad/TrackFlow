@@ -17,6 +17,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -39,6 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AuthIntegrationTest {
 
     private static final String REGISTER = "/v1/api/auth/register";
+    private static final String ADMIN_EMAIL = "admin@example.com";
     private static final String LOGIN = "/v1/api/auth/login";
     private static final String PROTECTED = "/v1/api/some-protected-resource";
 
@@ -47,10 +49,29 @@ class AuthIntegrationTest {
     @Autowired private UserRepository userRepository;
     @Autowired private CustomerRepository customerRepository;
 
+    @Autowired private PasswordEncoder passwordEncoder;
+
+    private String adminToken;
+
     @BeforeEach
-    void cleanDb() {
+    void resetDbWithOneAdmin() throws Exception {
         customerRepository.deleteAllInBatch();
         userRepository.deleteAllInBatch();
+        userRepository.save(admin());
+        adminToken = loginAndGetToken(ADMIN_EMAIL, "password123");
+    }
+
+    private User admin() {
+        User admin = new User();
+        admin.setFirstName("Platform");
+        admin.setLastName("Admin");
+        admin.setIdType(IdType.CIN);
+        admin.setIdNumber("ADMIN-0001");
+        admin.setEmail(ADMIN_EMAIL);
+        admin.setPassword(passwordEncoder.encode("password123"));
+        admin.setPhoneNumber("+212600000000");
+        admin.setRole(Role.ADMIN);
+        return admin;
     }
 
     private RegisterRequest registerRequest(String email, String idNumber) {
@@ -60,6 +81,7 @@ class AuthIntegrationTest {
 
     private void register(RegisterRequest request) throws Exception {
         mockMvc.perform(post(REGISTER)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated());
@@ -81,6 +103,7 @@ class AuthIntegrationTest {
     @DisplayName("register persists an AGENT with a BCrypt-hashed password")
     void register_persistsUser() throws Exception {
         mockMvc.perform(post(REGISTER)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(registerRequest("saad@example.com", "AB123456"))))
                 .andExpect(status().isCreated())
@@ -89,7 +112,7 @@ class AuthIntegrationTest {
                 .andExpect(jsonPath("$.role").value("AGENT"))
                 .andExpect(jsonPath("$.password").doesNotExist());
 
-        User saved = userRepository.findAll().get(0);
+        User saved = userRepository.findByEmail("saad@example.com").orElseThrow();
         assertThat(saved.getRole()).isEqualTo(Role.AGENT);
         assertThat(saved.getPassword()).isNotEqualTo("password123").startsWith("$2");
         assertThat(saved.isEnabled()).isTrue();
@@ -102,12 +125,13 @@ class AuthIntegrationTest {
         register(registerRequest("saad@example.com", "AB123456"));
 
         mockMvc.perform(post(REGISTER)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(registerRequest("saad@example.com", "ZZ999999"))))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Email already exists"));
 
-        assertThat(userRepository.count()).isEqualTo(1);
+        assertThat(userRepository.count()).isEqualTo(2); // admin + first agent
     }
 
     @Test
@@ -116,12 +140,13 @@ class AuthIntegrationTest {
         register(registerRequest("saad@example.com", "AB123456"));
 
         mockMvc.perform(post(REGISTER)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(registerRequest("other@example.com", "AB123456"))))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("CIN already exists"));
 
-        assertThat(userRepository.count()).isEqualTo(1);
+        assertThat(userRepository.count()).isEqualTo(2); // admin + first agent
     }
 
     @Test
@@ -131,11 +156,34 @@ class AuthIntegrationTest {
                 "short", null, null, null);
 
         mockMvc.perform(post(REGISTER)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(invalid)))
                 .andExpect(status().isBadRequest());
 
-        assertThat(userRepository.count()).isZero();
+        assertThat(userRepository.count()).isEqualTo(1); // the admin only
+    }
+
+    @Test
+    @DisplayName("register without a token -> 401")
+    void register_withoutToken() throws Exception {
+        mockMvc.perform(post(REGISTER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(registerRequest("saad@example.com", "AB123456"))))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("register with an AGENT token -> 403")
+    void register_asAgent() throws Exception {
+        register(registerRequest("saad@example.com", "AB123456"));
+        String agentToken = loginAndGetToken("saad@example.com", "password123");
+
+        mockMvc.perform(post(REGISTER)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + agentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(registerRequest("other@example.com", "ZZ999999"))))
+                .andExpect(status().isForbidden());
     }
 
     // ------------------------------------------------------------------- login

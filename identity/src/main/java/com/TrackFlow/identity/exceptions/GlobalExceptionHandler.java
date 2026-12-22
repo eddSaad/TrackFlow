@@ -18,7 +18,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import feign.FeignException;
 import feign.RetryableException;
 import org.springframework.http.ProblemDetail;
-
+import org.springframework.security.access.AccessDeniedException;
 import java.time.Instant;
 import java.util.stream.Collectors;
 
@@ -64,6 +64,11 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ExceptionDTO> handleInvalidCode(InvalidCodeException ex) {
         return buildResponse(HttpStatus.BAD_REQUEST,
                 ex.getMessage());
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ExceptionDTO> handleAccessDenied(AccessDeniedException ex) {
+        return buildResponse(HttpStatus.FORBIDDEN, "Access denied");
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
