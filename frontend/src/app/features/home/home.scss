@@ -1,0 +1,15 @@
+.details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 20px;
+
+  dt {
+    color: var(--color-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+}

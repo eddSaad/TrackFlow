@@ -1,0 +1,21 @@
+<div class="simple-page" *transloco="let t">
+  <header class="simple-page__header">
+    <app-logo />
+    <app-language-switcher />
+  </header>
+  <main class="simple-page__card">
+    <h1 class="simple-page__title">{{ t('home.title') }}</h1>
+    <p>{{ t('home.text') }}</p>
+    <dl class="details">
+      <dt>{{ t('home.email') }}</dt>
+      <dd>
+        <span dir="ltr">{{ session.user() }}</span>
+      </dd>
+      @if (session.role(); as role) {
+        <dt>{{ t('home.role') }}</dt>
+        <dd>{{ t('roles.' + role) }}</dd>
+      }
+    </dl>
+    <button class="button" type="button" (click)="logOut()">{{ t('home.logout') }}</button>
+  </main>
+</div>

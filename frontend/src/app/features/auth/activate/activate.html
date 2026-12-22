@@ -1,0 +1,11 @@
+<div class="simple-page" *transloco="let t; prefix: 'activate'">
+  <header class="simple-page__header">
+    <app-logo />
+    <app-language-switcher />
+  </header>
+  <main class="simple-page__card">
+    <h1 class="simple-page__title">{{ t('title') }}</h1>
+    <p>{{ t('text') }}</p>
+    <a routerLink="/login">{{ t('back') }}</a>
+  </main>
+</div>

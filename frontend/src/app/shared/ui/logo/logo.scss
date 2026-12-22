@@ -1,0 +1,30 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.mark {
+  flex: none;
+
+  &__tile {
+    fill: var(--color-surface);
+  }
+
+  &__route {
+    fill: none;
+    stroke: var(--color-navy);
+    stroke-linecap: round;
+    stroke-width: 4;
+  }
+
+  &__start {
+    fill: var(--color-navy);
+  }
+
+  &__end {
+    fill: var(--color-orange);
+  }
+}

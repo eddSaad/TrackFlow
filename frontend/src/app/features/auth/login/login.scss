@@ -1,0 +1,176 @@
+:host {
+  display: flex;
+  min-block-size: 100dvh;
+  background: var(--color-surface);
+}
+
+.showcase,
+.panel {
+  flex: 1 1 520px;
+  min-inline-size: 0;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  padding: 28px 32px 56px;
+
+  &__language {
+    align-self: flex-end;
+  }
+
+  &__content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 24px;
+    inline-size: 100%;
+    max-inline-size: 420px;
+    margin-inline: auto;
+  }
+}
+
+.title {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.notice {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-control);
+  font-weight: 500;
+
+  &--error {
+    color: var(--color-error);
+  }
+
+  &--warning {
+    background: var(--color-warning-background);
+    color: var(--color-warning-text);
+  }
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+
+  label {
+    font-weight: 500;
+  }
+
+  &__header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  &__input {
+    inline-size: 100%;
+    block-size: 46px;
+    padding-inline: 14px;
+    border: 1px solid var(--color-field-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    text-align: start;
+
+    &[aria-invalid='true'] {
+      border-color: var(--color-error);
+    }
+  }
+
+  &__error {
+    margin: 0;
+    color: var(--color-error);
+    font-size: 15px;
+  }
+}
+
+.toggle {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--color-navy);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.spinner {
+  inline-size: 18px;
+  block-size: 18px;
+  border: 2px solid currentColor;
+  border-block-start-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.activation {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-block-start: 12px;
+  padding: 20px 22px;
+  border-radius: var(--radius-card);
+  background: var(--color-background);
+
+  strong {
+    font-weight: 600;
+  }
+
+  &__text {
+    color: var(--color-muted);
+  }
+
+  &__link {
+    align-self: flex-start;
+    display: flex;
+    align-items: center;
+    min-block-size: 40px;
+    font-weight: 600;
+  }
+}
+
+// Below this width the two 520px halves no longer fit side by side.
+@media (width < 1040px) {
+  :host {
+    flex-direction: column;
+  }
+
+  .showcase {
+    flex: none;
+  }
+
+  .panel {
+    gap: 24px;
+    padding: 20px 24px 40px;
+  }
+}

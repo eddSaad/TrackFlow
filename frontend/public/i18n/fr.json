@@ -1,0 +1,58 @@
+{
+  "brand": "TrackFlow Express",
+  "language": {
+    "label": "Langue",
+    "en": "English",
+    "fr": "Français",
+    "ar": "العربية"
+  },
+  "roles": {
+    "ADMIN": "Administrateur",
+    "AGENT": "Agent",
+    "CUSTOMER": "Client",
+    "DELIVERY_PERSON": "Livreur"
+  },
+  "login": {
+    "title": "Connexion",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "show": "Afficher",
+    "hide": "Masquer",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "submit": "Se connecter",
+    "submitting": "Connexion en cours…",
+    "sessionEnded": "Votre session a pris fin. Reconnectez-vous.",
+    "showcase": {
+      "headline": "Chaque colis, de la collecte à la livraison",
+      "trackingNumber": "TF-20261222-4B5D240A",
+      "status": "En transit",
+      "expected": "Prévue le 6 janvier"
+    },
+    "activation": {
+      "title": "Première visite ?",
+      "text": "Si une agence a enregistré un colis pour vous, activez votre compte avec votre numéro d’identité.",
+      "link": "Activer mon compte"
+    },
+    "errors": {
+      "emailRequired": "Saisissez votre e-mail.",
+      "emailInvalid": "Saisissez un e-mail valide, par exemple nom@exemple.com.",
+      "passwordRequired": "Saisissez votre mot de passe.",
+      "badCredentials": "L’e-mail ou le mot de passe est incorrect.",
+      "unavailable": "Le service est indisponible. Réessayez dans quelques minutes.",
+      "unexpected": "Une erreur est survenue. Réessayez."
+    }
+  },
+  "activate": {
+    "title": "Activer mon compte",
+    "text": "L’activation du compte sera disponible dans une prochaine étape.",
+    "back": "Retour à la connexion"
+  },
+  "home": {
+    "title": "Vous êtes connecté",
+    "text": "Votre espace sera disponible dans une prochaine étape.",
+    "email": "E-mail",
+    "role": "Rôle",
+    "logout": "Se déconnecter"
+  }
+}

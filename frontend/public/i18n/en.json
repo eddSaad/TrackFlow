@@ -1,0 +1,58 @@
+{
+  "brand": "TrackFlow Express",
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "fr": "Français",
+    "ar": "العربية"
+  },
+  "roles": {
+    "ADMIN": "Administrator",
+    "AGENT": "Agent",
+    "CUSTOMER": "Customer",
+    "DELIVERY_PERSON": "Delivery driver"
+  },
+  "login": {
+    "title": "Log in",
+    "email": "Email",
+    "password": "Password",
+    "show": "Show",
+    "hide": "Hide",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "submit": "Log in",
+    "submitting": "Logging in…",
+    "sessionEnded": "Your session has ended. Log in again.",
+    "showcase": {
+      "headline": "Every parcel, from pickup to delivery",
+      "trackingNumber": "TF-20261222-4B5D240A",
+      "status": "In transit",
+      "expected": "Expected 6 January"
+    },
+    "activation": {
+      "title": "First time here?",
+      "text": "If an agency registered a parcel for you, activate your account with your ID number.",
+      "link": "Activate my account"
+    },
+    "errors": {
+      "emailRequired": "Enter your email.",
+      "emailInvalid": "Enter a valid email, such as name@example.com.",
+      "passwordRequired": "Enter your password.",
+      "badCredentials": "The email or password is wrong.",
+      "unavailable": "The service is unavailable. Try again in a few minutes.",
+      "unexpected": "Something went wrong. Try again."
+    }
+  },
+  "activate": {
+    "title": "Activate my account",
+    "text": "Account activation will be available in a later step.",
+    "back": "Back to log in"
+  },
+  "home": {
+    "title": "You are logged in",
+    "text": "Your workspace will be available in a later step.",
+    "email": "Email",
+    "role": "Role",
+    "logout": "Log out"
+  }
+}

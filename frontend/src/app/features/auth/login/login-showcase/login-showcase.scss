@@ -1,0 +1,143 @@
+:host {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 48px;
+  overflow: hidden;
+  padding: 40px 56px 56px;
+  background: var(--color-navy);
+  color: var(--color-surface);
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  fill: none;
+  stroke-width: 7;
+
+  &__roads {
+    stroke: var(--color-navy-light);
+  }
+
+  &__route {
+    stroke: var(--color-orange);
+  }
+
+  &__stops {
+    fill: var(--color-navy);
+    stroke: var(--color-surface);
+    stroke-width: 5;
+  }
+}
+
+.logo,
+.parcel,
+.headline {
+  position: relative;
+}
+
+.parcel {
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  inline-size: 100%;
+  max-inline-size: 380px;
+  padding: 22px 24px;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-card);
+
+  &__number {
+    align-self: flex-start;
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  &__status {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  &__icon {
+    display: grid;
+    place-items: center;
+    inline-size: 46px;
+    block-size: 46px;
+    border-radius: 8px;
+    background: var(--color-warning-background);
+
+    path {
+      fill: none;
+      stroke: var(--color-warning-text);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-width: 1.8;
+    }
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    color: var(--color-muted);
+
+    strong {
+      color: var(--color-ink);
+      font-size: 19px;
+      font-weight: 600;
+    }
+  }
+
+  &__progress {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+}
+
+.step {
+  block-size: 6px;
+  border-radius: 3px;
+  background: var(--color-line);
+
+  &--done {
+    background: var(--color-navy);
+  }
+
+  &--current {
+    background: var(--color-orange);
+  }
+}
+
+.headline {
+  max-inline-size: 520px;
+  margin: 0;
+  font-size: 44px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+// Stacked layout: a compact band, so that the form stays visible without scrolling.
+@media (width < 1040px) {
+  :host {
+    gap: 12px;
+    padding: 20px 24px;
+  }
+
+  .map,
+  .parcel {
+    display: none;
+  }
+
+  .headline {
+    font-size: 20px;
+  }
+}

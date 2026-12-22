@@ -1,0 +1,43 @@
+<svg class="map" aria-hidden="true" viewBox="0 0 720 600" preserveAspectRatio="xMidYMid slice">
+  <g class="map__roads">
+    <path d="M-20 120H140a40 40 0 0 1 40 40V300a40 40 0 0 0 40 40H760" />
+    <path d="M-20 420H260a40 40 0 0 0 40-40V120a40 40 0 0 1 40-40H760" />
+    <path d="M80 640V480a40 40 0 0 1 40-40H420a40 40 0 0 0 40-40V-20" />
+    <path d="M560 640V260a40 40 0 0 1 40-40H760" />
+    <path d="M-20 540H500a40 40 0 0 0 40-40V160a40 40 0 0 1 40-40H760" />
+  </g>
+  <path class="map__route" d="M-20 420H500a40 40 0 0 0 40-40V160a40 40 0 0 1 40-40H760" />
+  <g class="map__stops">
+    <circle cx="220" cy="420" r="10" />
+    <circle cx="540" cy="180" r="10" />
+  </g>
+</svg>
+
+<app-logo class="logo" />
+
+<ng-container *transloco="let t; prefix: 'login.showcase'">
+  <div class="parcel">
+    <span class="parcel__number" dir="ltr">{{ t('trackingNumber') }}</span>
+    <div class="parcel__status">
+      <span class="parcel__icon">
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24">
+          <path
+            d="M2 6h12v10H2zM14 10h4l4 3v3h-8M6.5 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM17.5 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"
+          />
+        </svg>
+      </span>
+      <span class="parcel__text">
+        <strong>{{ t('status') }}</strong>
+        <span>{{ t('expected') }}</span>
+      </span>
+    </div>
+    <div class="parcel__progress">
+      <span class="step step--done"></span>
+      <span class="step step--done"></span>
+      <span class="step step--current"></span>
+      <span class="step"></span>
+      <span class="step"></span>
+    </div>
+  </div>
+  <h1 class="headline">{{ t('headline') }}</h1>
+</ng-container>

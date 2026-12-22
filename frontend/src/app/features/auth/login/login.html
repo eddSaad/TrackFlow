@@ -1,0 +1,82 @@
+<app-login-showcase class="showcase" />
+
+<main class="panel" *transloco="let t; prefix: 'login'">
+  <app-language-switcher class="panel__language" />
+
+  <div class="panel__content">
+    <h2 class="title">{{ t('title') }}</h2>
+
+    @if (serverError(); as error) {
+      <p class="notice notice--error" role="alert">{{ t('errors.' + error) }}</p>
+    } @else if (sessionEnded()) {
+      <p class="notice notice--warning" role="status">{{ t('sessionEnded') }}</p>
+    }
+
+    <form class="form" [formRoot]="loginForm">
+      @let emailField = loginForm.email();
+      @let emailInvalid = emailField.touched() && emailField.invalid();
+      <div class="field">
+        <label for="email">{{ t('email') }}</label>
+        <input
+          id="email"
+          class="field__input"
+          type="email"
+          dir="ltr"
+          autocomplete="username"
+          [formField]="loginForm.email"
+          [attr.aria-invalid]="emailInvalid"
+          [attr.aria-describedby]="emailInvalid ? 'email-error' : null"
+        />
+        @if (emailInvalid) {
+          <p id="email-error" class="field__error">
+            {{ t(emailField.value() ? 'errors.emailInvalid' : 'errors.emailRequired') }}
+          </p>
+        }
+      </div>
+
+      @let passwordField = loginForm.password();
+      @let passwordInvalid = passwordField.touched() && passwordField.invalid();
+      <div class="field">
+        <div class="field__header">
+          <label for="password">{{ t('password') }}</label>
+          <button
+            class="toggle"
+            type="button"
+            [attr.aria-label]="t(passwordVisible() ? 'hidePassword' : 'showPassword')"
+            (click)="togglePassword()"
+          >
+            {{ t(passwordVisible() ? 'hide' : 'show') }}
+          </button>
+        </div>
+        <input
+          id="password"
+          class="field__input"
+          dir="ltr"
+          autocomplete="current-password"
+          [type]="passwordVisible() ? 'text' : 'password'"
+          [formField]="loginForm.password"
+          [attr.aria-invalid]="passwordInvalid"
+          [attr.aria-describedby]="passwordInvalid ? 'password-error' : null"
+        />
+        @if (passwordInvalid) {
+          <p id="password-error" class="field__error">{{ t('errors.passwordRequired') }}</p>
+        }
+      </div>
+
+      <button class="button" type="submit" [disabled]="loginForm().submitting()">
+        @if (loginForm().submitting()) {
+          <span class="spinner" aria-hidden="true"></span>
+          {{ t('submitting') }}
+        } @else {
+          {{ t('submit') }}
+        }
+      </button>
+    </form>
+
+    <aside class="activation">
+      <strong>{{ t('activation.title') }}</strong>
+      <span class="activation__text">{{ t('activation.text') }}</span>
+      <a class="activation__link" routerLink="/activate">{{ t('activation.link') }}</a>
+    </aside>
+  </div>
+</main>

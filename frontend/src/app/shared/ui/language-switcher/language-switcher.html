@@ -1,0 +1,19 @@
+<ng-container *transloco="let t">
+  <svg class="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
+    <path
+      d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3.4 3 3.4 15 0 18M12 3c-3.4 3-3.4 15 0 18"
+    />
+  </svg>
+  <select
+    #select
+    class="select"
+    [attr.aria-label]="t('language.label')"
+    (change)="language.use(select.value)"
+  >
+    @for (code of languages; track code) {
+      <option [value]="code" [selected]="code === language.current()">
+        {{ t('language.' + code) }}
+      </option>
+    }
+  </select>
+</ng-container>
