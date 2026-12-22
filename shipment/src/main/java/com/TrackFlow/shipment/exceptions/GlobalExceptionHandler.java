@@ -6,6 +6,7 @@ import com.TrackFlow.shipment.exceptions.exceptons.ShipmentNotFoundException;
 import feign.FeignException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -86,6 +87,13 @@ public class GlobalExceptionHandler {
         log.error("Database integrity violation", ex);
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ExceptionDTO(Instant.now(), "Database constraint violation"));
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ExceptionDTO> handleOptimisticLockingFailure(OptimisticLockingFailureException ex) {
+        log.warn("Concurrent modification: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ExceptionDTO(Instant.now(), "Shipment was modified by another user"));
     }
 
 

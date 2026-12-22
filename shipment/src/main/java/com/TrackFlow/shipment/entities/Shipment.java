@@ -37,7 +37,7 @@ public class Shipment {
     private String createdBy; // TODO: replace "user" with a user id when identity-service exists
     private Instant createdAt, updatedAt;
     @Version
-    private Long version; // TODO: optimistic locking, handle OptimisticLockException
+    private Long version;
     @Column(name = "customer_id", nullable = false)
     private UUID customerId; // TODO: retreive the client id from customer service
 
