@@ -2,6 +2,7 @@ package com.TrackFlow.identity.security;
 
 import com.TrackFlow.identity.security.filters.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -38,6 +39,7 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/v1/api/auth/register").hasRole("ADMIN")
                         .requestMatchers("/v1/api/auth/**").permitAll()
                         .requestMatchers("/v1/api/customer/**").hasRole("AGENT")

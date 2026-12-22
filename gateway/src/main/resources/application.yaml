@@ -135,4 +135,4 @@ resilience4j:
       trackingCB:
         timeoutDuration: 3s
       identityCB:
-        timeoutDuration: 2s
+        timeoutDuration: 5s
