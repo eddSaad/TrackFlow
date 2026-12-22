@@ -17,13 +17,11 @@ import com.TrackFlow.shipment.repositories.ShipmentRepository;
 import com.TrackFlow.shipment.services.interfaces.ShipmentService;
 import com.TrackFlow.shipment.clients.IdentityClient;
 import com.TrackFlow.shipment.services.interfaces.TrackingNumberGenerator;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import feign.FeignException;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.retry.annotation.Backoff;
-import org.springframework.retry.annotation.Retryable;
+import org.springframework.resilience.annotation.Retryable;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -43,15 +41,11 @@ public class ShipmentServiceImpl implements ShipmentService {
     private final TrackingNumberGenerator trackingNumberGenerator;
     private final IdentityClient identityClient;
     private final OutboxEventRepository outboxEventRepository;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
     @Override
-    @Transactional(rollbackFor = JsonProcessingException.class)
-    @Retryable(
-            retryFor = FeignException.ServiceUnavailable.class,
-            maxAttempts = 3,
-            backoff = @Backoff(delay = 2000)
-    )
+    @Transactional
+    @Retryable(includes = FeignException.ServiceUnavailable.class, maxRetries = 2, delay = 2000)
     @PreAuthorize("hasRole('AGENT')")
     public ShipmentResponse addShipment(CreateShipmentRequest request){
         log.info("Creating shipment");
@@ -103,7 +97,7 @@ public class ShipmentServiceImpl implements ShipmentService {
     }
 
     @Override
-    @Transactional(rollbackFor = JsonProcessingException.class)
+    @Transactional
     @PreAuthorize("hasRole('AGENT')")
     public ShipmentResponse updateShipmentStatus(UpdateStatusRequest request) {
         log.info("Updating status of shipment: {}", request.trackingNumber());
@@ -142,11 +136,7 @@ public class ShipmentServiceImpl implements ShipmentService {
         outbox.setAggregateType("Shipment");
         outbox.setAggregateId(aggregateId);
         outbox.setEventType(eventType);
-        try {
-            outbox.setPayload(objectMapper.writeValueAsString(event));
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException("Failed to serialize outbox event " + eventType, e);
-        }
+        outbox.setPayload(jsonMapper.writeValueAsString(event));
         outboxEventRepository.save(outbox);
         log.debug("Outbox event saved: {} for {}", eventType, aggregateId);
     }

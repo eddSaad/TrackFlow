@@ -16,9 +16,8 @@ import com.TrackFlow.shipment.repositories.OutboxEventRepository;
 import com.TrackFlow.shipment.repositories.ShipmentRepository;
 import com.TrackFlow.shipment.services.implementations.ShipmentServiceImpl;
 import com.TrackFlow.shipment.services.interfaces.TrackingNumberGenerator;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.junit.jupiter.api.AfterEach;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -65,8 +64,7 @@ public class ShipmentServiceImplTest {
     OutboxEventRepository outboxEventRepository;
 
     @Spy
-    ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
-
+    JsonMapper jsonMapper = JsonMapper.builder().build();
     private Shipment shipment;
     private UUID customerId;
 
