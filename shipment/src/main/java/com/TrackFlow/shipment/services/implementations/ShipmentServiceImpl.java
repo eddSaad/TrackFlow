@@ -126,6 +126,7 @@ public class ShipmentServiceImpl implements ShipmentService {
                 "SHIPMENT_STATUS_CHANGED",
                 shipmentStatusChangedEvent(shipment.getTrackingNumber(), shipment.getCustomerId(), currentStatus, nextStatus)
         );
+        shipmentRepository.flush(); // runs @PreUpdate now, so the response has the new updatedAt
 
         log.info("Shipment {} status changed: {} -> {}", shipment.getTrackingNumber(), currentStatus, nextStatus);
         return toShipmentResponse(shipment);

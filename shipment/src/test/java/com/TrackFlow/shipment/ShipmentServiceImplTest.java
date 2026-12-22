@@ -32,12 +32,14 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.context.ApplicationEventPublisher;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -314,5 +316,24 @@ public class ShipmentServiceImplTest {
         shipmentService.updateShipmentStatus(request);
 
         verify(shipmentRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldReturnRefreshedUpdatedAtWhenStatusChanges() {
+        Instant oldUpdatedAt = Instant.parse("2026-01-01T10:00:00Z");
+        Instant newUpdatedAt = Instant.parse("2026-01-02T10:00:00Z");
+        shipment.setUpdatedAt(oldUpdatedAt);
+        UpdateStatusRequest request =
+                new UpdateStatusRequest(shipment.getTrackingNumber(), ShipmentStatus.PICKED_UP);
+        when(shipmentRepository.findByTrackingNumber(shipment.getTrackingNumber()))
+                .thenReturn(Optional.of(shipment));
+        doAnswer(invocation -> {
+            shipment.setUpdatedAt(newUpdatedAt);
+            return null;
+        }).when(shipmentRepository).flush();
+
+        ShipmentResponse response = shipmentService.updateShipmentStatus(request);
+
+        assertEquals(newUpdatedAt, response.updatedAt());
     }
 }

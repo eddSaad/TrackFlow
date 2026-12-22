@@ -35,7 +35,7 @@ public class Shipment {
     @EqualsAndHashCode.Exclude // to avoid infinite recursion
     private List<ShipmentStatusHistory> shipmentStatusHistories = new ArrayList<>();
     private String createdBy; // TODO: replace "user" with a user id when identity-service exists
-    private Instant createdAt, updatedAt; // TODO: add @PreUpdate to refresh updatedAt
+    private Instant createdAt, updatedAt;
     @Version
     private Long version; // TODO: optimistic locking, handle OptimisticLockException
     @Column(name = "customer_id", nullable = false)
