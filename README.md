@@ -26,9 +26,9 @@ The backend is split into independent Spring Boot microservices behind an API ga
 
 | Service | Port | Role | Storage |
 |---|---|---|---|
-| `gateway` | 8080 | Single entry point: JWT validation, routing, circuit breakers, CORS, correlation ID | none |
+| `gateway` | 8083 | Single entry point: JWT validation, routing, circuit breakers, CORS, correlation ID | none |
 | `identity` | 8081 | Users, customers, registration, login, JWT issuance | Oracle |
-| `shippment` (shipment) | not set in the config (Spring Boot default) | Shipment lifecycle, status history, event publishing | Oracle |
+| `shipment` | 8085 | Shipment lifecycle, status history, event publishing | Oracle |
 | `tracking` | 8082 | Consumes shipment events, serves the tracking timeline | MongoDB |
 | `notification` | 8084 | Sends verification codes by email (internal, service-to-service only) | none |
 | `discovery` | 8761 | Eureka server | none |
@@ -39,7 +39,7 @@ Infrastructure for local development (`docker-compose.yaml`): Oracle Free, Kafka
 
 **Shipments** (`shipment`)
 - An agent creates a shipment for a customer identified by ID type (`CIN` / `PASSPORT`) and ID number. The customer is looked up in `identity`, or created if unknown (`find-or-create`).
-- Unique tracking number in the format `TF-<yyyyMMdd>-<8 hex characters>`. Insertion is retried up to 3 times on a database integrity violation.
+- Unique tracking number in the format `TF-<yyyyMMdd>-<8 hex characters>`. The call to `identity` is retried twice when it answers 503.
 - Estimated delivery date: creation date + 15 days (fixed).
 - Status lifecycle enforced in the domain model; an invalid transition returns HTTP 409.
 
@@ -55,14 +55,14 @@ Infrastructure for local development (`docker-compose.yaml`): Oracle Free, Kafka
 
 **Events** (`shipment` → Kafka → `tracking`)
 - Topics: `shipment.created`, `shipment.status-changed`, keyed by tracking number (ordering per shipment).
-- Events are published after the database transaction commits (`@TransactionalEventListener(AFTER_COMMIT)`). Producer: `acks=all`, idempotence enabled.
+- Transactional outbox: the event is saved in the same transaction as the shipment, then a relay sends it to Kafka every 2 seconds. Producer: `acks=all`, idempotence enabled.
 - `tracking` stores one `TrackingEvent` document per event, using the `eventId` as the document id. A replayed event raises a duplicate-key error and is ignored.
 - Failed consumption: retried 3 times with a 1 second back-off, then sent to the dead-letter topics `shipment.created.DLT` and `shipment.status-changed.DLT`.
 - Timeline endpoints return events ordered by time; customers only see the timeline of their own shipments.
 
 **Identity** (`identity`)
 - Roles: `ADMIN`, `CUSTOMER`, `AGENT`, `DELIVERY_PERSON`, `SERVICE`.
-- Direct registration (`/register`) and login with email and password.
+- Login with email and password. An admin creates agent accounts (`/register`).
 - Account claim flow for customers created by an agent: find the customer by ID → choose a masked contact (email or phone) → verify the contact value → receive a 6-digit code → set a password.
   - Registration session valid 15 minutes; code valid 5 minutes.
   - The code is generated with `SecureRandom` and stored hashed (BCrypt).
@@ -82,7 +82,7 @@ All paths below are called through the gateway.
 
 | Method | Path | Access | Description |
 |---|---|---|---|
-| POST | `/v1/api/auth/register` | public | Create a customer account |
+| POST | `/v1/api/auth/register` | `ADMIN` | Create an agent account |
 | POST | `/v1/api/auth/login` | public | Returns a Bearer JWT |
 | POST | `/v1/api/auth/registration/start` | public | Start the account claim flow with ID type and number |
 | POST | `/v1/api/auth/registration/verify-contact` | public | Confirm the contact channel and value, sends a code |
@@ -135,8 +135,8 @@ Prerequisites: Java 21, Docker and Docker Compose.
    | Service | Variables |
    |---|---|
    | `gateway` | `JWT_SECRET` |
-   | `identity` | `JWT_SECRET`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` |
-   | `shippment` | `JWT_SECRET`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` |
+   | `identity` | `JWT_SECRET`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` |
+   | `shipment` | `JWT_SECRET`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` |
    | `tracking` | `JWT_SECRET`, `MONGO_URI` |
    | `notification` | `JWT_SECRET` (see `notification/.env.example`) |
 
@@ -150,7 +150,7 @@ Prerequisites: Java 21, Docker and Docker Compose.
 
    Verification emails can be read in Mailpit at http://localhost:8025.
 
-The `identity` dev profile recreates its schema at startup (`spring.jpa.hibernate.ddl-auto=create`); `shipment` uses `update`.
+`identity` and `shipment` update their schema at startup (`spring.jpa.hibernate.ddl-auto=update`). `identity` creates the first admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD` when none exists.
 
 ## Tests
 
@@ -159,7 +159,7 @@ The `identity` dev profile recreates its schema at startup (`spring.jpa.hibernat
 ```
 
 - `identity`: controller, service, JWT filter, exception handler and integration tests.
-- `shippment`: unit tests for the service, plus integration tests for event publishing and retry.
+- `shipment`: unit tests for the service, plus integration tests for event publishing and retry.
 - `tracking`: controller, service and exception handler tests, plus a Kafka consumer integration test using Testcontainers (Kafka, MongoDB).
 - `gateway`, `notification`, `discovery`: application context test only.
 
