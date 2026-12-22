@@ -35,7 +35,7 @@ spring:
                       basedOnPreviousValue: false
                 - name: CircuitBreaker
                   args:
-                    name: identityCB
+                    id: identityCB
                     fallbackUri: forward:/fallback/identity
             - id: customer
               uri: lb://identity
@@ -44,7 +44,7 @@ spring:
               filters:
                 - name: CircuitBreaker
                   args:
-                    name: identityCB
+                    id: identityCB
                     fallbackUri: forward:/fallback/identity
 
             - id: shipment
@@ -65,7 +65,7 @@ spring:
                       basedOnPreviousValue: false
                 - name: CircuitBreaker
                   args:
-                    name: shipmentCB
+                    id: shipmentCB
                     fallbackUri: forward:/fallback/shipment
 
             - id: tracking
@@ -86,7 +86,7 @@ spring:
                       basedOnPreviousValue: false
                 - name: CircuitBreaker
                   args:
-                    name: trackingCB
+                    id: trackingCB
                     fallbackUri: forward:/fallback/tracking
 
 

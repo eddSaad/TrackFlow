@@ -17,8 +17,7 @@ public class GatewayExceptionHandler {
     public ResponseEntity<Map<String, String>> handleRetryException(
             RetryException ex) {
 
-        log.error("Service unavailable after retry exhaustion: {}",
-                ex.getMessage());
+        log.error("Service unavailable after retry exhaustion", ex);
 
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(Map.of(
