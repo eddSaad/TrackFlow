@@ -1,0 +1,59 @@
+.group {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  &__legend {
+    margin-block-end: 7px;
+    padding: 0;
+    font-weight: 500;
+  }
+
+  &__choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+  }
+}
+
+.choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+  border: 2px solid var(--color-field-border);
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 1.4;
+  cursor: pointer;
+
+  &:has(:checked) {
+    border-color: var(--color-navy);
+    background: var(--color-selected-background);
+  }
+
+  &:has(:focus-visible) {
+    outline: 3px solid var(--color-navy);
+    outline-offset: 2px;
+  }
+
+  // Covers the card without being seen: it stays available to the keyboard and to screen readers.
+  &__input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  &__label {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  &__text {
+    color: var(--color-muted);
+    font-weight: 400;
+  }
+}

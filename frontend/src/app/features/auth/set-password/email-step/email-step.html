@@ -1,0 +1,24 @@
+<ng-container *transloco="let t; prefix: 'setPassword'">
+  <div>
+    <h1 class="title">{{ t('title') }}</h1>
+    <p class="text">{{ t('text') }}</p>
+  </div>
+  <form class="form" [formRoot]="emailForm">
+    <app-text-field
+      inputId="email"
+      type="email"
+      autocomplete="username"
+      [label]="t('email')"
+      [field]="emailForm.email"
+    />
+    @if (error(); as apiError) {
+      <app-error-notice [error]="apiError" />
+    }
+    <button class="button" type="submit" [disabled]="emailForm().submitting()">
+      @if (emailForm().submitting()) {
+        <span class="spinner" aria-hidden="true"></span>
+      }
+      {{ t('send') }}
+    </button>
+  </form>
+</ng-container>

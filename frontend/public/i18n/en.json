@@ -10,7 +10,8 @@
     "ADMIN": "Administrator",
     "AGENT": "Agent",
     "CUSTOMER": "Customer",
-    "DELIVERY_PERSON": "Delivery driver"
+    "DELIVERY_PERSON": "Delivery driver",
+    "DISPATCHER": "Dispatcher"
   },
   "login": {
     "title": "Log in",
@@ -41,7 +42,8 @@
       "badCredentials": "The email or password is wrong.",
       "unavailable": "The service is unavailable. Try again in a few minutes.",
       "unexpected": "Something went wrong. Try again."
-    }
+    },
+    "forgotPassword": "Forgot my password?"
   },
   "activate": {
     "title": "Activate my account",
@@ -88,7 +90,13 @@
     "email": "Enter a valid email, such as name@example.com.",
     "pastDate": "Choose today or a later date.",
     "notPositive": "Enter a weight above 0.",
-    "invalid": "Enter a valid value."
+    "invalid": "Enter a valid value.",
+    "phone": "Enter 8 to 15 digits, for example +212600000000.",
+    "internationalPhone": "Start with + and the country code, for example +212500000001.",
+    "latinName": "Use at least one Latin letter or digit: the agency code is made from the name.",
+    "code": "Enter the 6 digits from the email.",
+    "passwordTooShort": "Use 8 characters or more.",
+    "passwordTooLong": "This password is too long. Use fewer characters: accented letters, Arabic letters and emojis count more."
   },
   "apiErrors": {
     "invalid": {
@@ -116,8 +124,7 @@
     "menu": {
       "label": "Agent",
       "newShipment": "New shipment",
-      "findShipment": "Find a shipment",
-      "logout": "Log out"
+      "findShipment": "Find a shipment"
     },
     "search": {
       "title": "Find a shipment",
@@ -194,6 +201,174 @@
       "failedTitle": "Tracking is unavailable",
       "failedText": "The shipment is not affected. Try again in a few minutes.",
       "retry": "Try again"
+    }
+  },
+  "dialog": {
+    "cancel": "Cancel"
+  },
+  "workspace": {
+    "logout": "Log out"
+  },
+  "driverTypes": {
+    "MOTORBIKE": {
+      "label": "Motorbike",
+      "text": "Up to 20 kg"
+    },
+    "VAN": {
+      "label": "Van",
+      "text": "Up to 100 kg"
+    },
+    "INTERCITY": {
+      "label": "Intercity",
+      "text": "Between cities"
+    }
+  },
+  "setPassword": {
+    "back": "Back to login",
+    "title": "Set my password",
+    "text": "For a new account or a forgotten password. We send a code to your work or account email.",
+    "email": "Email",
+    "send": "Send me a code",
+    "codeTitle": "Check your email",
+    "codeText": "If this address has an account, a 6-digit code was sent to it. It is valid for 5 minutes.",
+    "code": "Code",
+    "newPassword": "New password",
+    "newPasswordHint": "8 characters or more",
+    "save": "Save my password",
+    "again": "Send a new code",
+    "againIn": "Send a new code ({{seconds}} s)",
+    "sentAgain": "If this address has an account, a new code was sent. The old one no longer works.",
+    "changeEmail": "Use another email",
+    "refused": {
+      "title": "This code does not work",
+      "text": "It is wrong, expired or already used. Check it or ask for a new one."
+    },
+    "doneTitle": "Your password is saved",
+    "doneText": "You can now log in with it.",
+    "login": "Log in"
+  },
+  "admin": {
+    "menu": {
+      "label": "Administration",
+      "agencies": "Agencies",
+      "staff": "Staff"
+    },
+    "states": {
+      "ACTIVE": "Active",
+      "INVITED": "Invitation sent",
+      "DEACTIVATED": "Deactivated"
+    },
+    "errors": {
+      "notFound": {
+        "title": "This is no longer there",
+        "text": "Reload the page to see the latest list."
+      }
+    },
+    "list": {
+      "loading": "Loading…",
+      "retry": "Try again",
+      "city": "City",
+      "allCities": "All cities",
+      "state": "State",
+      "all": "All",
+      "active": "Active",
+      "deactivated": "Deactivated",
+      "actions": "Actions",
+      "edit": "Edit",
+      "deactivate": "Deactivate",
+      "reactivate": "Reactivate",
+      "deactivateTitle": "Deactivate {{name}}?",
+      "deactivateAnyway": "Deactivate anyway"
+    },
+    "agencies": {
+      "title": "Agencies",
+      "add": "Add an agency",
+      "agency": "Agency",
+      "empty": "No agency matches these filters.",
+      "count": "Agencies: {{count}}",
+      "editTitle": "Edit {{name}}",
+      "region": "Region",
+      "chooseRegion": "Choose a region",
+      "city": "City",
+      "chooseCity": "Choose a city",
+      "name": "Agency name",
+      "address": "Street address",
+      "phone": "Phone",
+      "phoneHint": "Customers call this number to ask for a home collection. Example: +212500000001",
+      "submit": "Add the agency",
+      "save": "Save changes",
+      "added": "{{name}} was added.",
+      "updated": "{{name}} was updated.",
+      "deactivated": "{{name}} was deactivated.",
+      "reactivated": "{{name}} is active again.",
+      "nameTaken": {
+        "title": "This city already has an agency with this name or a very similar one.",
+        "text": "Choose another name."
+      },
+      "deactivateText": "No new parcel can start from this agency or go to it. Parcels already on their way continue.",
+      "checkingAgents": "Checking the agents of this agency…",
+      "agentsLeft": "Active agents who still work there: {{count}}",
+      "agentsLeftText": "Move them to another agency first.",
+      "seeAgents": "See these agents",
+      "agentsUnknown": "The agents could not be checked",
+      "agentsUnknownText": "Some agents may still work in this agency.",
+      "checkAgain": "Check again"
+    },
+    "staff": {
+      "title": "Staff",
+      "add": "Add an employee",
+      "role": "Role",
+      "allRoles": "All roles",
+      "agencyFilter": "Agency: {{name}}",
+      "removeAgencyFilter": "Show all agencies",
+      "employee": "Employee",
+      "worksAt": "Works at",
+      "warehouse": "Warehouse",
+      "noAgency": "No agency",
+      "unknownAgency": "Unknown agency",
+      "inviteAgain": "Send again",
+      "empty": "No employee matches these filters.",
+      "count": "Employees: {{count}}",
+      "pages": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {{page}} of {{total}}",
+      "editTitle": "Edit {{name}}",
+      "roleHints": {
+        "AGENT": "Works at an agency",
+        "DISPATCHER": "Assigns the drivers",
+        "DELIVERY_PERSON": "Carries parcels"
+      },
+      "firstName": "First name",
+      "lastName": "Last name",
+      "idType": "ID type",
+      "idNumber": "ID number",
+      "email": "Email",
+      "emailHint": "The invitation goes there. Only the employee chooses the password.",
+      "phone": "Phone",
+      "chooseCity": "Choose a city",
+      "agency": "Agency",
+      "chooseAgency": "Choose an agency",
+      "agencyHint": "Only the active agencies of the city.",
+      "agencyClosed": "The agency {{name}} is deactivated",
+      "agencyClosedText": "Choose an active agency before saving.",
+      "driverType": "Driver type",
+      "submit": "Add and send the invitation",
+      "save": "Save changes",
+      "added": "{{name}} was added. An invitation is on its way to {{email}}.",
+      "updated": "{{name}} was updated. A new city or agency applies at the next login.",
+      "deactivated": "{{name}} was deactivated.",
+      "reactivated": "{{name}} can log in again.",
+      "invited": "The invitation was sent again to {{email}}.",
+      "deactivateText": "This employee can no longer log in. Someone who is logged in now can keep working for up to 1 hour. The name stays in the history of the parcels, and you can reactivate the account later.",
+      "alreadyUsed": {
+        "title": "This email or ID number is already used",
+        "text": "Check both, or look for the employee in the list."
+      },
+      "invitationRefused": {
+        "title": "The invitation was not sent",
+        "text": "This account is already activated or deactivated. The list is now up to date."
+      }
     }
   }
 }

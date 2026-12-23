@@ -1,5 +1,5 @@
 import { Component, input } from '@angular/core';
-import { LanguageSwitcher } from '../../../shared/ui/language-switcher/language-switcher';
+import { LanguageSwitcher } from '../language-switcher/language-switcher';
 
 @Component({
   selector: 'app-page-header',

@@ -59,6 +59,39 @@ a {
     border: 1px solid var(--color-field-border);
     background: var(--color-surface);
     color: var(--color-navy);
+
+    &:disabled {
+      border-color: var(--color-line);
+      color: var(--color-muted);
+    }
+  }
+
+  &--danger {
+    background: var(--color-error);
+  }
+}
+
+/* A button that looks like a link, for the less important actions. */
+.link-button {
+  min-block-size: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--color-navy);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:disabled {
+    color: var(--color-muted);
+    text-decoration: none;
+    cursor: not-allowed;
+  }
+
+  &--compact {
+    min-block-size: 0;
+    padding: 4px 0;
   }
 }
 

@@ -19,10 +19,18 @@ public/i18n/          translations: en, fr, ar (same keys in each file)
 src/styles/           design tokens and base styles
 src/app/core/auth/    login API, session, guards, HTTP interceptor
 src/app/core/i18n/    translation loader, language service
-src/app/core/http/    HTTP status to error type
+src/app/core/http/    HTTP status to error type, small request helpers
+src/app/core/network/    regions, cities and agencies API, agency code
+src/app/core/staff/   staff API and models
 src/app/core/shipments/  shipment and tracking APIs, models, allowed status changes
 src/app/shared/format/   dates and numbers in the current language
-src/app/shared/forms/    validation messages
-src/app/shared/ui/    logo, language switcher, icon, status badge, notice, text field
-src/app/features/     pages: auth/login, auth/activate, agent, home
+src/app/shared/forms/    validation messages, text rules, base of the fields
+src/app/shared/ui/    layout of the workspaces, page header, dialog, fields, badges, notices, icons, logo
+src/app/features/     pages: auth (login, activate, set-password), agent, admin, home
 ```
+
+| Route             | Page                                          | Access |
+| ----------------- | --------------------------------------------- | ------ |
+| `/set-password`   | first password of an employee, or a new one   | public |
+| `/admin/agencies` | list, add, edit, deactivate the agencies      | ADMIN  |
+| `/admin/staff`    | list, add, edit, invite, deactivate the staff | ADMIN  |

@@ -1,32 +1,31 @@
-import { Component, computed, input } from '@angular/core';
-import { FieldTree, FormField } from '@angular/forms/signals';
+import { booleanAttribute, Component, computed, input, signal } from '@angular/core';
+import { FormField } from '@angular/forms/signals';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { toValidationMessage } from '../../forms/validation-message';
+import { FieldControl } from '../../forms/field-control';
+import { FieldMessages } from '../../forms/field-messages';
 
-/** Label, input, hint and error, linked together for screen readers. */
 @Component({
   selector: 'app-text-field',
-  imports: [FormField, TranslocoDirective],
+  imports: [FieldMessages, FormField, TranslocoDirective],
   templateUrl: './text-field.html',
 })
-export class TextField {
-  readonly inputId = input.required<string>();
-  readonly field = input.required<FieldTree<string>>();
-  readonly label = input.required<string>();
-  readonly hint = input<string>();
-  readonly type = input<'text' | 'email' | 'tel' | 'date' | 'number'>('text');
+export class TextField extends FieldControl {
+  readonly type = input<'text' | 'email' | 'tel' | 'date' | 'number' | 'password'>('text');
+  readonly autocomplete = input('off');
+  /** For a text that is never written from right to left, such as an ID number. */
+  readonly ltr = input(false, { transform: booleanAttribute });
+  /** For a one-time code: large digits, and the keyboard with numbers on a phone. */
+  readonly code = input(false, { transform: booleanAttribute });
 
-  protected readonly error = computed(() => {
-    const state = this.field()();
-    const error = state.touched() ? state.errors()[0] : undefined;
-    return error ? toValidationMessage(error) : null;
-  });
+  protected readonly passwordVisible = signal(false);
+  protected readonly inputType = computed(() =>
+    this.type() === 'password' && this.passwordVisible() ? 'text' : this.type(),
+  );
+  protected readonly direction = computed(() =>
+    this.ltr() || this.code() || this.type() !== 'text' ? 'ltr' : null,
+  );
 
-  protected readonly describedBy = computed(() => {
-    const ids = [
-      this.hint() ? `${this.inputId()}-hint` : '',
-      this.error() ? `${this.inputId()}-error` : '',
-    ];
-    return ids.filter(Boolean).join(' ') || null;
-  });
+  protected togglePassword(): void {
+    this.passwordVisible.update((visible) => !visible);
+  }
 }

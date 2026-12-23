@@ -10,7 +10,8 @@
     "ADMIN": "Administrateur",
     "AGENT": "Agent",
     "CUSTOMER": "Client",
-    "DELIVERY_PERSON": "Livreur"
+    "DELIVERY_PERSON": "Livreur",
+    "DISPATCHER": "Répartiteur"
   },
   "login": {
     "title": "Connexion",
@@ -41,7 +42,8 @@
       "badCredentials": "L’e-mail ou le mot de passe est incorrect.",
       "unavailable": "Le service est indisponible. Réessayez dans quelques minutes.",
       "unexpected": "Une erreur est survenue. Réessayez."
-    }
+    },
+    "forgotPassword": "Mot de passe oublié ?"
   },
   "activate": {
     "title": "Activer mon compte",
@@ -88,7 +90,13 @@
     "email": "Saisissez un e-mail valide, par exemple nom@exemple.com.",
     "pastDate": "Choisissez aujourd’hui ou une date ultérieure.",
     "notPositive": "Saisissez un poids supérieur à 0.",
-    "invalid": "Saisissez une valeur valide."
+    "invalid": "Saisissez une valeur valide.",
+    "phone": "Saisissez 8 à 15 chiffres, par exemple +212600000000.",
+    "internationalPhone": "Commencez par + et l’indicatif du pays, par exemple +212500000001.",
+    "latinName": "Utilisez au moins une lettre latine ou un chiffre : le code de l’agence est créé à partir du nom.",
+    "code": "Saisissez les 6 chiffres reçus par e-mail.",
+    "passwordTooShort": "Utilisez 8 caractères ou plus.",
+    "passwordTooLong": "Ce mot de passe est trop long. Utilisez moins de caractères : les lettres accentuées, les lettres arabes et les emojis comptent davantage."
   },
   "apiErrors": {
     "invalid": {
@@ -116,8 +124,7 @@
     "menu": {
       "label": "Agent",
       "newShipment": "Nouvelle expédition",
-      "findShipment": "Rechercher un colis",
-      "logout": "Se déconnecter"
+      "findShipment": "Rechercher un colis"
     },
     "search": {
       "title": "Rechercher un colis",
@@ -194,6 +201,174 @@
       "failedTitle": "Le suivi est indisponible",
       "failedText": "L’expédition n’est pas affectée. Réessayez dans quelques minutes.",
       "retry": "Réessayer"
+    }
+  },
+  "dialog": {
+    "cancel": "Annuler"
+  },
+  "workspace": {
+    "logout": "Se déconnecter"
+  },
+  "driverTypes": {
+    "MOTORBIKE": {
+      "label": "Moto",
+      "text": "Jusqu’à 20 kg"
+    },
+    "VAN": {
+      "label": "Camionnette",
+      "text": "Jusqu’à 100 kg"
+    },
+    "INTERCITY": {
+      "label": "Interurbain",
+      "text": "Entre les villes"
+    }
+  },
+  "setPassword": {
+    "back": "Retour à la connexion",
+    "title": "Définir mon mot de passe",
+    "text": "Pour un nouveau compte ou un mot de passe oublié. Nous envoyons un code à l’adresse de votre compte.",
+    "email": "E-mail",
+    "send": "Recevoir un code",
+    "codeTitle": "Consultez vos e-mails",
+    "codeText": "Si cette adresse a un compte, un code à 6 chiffres lui a été envoyé. Il est valable 5 minutes.",
+    "code": "Code",
+    "newPassword": "Nouveau mot de passe",
+    "newPasswordHint": "8 caractères ou plus",
+    "save": "Enregistrer mon mot de passe",
+    "again": "Envoyer un nouveau code",
+    "againIn": "Envoyer un nouveau code ({{seconds}} s)",
+    "sentAgain": "Si cette adresse a un compte, un nouveau code a été envoyé. L’ancien ne fonctionne plus.",
+    "changeEmail": "Utiliser un autre e-mail",
+    "refused": {
+      "title": "Ce code ne fonctionne pas",
+      "text": "Il est incorrect, expiré ou déjà utilisé. Vérifiez-le ou demandez-en un nouveau."
+    },
+    "doneTitle": "Votre mot de passe est enregistré",
+    "doneText": "Vous pouvez maintenant vous connecter.",
+    "login": "Se connecter"
+  },
+  "admin": {
+    "menu": {
+      "label": "Administration",
+      "agencies": "Agences",
+      "staff": "Personnel"
+    },
+    "states": {
+      "ACTIVE": "Actif",
+      "INVITED": "Invitation envoyée",
+      "DEACTIVATED": "Désactivé"
+    },
+    "errors": {
+      "notFound": {
+        "title": "Cet élément n’existe plus",
+        "text": "Rechargez la page pour voir la liste à jour."
+      }
+    },
+    "list": {
+      "loading": "Chargement…",
+      "retry": "Réessayer",
+      "city": "Ville",
+      "allCities": "Toutes les villes",
+      "state": "État",
+      "all": "Tous",
+      "active": "Actifs",
+      "deactivated": "Désactivés",
+      "actions": "Actions",
+      "edit": "Modifier",
+      "deactivate": "Désactiver",
+      "reactivate": "Réactiver",
+      "deactivateTitle": "Désactiver {{name}} ?",
+      "deactivateAnyway": "Désactiver quand même"
+    },
+    "agencies": {
+      "title": "Agences",
+      "add": "Ajouter une agence",
+      "agency": "Agence",
+      "empty": "Aucune agence ne correspond à ces filtres.",
+      "count": "Agences : {{count}}",
+      "editTitle": "Modifier {{name}}",
+      "region": "Région",
+      "chooseRegion": "Choisissez une région",
+      "city": "Ville",
+      "chooseCity": "Choisissez une ville",
+      "name": "Nom de l’agence",
+      "address": "Adresse",
+      "phone": "Téléphone",
+      "phoneHint": "Les clients appellent ce numéro pour demander une collecte à domicile. Exemple : +212500000001",
+      "submit": "Ajouter l’agence",
+      "save": "Enregistrer",
+      "added": "{{name}} a été ajoutée.",
+      "updated": "{{name}} a été modifiée.",
+      "deactivated": "{{name}} a été désactivée.",
+      "reactivated": "{{name}} est de nouveau active.",
+      "nameTaken": {
+        "title": "Cette ville a déjà une agence avec ce nom ou un nom très proche.",
+        "text": "Choisissez un autre nom."
+      },
+      "deactivateText": "Aucun nouveau colis ne peut partir de cette agence ni y arriver. Les colis déjà en route continuent.",
+      "checkingAgents": "Vérification des agents de cette agence…",
+      "agentsLeft": "Agents actifs qui y travaillent encore : {{count}}",
+      "agentsLeftText": "Affectez-les d’abord à une autre agence.",
+      "seeAgents": "Voir ces agents",
+      "agentsUnknown": "Les agents n’ont pas pu être vérifiés",
+      "agentsUnknownText": "Des agents travaillent peut-être encore dans cette agence.",
+      "checkAgain": "Vérifier à nouveau"
+    },
+    "staff": {
+      "title": "Personnel",
+      "add": "Ajouter un employé",
+      "role": "Rôle",
+      "allRoles": "Tous les rôles",
+      "agencyFilter": "Agence : {{name}}",
+      "removeAgencyFilter": "Afficher toutes les agences",
+      "employee": "Employé",
+      "worksAt": "Lieu de travail",
+      "warehouse": "Entrepôt",
+      "noAgency": "Aucune agence",
+      "unknownAgency": "Agence inconnue",
+      "inviteAgain": "Renvoyer l’invitation",
+      "empty": "Aucun employé ne correspond à ces filtres.",
+      "count": "Employés : {{count}}",
+      "pages": "Pages",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "pageOf": "Page {{page}} sur {{total}}",
+      "editTitle": "Modifier {{name}}",
+      "roleHints": {
+        "AGENT": "Travaille dans une agence",
+        "DISPATCHER": "Affecte les livreurs",
+        "DELIVERY_PERSON": "Transporte les colis"
+      },
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "idType": "Type de pièce",
+      "idNumber": "Numéro de pièce",
+      "email": "E-mail",
+      "emailHint": "L’invitation y est envoyée. Seul l’employé choisit le mot de passe.",
+      "phone": "Téléphone",
+      "chooseCity": "Choisissez une ville",
+      "agency": "Agence",
+      "chooseAgency": "Choisissez une agence",
+      "agencyHint": "Seulement les agences actives de la ville.",
+      "agencyClosed": "L’agence {{name}} est désactivée",
+      "agencyClosedText": "Choisissez une agence active avant d’enregistrer.",
+      "driverType": "Type de livreur",
+      "submit": "Ajouter et envoyer l’invitation",
+      "save": "Enregistrer",
+      "added": "{{name}} a été ajouté. Une invitation est en route vers {{email}}.",
+      "updated": "{{name}} a été modifié. Une nouvelle ville ou agence s’applique à la prochaine connexion.",
+      "deactivated": "{{name}} a été désactivé.",
+      "reactivated": "{{name}} peut de nouveau se connecter.",
+      "invited": "L’invitation a été renvoyée à {{email}}.",
+      "deactivateText": "Cet employé ne pourra plus se connecter. S’il est connecté en ce moment, il peut continuer à travailler pendant 1 heure au maximum. Son nom reste dans l’historique des colis, et vous pourrez réactiver le compte plus tard.",
+      "alreadyUsed": {
+        "title": "Cet e-mail ou ce numéro de pièce est déjà utilisé",
+        "text": "Vérifiez les deux, ou cherchez l’employé dans la liste."
+      },
+      "invitationRefused": {
+        "title": "L’invitation n’a pas été envoyée",
+        "text": "Ce compte est déjà activé ou désactivé. La liste est maintenant à jour."
+      }
     }
   }
 }

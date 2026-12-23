@@ -1,20 +1,30 @@
-<div class="field" *transloco="let t">
-  <label [for]="inputId()">{{ label() }}</label>
+<div class="field">
+  <div class="field__header">
+    <label [for]="inputId()">{{ label() }}</label>
+    @if (type() === 'password') {
+      <button
+        *transloco="let t; prefix: 'login'"
+        class="link-button link-button--compact"
+        type="button"
+        [attr.aria-label]="t(passwordVisible() ? 'hidePassword' : 'showPassword')"
+        (click)="togglePassword()"
+      >
+        {{ t(passwordVisible() ? 'hide' : 'show') }}
+      </button>
+    }
+  </div>
   <input
     class="field__input"
-    autocomplete="off"
+    [class.field__input--code]="code()"
     [id]="inputId()"
-    [type]="type()"
+    [type]="inputType()"
+    [attr.autocomplete]="autocomplete()"
+    [attr.inputmode]="code() ? 'numeric' : null"
     [attr.step]="type() === 'number' ? 'any' : null"
-    [attr.dir]="type() === 'text' ? null : 'ltr'"
+    [attr.dir]="direction()"
     [formField]="field()"
     [attr.aria-invalid]="error() !== null"
     [attr.aria-describedby]="describedBy()"
   />
-  @if (hint(); as text) {
-    <span class="field__hint" [id]="inputId() + '-hint'">{{ text }}</span>
-  }
-  @if (error(); as message) {
-    <p class="field__error" [id]="inputId() + '-error'">{{ t(message.key, message.params) }}</p>
-  }
+  <app-field-messages [inputId]="inputId()" [hint]="hint()" [error]="error()" />
 </div>

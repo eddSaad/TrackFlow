@@ -1,23 +1,28 @@
 <ng-container *transloco="let t">
   <aside class="menu">
     <app-logo class="menu__logo" compact />
-    <nav class="menu__links" [attr.aria-label]="t('agent.menu.label')">
+    <nav class="menu__links" [attr.aria-label]="t(label())">
       @for (link of links(); track link.url) {
         <a
           class="menu__item"
           [routerLink]="link.url"
-          [attr.aria-current]="link.current ? 'page' : null"
+          [attr.aria-current]="link.isCurrent(currentUrl()) ? 'page' : null"
         >
           <app-icon [name]="link.icon" />
-          {{ t('agent.menu.' + link.label) }}
+          {{ t(link.label) }}
         </a>
       }
     </nav>
     <div class="menu__session">
       <div class="user">
-        <span class="user__avatar" aria-hidden="true">{{ session.user()?.charAt(0) }}</span>
+        @let name = session.name();
+        <span class="user__avatar" aria-hidden="true">
+          {{ (name ?? session.user())?.charAt(0) }}
+        </span>
         <span class="user__text">
-          <strong class="user__email" dir="ltr">{{ session.user() }}</strong>
+          <strong class="user__name" [attr.dir]="name ? 'auto' : 'ltr'">
+            {{ name ?? session.user() }}
+          </strong>
           @if (session.role(); as role) {
             <span class="user__role">{{ t('roles.' + role) }}</span>
           }
@@ -25,7 +30,7 @@
       </div>
       <button class="menu__item" type="button" (click)="logOut()">
         <app-icon name="logout" />
-        {{ t('agent.menu.logout') }}
+        {{ t('workspace.logout') }}
       </button>
     </div>
   </aside>

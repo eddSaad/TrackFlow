@@ -2,6 +2,7 @@ import { ROLES, Session } from './auth.models';
 
 interface TokenPayload {
   sub: string;
+  name?: unknown;
   roles: unknown[];
   exp: number;
 }
@@ -13,7 +14,11 @@ export function parseToken(token: string): Session | null {
     return null;
   }
   const role = ROLES.find((known) => payload.roles.includes(known));
-  return role ? { token, role, email: payload.sub, expiresAt: payload.exp * 1000 } : null;
+  if (!role) {
+    return null;
+  }
+  const name = typeof payload.name === 'string' ? payload.name.trim() || null : null;
+  return { token, role, name, email: payload.sub, expiresAt: payload.exp * 1000 };
 }
 
 function decodePayload(token: string): unknown {

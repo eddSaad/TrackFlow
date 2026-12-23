@@ -1,0 +1,48 @@
+<ng-container *transloco="let t; prefix: 'admin.agencies'">
+  @let current = agency();
+  <form [formRoot]="agencyForm">
+    <app-dialog
+      [heading]="current ? t('editTitle', { name: current.name }) : t('add')"
+      [busy]="agencyForm().submitting()"
+      (closed)="closed.emit()"
+    >
+      @if (!current) {
+        <div class="pair">
+          <app-select-field
+            inputId="region"
+            [label]="t('region')"
+            [placeholder]="t('chooseRegion')"
+            [options]="regionOptions()"
+            [field]="agencyForm.regionCode"
+            (change)="agencyForm.cityCode().reset('')"
+          />
+          <app-select-field
+            inputId="city"
+            [label]="t('city')"
+            [placeholder]="t('chooseCity')"
+            [options]="cityOptions()"
+            [field]="agencyForm.cityCode"
+          />
+        </div>
+      }
+      <app-text-field inputId="name" [label]="t('name')" [field]="agencyForm.name" />
+      <app-text-field inputId="address" [label]="t('address')" [field]="agencyForm.address" />
+      <app-text-field
+        inputId="phone"
+        type="tel"
+        [label]="t('phone')"
+        [hint]="t('phoneHint')"
+        [field]="agencyForm.phone"
+      />
+      @if (error(); as apiError) {
+        <app-error-notice dialogError [error]="apiError" [specific]="specificErrors" />
+      }
+      <button dialogAction class="button" type="submit" [disabled]="agencyForm().submitting()">
+        @if (agencyForm().submitting()) {
+          <span class="spinner" aria-hidden="true"></span>
+        }
+        {{ t(current ? 'save' : 'submit') }}
+      </button>
+    </app-dialog>
+  </form>
+</ng-container>

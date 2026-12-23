@@ -28,6 +28,14 @@
     }
   }
 
+  &__input--code {
+    block-size: 60px;
+    font-family: var(--font-mono);
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: 12px;
+  }
+
   &__hint {
     color: var(--color-muted);
     font-size: 15px;

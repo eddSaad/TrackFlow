@@ -12,12 +12,14 @@ const DISPLAY: Record<ApiError, { icon: IconName; tone: NoticeTone }> = {
   unexpected: { icon: 'alert', tone: 'warning' },
 };
 
+export type SpecificErrors = Partial<Record<ApiError, string>>;
+
 @Component({
   selector: 'app-error-notice',
   imports: [Notice, TranslocoDirective],
   template: `
     <app-notice
-      *transloco="let t; prefix: 'apiErrors.' + error()"
+      *transloco="let t; prefix: messages()"
       role="alert"
       [icon]="display().icon"
       [tone]="display().tone"
@@ -30,6 +32,11 @@ const DISPLAY: Record<ApiError, { icon: IconName; tone: NoticeTone }> = {
 })
 export class ErrorNotice {
   readonly error = input.required<ApiError>();
+  /** Translation keys of the errors that need another text on this page. */
+  readonly specific = input<SpecificErrors>({});
 
+  protected readonly messages = computed(
+    () => this.specific()[this.error()] ?? `apiErrors.${this.error()}`,
+  );
   protected readonly display = computed(() => DISPLAY[this.error()]);
 }

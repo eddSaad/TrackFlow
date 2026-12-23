@@ -1,0 +1,119 @@
+<ng-container *transloco="let t; prefix: 'admin'">
+  <app-page-header [heading]="t('agencies.title')" />
+  <main class="page list">
+    <div class="toolbar">
+      <div class="toolbar__filters">
+        <app-filter-select
+          inputId="city-filter"
+          [label]="t('list.city')"
+          [all]="t('list.allCities')"
+          [options]="cityOptions()"
+          [(value)]="city"
+        />
+        <app-active-filter [(active)]="active" />
+      </div>
+      <button
+        class="button"
+        type="button"
+        [disabled]="!places.hasValue()"
+        (click)="open({ kind: 'add' })"
+      >
+        <app-icon name="plus" />
+        {{ t('agencies.add') }}
+      </button>
+    </div>
+
+    <app-success-message [message]="actions.success()" />
+    @if (actions.error(); as error) {
+      <app-error-notice [error]="error" [specific]="specificErrors" />
+    }
+
+    @if (loadError(); as error) {
+      <section class="card message">
+        <app-error-notice [error]="error" [specific]="specificErrors">
+          <button class="button button--secondary" type="button" (click)="retry()">
+            {{ t('list.retry') }}
+          </button>
+        </app-error-notice>
+      </section>
+    } @else if (shownAgencies(); as agencies) {
+      @if (agencies.length > 0) {
+        <section class="card">
+          <table class="table" [attr.aria-busy]="this.agencies.isLoading()">
+            <thead>
+              <tr>
+                <th scope="col">{{ t('agencies.agency') }}</th>
+                <th scope="col">{{ t('list.city') }}</th>
+                <th scope="col">{{ t('agencies.phone') }}</th>
+                <th scope="col">{{ t('list.state') }}</th>
+                <th scope="col" class="table__actions">{{ t('list.actions') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (agency of agencies; track agency.id) {
+                @let name = agency.name + ', ' + cityName(agency.cityCode);
+                <tr>
+                  <th scope="row">
+                    <strong>{{ agency.name }}</strong>
+                    <span class="table__details">
+                      <span class="table__code" dir="ltr">{{ agency.code }}</span>
+                    </span>
+                  </th>
+                  <td>{{ cityName(agency.cityCode) }}</td>
+                  <td>
+                    <span dir="ltr">{{ agency.phone }}</span>
+                  </td>
+                  <td><app-state-badge [state]="agency.active ? 'ACTIVE' : 'DEACTIVATED'" /></td>
+                  <td class="table__actions">
+                    <button
+                      class="link-button"
+                      type="button"
+                      [attr.aria-label]="t('list.edit') + ', ' + name"
+                      [disabled]="actions.busy()"
+                      (click)="open({ kind: 'edit', agency })"
+                    >
+                      {{ t('list.edit') }}
+                    </button>
+                    @let action = t(agency.active ? 'list.deactivate' : 'list.reactivate');
+                    <button
+                      class="link-button"
+                      type="button"
+                      [attr.aria-label]="action + ', ' + name"
+                      [disabled]="actions.busy()"
+                      (click)="changeActive(agency)"
+                    >
+                      {{ action }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      } @else {
+        <section class="card message">{{ t('agencies.empty') }}</section>
+      }
+      <p class="footer__count">{{ t('agencies.count', { count: agencies.length }) }}</p>
+    } @else {
+      <p role="status">{{ t('list.loading') }}</p>
+    }
+  </main>
+
+  @if (dialog(); as opened) {
+    @if (opened.kind === 'deactivate') {
+      <app-agency-deactivation
+        [agency]="opened.agency"
+        [city]="cityName(opened.agency.cityCode)"
+        (deactivated)="finish('deactivated', opened.agency)"
+        (closed)="dialog.set(null)"
+      />
+    } @else if (places.hasValue()) {
+      <app-agency-form
+        [places]="places.value()"
+        [agency]="opened.kind === 'edit' ? opened.agency : null"
+        (saved)="finish(opened.kind === 'edit' ? 'updated' : 'added', $event)"
+        (closed)="dialog.set(null)"
+      />
+    }
+  }
+</ng-container>

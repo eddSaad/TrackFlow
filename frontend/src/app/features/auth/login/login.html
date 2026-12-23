@@ -40,7 +40,7 @@
         <div class="field__header">
           <label for="password">{{ t('password') }}</label>
           <button
-            class="toggle"
+            class="link-button link-button--compact"
             type="button"
             [attr.aria-label]="t(passwordVisible() ? 'hidePassword' : 'showPassword')"
             (click)="togglePassword()"
@@ -71,6 +71,7 @@
           {{ t('submit') }}
         }
       </button>
+      <a routerLink="/set-password">{{ t('forgotPassword') }}</a>
     </form>
 
     <aside class="activation">

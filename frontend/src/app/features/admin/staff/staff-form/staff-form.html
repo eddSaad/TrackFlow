@@ -1,0 +1,110 @@
+<ng-container *transloco="let t">
+  @let current = member();
+  <form [formRoot]="staffForm">
+    <app-dialog
+      [heading]="
+        current
+          ? t('admin.staff.editTitle', { name: current.firstName + ' ' + current.lastName })
+          : t('admin.staff.add')
+      "
+      [busy]="staffForm().submitting()"
+      (closed)="closed.emit()"
+    >
+      @if (!current) {
+        <app-choice-field
+          inputId="role"
+          [label]="t('admin.staff.role')"
+          [choices]="roleChoices(t)"
+          [field]="staffForm.role"
+        />
+      }
+      <div class="pair">
+        <app-text-field
+          inputId="first-name"
+          [label]="t('admin.staff.firstName')"
+          [field]="staffForm.firstName"
+        />
+        <app-text-field
+          inputId="last-name"
+          [label]="t('admin.staff.lastName')"
+          [field]="staffForm.lastName"
+        />
+      </div>
+      @if (!current) {
+        <div class="pair">
+          <app-select-field
+            inputId="id-type"
+            [label]="t('admin.staff.idType')"
+            [options]="idTypeOptions(t)"
+            [field]="staffForm.idType"
+          />
+          <app-text-field
+            inputId="id-number"
+            ltr
+            [label]="t('admin.staff.idNumber')"
+            [field]="staffForm.idNumber"
+          />
+        </div>
+        <app-text-field
+          inputId="email"
+          type="email"
+          [label]="t('admin.staff.email')"
+          [hint]="t('admin.staff.emailHint')"
+          [field]="staffForm.email"
+        />
+      }
+      <app-text-field
+        inputId="phone"
+        type="tel"
+        [label]="t('admin.staff.phone')"
+        [field]="staffForm.phone"
+      />
+      @if (!draft().agencyId && closedAgency(); as closed) {
+        <app-notice
+          role="alert"
+          icon="alert"
+          tone="warning"
+          [heading]="t('admin.staff.agencyClosed', { name: closed.name })"
+          [text]="t('admin.staff.agencyClosedText')"
+        />
+      }
+      <div class="pair">
+        <app-select-field
+          inputId="work-city"
+          [label]="t('admin.list.city')"
+          [placeholder]="t('admin.staff.chooseCity')"
+          [options]="cityOptions()"
+          [field]="staffForm.cityCode"
+          (change)="staffForm.agencyId().reset('')"
+        />
+        @if (draft().role === 'AGENT') {
+          <app-select-field
+            inputId="agency"
+            [label]="t('admin.staff.agency')"
+            [placeholder]="t('admin.staff.chooseAgency')"
+            [hint]="t('admin.staff.agencyHint')"
+            [options]="agencyOptions()"
+            [field]="staffForm.agencyId"
+          />
+        }
+      </div>
+      @if (draft().role === 'DELIVERY_PERSON') {
+        <app-choice-field
+          inputId="driver-type"
+          [label]="t('admin.staff.driverType')"
+          [choices]="driverTypeChoices(t)"
+          [field]="staffForm.driverType"
+        />
+      }
+      @if (error(); as apiError) {
+        <app-error-notice dialogError [error]="apiError" [specific]="specificErrors" />
+      }
+      <button dialogAction class="button" type="submit" [disabled]="staffForm().submitting()">
+        @if (staffForm().submitting()) {
+          <span class="spinner" aria-hidden="true"></span>
+        }
+        {{ t(current ? 'admin.staff.save' : 'admin.staff.submit') }}
+      </button>
+    </app-dialog>
+  </form>
+</ng-container>

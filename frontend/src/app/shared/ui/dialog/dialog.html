@@ -1,0 +1,27 @@
+<dialog
+  #dialog
+  class="dialog"
+  aria-labelledby="dialog-title"
+  (cancel)="onCancel($event)"
+  (close)="onClose()"
+>
+  <div class="dialog__body">
+    <h2 id="dialog-title" class="dialog__title">{{ heading() }}</h2>
+    <ng-content />
+  </div>
+  <div class="dialog__footer">
+    <ng-content select="[dialogError]" />
+    <div class="dialog__actions">
+      <button
+        *transloco="let t"
+        class="button button--secondary"
+        type="button"
+        [disabled]="busy()"
+        (click)="closed.emit()"
+      >
+        {{ t('dialog.cancel') }}
+      </button>
+      <ng-content select="[dialogAction]" />
+    </div>
+  </div>
+</dialog>

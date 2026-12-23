@@ -5,7 +5,18 @@ export interface ValidationMessage {
   params: Record<string, number>;
 }
 
-const TRANSLATED_KINDS = ['required', 'email', 'pastDate', 'notPositive'];
+const TRANSLATED_KINDS = [
+  'required',
+  'email',
+  'pastDate',
+  'notPositive',
+  'phone',
+  'internationalPhone',
+  'latinName',
+  'code',
+  'passwordTooShort',
+  'passwordTooLong',
+];
 
 export function toValidationMessage(error: ValidationError): ValidationMessage {
   if (error instanceof MaxLengthValidationError) {

@@ -1,0 +1,201 @@
+<ng-container *transloco="let t">
+  <app-page-header [heading]="t('admin.staff.title')" />
+  <main class="page list">
+    <div class="toolbar">
+      <div class="toolbar__filters">
+        <app-filter-select
+          inputId="role-filter"
+          [label]="t('admin.staff.role')"
+          [all]="t('admin.staff.allRoles')"
+          [options]="roleOptions(t)"
+          [value]="role() ?? ''"
+          (valueChange)="filterBy({ role: $event || null })"
+        />
+        <app-filter-select
+          inputId="city-filter"
+          [label]="t('admin.list.city')"
+          [all]="t('admin.list.allCities')"
+          [options]="cityOptions()"
+          [value]="city()"
+          (valueChange)="filterBy({ city: $event || null })"
+        />
+        <app-active-filter [active]="active()" (activeChange)="filterBy({ active: $event })" />
+      </div>
+      <button
+        class="button"
+        type="button"
+        [disabled]="!network.hasValue()"
+        (click)="open({ kind: 'add' })"
+      >
+        <app-icon name="plus" />
+        {{ t('admin.staff.add') }}
+      </button>
+    </div>
+
+    @if (agency()) {
+      @let agencyLabel = agencyName(agency()) ?? t('admin.staff.unknownAgency');
+      <p class="agency-filter">
+        {{ t('admin.staff.agencyFilter', { name: agencyLabel }) }}
+        <button class="link-button" type="button" (click)="filterBy({ agency: null })">
+          {{ t('admin.staff.removeAgencyFilter') }}
+        </button>
+      </p>
+    }
+
+    <app-success-message [message]="actions.success()" />
+    @if (actions.error(); as error) {
+      <app-error-notice [error]="error" [specific]="actionErrors" />
+    }
+
+    @if (loadError(); as error) {
+      <section class="card message">
+        <app-error-notice [error]="error" [specific]="listErrors">
+          <button class="button button--secondary" type="button" (click)="retry()">
+            {{ t('admin.list.retry') }}
+          </button>
+        </app-error-notice>
+      </section>
+    } @else if (shownStaff(); as result) {
+      @if (result.content.length > 0) {
+        <section class="card">
+          <table class="table" [attr.aria-busy]="staff.isLoading()">
+            <thead>
+              <tr>
+                <th scope="col">{{ t('admin.staff.employee') }}</th>
+                <th scope="col">{{ t('admin.staff.role') }}</th>
+                <th scope="col">{{ t('admin.staff.worksAt') }}</th>
+                <th scope="col">{{ t('admin.list.state') }}</th>
+                <th scope="col" class="table__actions">{{ t('admin.list.actions') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (member of result.content; track member.id) {
+                @let name = fullName(member);
+                @let state = stateOf(member);
+                <tr>
+                  <th scope="row">
+                    <strong>{{ name }}</strong>
+                    <span class="table__details">
+                      <span dir="ltr">{{ member.email }}</span>
+                    </span>
+                  </th>
+                  <td>
+                    {{ t('roles.' + member.role) }}
+                    @if (member.driverType; as type) {
+                      <span class="table__details">{{ t('driverTypes.' + type + '.label') }}</span>
+                    }
+                  </td>
+                  <td>
+                    @switch (member.role) {
+                      @case ('ADMIN') {
+                        —
+                      }
+                      @case ('AGENT') {
+                        {{
+                          member.agencyId
+                            ? (agencyName(member.agencyId) ?? t('admin.staff.unknownAgency'))
+                            : t('admin.staff.noAgency')
+                        }}
+                      }
+                      @default {
+                        {{ t('admin.staff.warehouse') }}
+                      }
+                    }
+                    @if (member.cityCode; as code) {
+                      <span class="table__details">{{ cityName(code) }}</span>
+                    }
+                  </td>
+                  <td><app-state-badge [state]="state" /></td>
+                  <td class="table__actions">
+                    @if (member.role !== 'ADMIN') {
+                      <button
+                        class="link-button"
+                        type="button"
+                        [attr.aria-label]="t('admin.list.edit') + ', ' + name"
+                        [disabled]="actions.busy() || !network.hasValue()"
+                        (click)="open({ kind: 'edit', member })"
+                      >
+                        {{ t('admin.list.edit') }}
+                      </button>
+                      @if (state === 'INVITED') {
+                        <button
+                          class="link-button"
+                          type="button"
+                          [attr.aria-label]="t('admin.staff.inviteAgain') + ', ' + name"
+                          [disabled]="actions.busy()"
+                          (click)="inviteAgain(member)"
+                        >
+                          {{ t('admin.staff.inviteAgain') }}
+                        </button>
+                      }
+                      @let action =
+                        t(member.active ? 'admin.list.deactivate' : 'admin.list.reactivate');
+                      <button
+                        class="link-button"
+                        type="button"
+                        [attr.aria-label]="action + ', ' + name"
+                        [disabled]="actions.busy()"
+                        (click)="changeActive(member)"
+                      >
+                        {{ action }}
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      } @else {
+        <section class="card message">{{ t('admin.staff.empty') }}</section>
+      }
+      <div class="footer">
+        <p class="footer__count">{{ t('admin.staff.count', { count: result.totalElements }) }}</p>
+        @if (result.totalPages > 1 || page() > 1) {
+          <nav class="pages" [attr.aria-label]="t('admin.staff.pages')">
+            <button
+              class="button button--secondary"
+              type="button"
+              [disabled]="page() === 1"
+              (click)="openPage(previousPage(result.totalPages))"
+            >
+              {{ t('admin.staff.previous') }}
+            </button>
+            <span>
+              {{ t('admin.staff.pageOf', { page: page(), total: result.totalPages }) }}
+            </span>
+            <button
+              class="button button--secondary"
+              type="button"
+              [disabled]="page() >= result.totalPages"
+              (click)="openPage(page() + 1)"
+            >
+              {{ t('admin.staff.next') }}
+            </button>
+          </nav>
+        }
+      </div>
+    } @else {
+      <p role="status">{{ t('admin.list.loading') }}</p>
+    }
+  </main>
+
+  @if (dialog(); as opened) {
+    @if (opened.kind === 'deactivate') {
+      <app-deactivate-dialog
+        [name]="fullName(opened.member)"
+        [text]="t('admin.staff.deactivateText')"
+        [request]="opened.request"
+        (deactivated)="finish('deactivated', opened.member)"
+        (closed)="dialog.set(null)"
+      />
+    } @else if (network.hasValue()) {
+      <app-staff-form
+        [network]="network.value()"
+        [member]="opened.kind === 'edit' ? opened.member : null"
+        (saved)="finish(opened.kind === 'edit' ? 'updated' : 'added', $event)"
+        (closed)="dialog.set(null)"
+      />
+    }
+  }
+</ng-container>

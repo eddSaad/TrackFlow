@@ -19,13 +19,23 @@ export const routes: Routes = [
     path: 'activate',
     loadComponent: () => import('./features/auth/activate/activate').then((m) => m.Activate),
   },
-  homeRoute('ADMIN'),
+  {
+    path: 'set-password',
+    loadComponent: () =>
+      import('./features/auth/set-password/set-password').then((m) => m.SetPassword),
+  },
+  {
+    path: ROLE_HOME.ADMIN.slice(1),
+    canActivate: [loggedInGuard, roleGuard('ADMIN')],
+    loadChildren: () => import('./features/admin/admin.routes').then((m) => m.adminRoutes),
+  },
   {
     path: ROLE_HOME.AGENT.slice(1),
     canActivate: [loggedInGuard, roleGuard('AGENT')],
     loadChildren: () => import('./features/agent/agent.routes').then((m) => m.agentRoutes),
   },
   homeRoute('CUSTOMER'),
+  homeRoute('DISPATCHER'),
   homeRoute('DELIVERY_PERSON'),
   { path: '', pathMatch: 'full', redirectTo: redirectToHome },
   { path: '**', redirectTo: '' },

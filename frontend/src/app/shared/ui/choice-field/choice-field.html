@@ -1,0 +1,13 @@
+<fieldset class="field group" [attr.aria-describedby]="describedBy()">
+  <legend class="group__legend">{{ label() }}</legend>
+  <div class="group__choices">
+    @for (choice of choices(); track choice.value) {
+      <label class="choice">
+        <input class="choice__input" type="radio" [value]="choice.value" [formField]="field()" />
+        <strong class="choice__label">{{ choice.label }}</strong>
+        <span class="choice__text">{{ choice.text }}</span>
+      </label>
+    }
+  </div>
+  <app-field-messages [inputId]="inputId()" [hint]="hint()" [error]="error()" />
+</fieldset>

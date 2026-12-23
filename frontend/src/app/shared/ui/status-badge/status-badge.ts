@@ -1,18 +1,19 @@
 import { Component, computed, input } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { ShipmentStatus } from '../../../core/shipments/shipment.models';
+import { Badge } from '../badge/badge';
 import { Icon } from '../icon/icon';
 import { STATUS_DISPLAY } from './status-display';
 
 @Component({
   selector: 'app-status-badge',
-  imports: [Icon, TranslocoDirective],
+  imports: [Badge, Icon, TranslocoDirective],
   template: `
-    <app-icon [name]="display().icon" [size]="18" />
-    <span *transloco="let t">{{ t('statuses.' + status()) }}</span>
+    <app-badge [tone]="display().tone">
+      <app-icon [name]="display().icon" [size]="18" />
+      <span *transloco="let t">{{ t('statuses.' + status()) }}</span>
+    </app-badge>
   `,
-  styleUrl: './status-badge.scss',
-  host: { '[class]': 'display().tone' },
 })
 export class StatusBadge {
   readonly status = input.required<ShipmentStatus>();

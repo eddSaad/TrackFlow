@@ -27,6 +27,31 @@ describe('SessionStore', () => {
     expect(sessionStorage.getItem(STORAGE_KEY)).toBe(token);
   });
 
+  it.each(['Élodie Benaïssa', 'سارة العلمي'])('reads the name "%s"', (name) => {
+    const store = TestBed.inject(SessionStore);
+
+    store.start(fakeToken({ name }));
+
+    expect(store.name()).toBe(name);
+  });
+
+  it.each([undefined, '  '])('has no name when the claim is "%s"', (name) => {
+    const store = TestBed.inject(SessionStore);
+
+    expect(store.start(fakeToken({ name }))).toBe(true);
+
+    expect(store.name()).toBeNull();
+    expect(store.user()).toBe(FAKE_EMAIL);
+  });
+
+  it('accepts the role DISPATCHER', () => {
+    const store = TestBed.inject(SessionStore);
+
+    expect(store.start(fakeToken({ roles: ['DISPATCHER'] }))).toBe(true);
+
+    expect(store.role()).toBe('DISPATCHER');
+  });
+
   it('restores a saved token that is still valid', () => {
     sessionStorage.setItem(STORAGE_KEY, fakeToken());
 

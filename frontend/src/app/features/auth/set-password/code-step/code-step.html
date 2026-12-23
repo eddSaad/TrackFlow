@@ -1,0 +1,61 @@
+<ng-container *transloco="let t; prefix: 'setPassword'">
+  <div>
+    <h1 #title class="title" tabindex="-1">{{ t('codeTitle') }}</h1>
+    <p class="text">{{ t('codeText') }}</p>
+    <p class="email">
+      <span dir="ltr">{{ requests.email() }}</span>
+    </p>
+  </div>
+  <form class="form" [formRoot]="passwordForm">
+    <app-text-field
+      inputId="code"
+      autocomplete="one-time-code"
+      code
+      [label]="t('code')"
+      [field]="passwordForm.code"
+    />
+    <app-text-field
+      inputId="new-password"
+      type="password"
+      autocomplete="new-password"
+      [label]="t('newPassword')"
+      [hint]="t('newPasswordHint')"
+      [field]="passwordForm.newPassword"
+    />
+    @if (resetError(); as apiError) {
+      <app-error-notice [error]="apiError" [specific]="resetErrors" />
+    }
+    <button class="button" type="submit" [disabled]="passwordForm().submitting()">
+      @if (passwordForm().submitting()) {
+        <span class="spinner" aria-hidden="true"></span>
+      }
+      {{ t('save') }}
+    </button>
+  </form>
+  @if (sendError(); as apiError) {
+    <app-error-notice [error]="apiError" />
+  }
+  <app-success-message
+    [message]="sentAgain() ? { key: 'setPassword.sentAgain', params: {} } : null"
+  />
+  <div class="links">
+    <button
+      class="link-button"
+      type="button"
+      [disabled]="sending() || requests.secondsLeft() > 0"
+      (click)="sendAgain()"
+    >
+      {{
+        requests.secondsLeft() > 0 ? t('againIn', { seconds: requests.secondsLeft() }) : t('again')
+      }}
+    </button>
+    <button
+      class="link-button"
+      type="button"
+      [disabled]="passwordForm().submitting()"
+      (click)="changeEmail.emit()"
+    >
+      {{ t('changeEmail') }}
+    </button>
+  </div>
+</ng-container>

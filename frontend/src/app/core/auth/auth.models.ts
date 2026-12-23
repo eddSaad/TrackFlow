@@ -1,16 +1,23 @@
-export const ROLES = ['ADMIN', 'AGENT', 'CUSTOMER', 'DELIVERY_PERSON'] as const;
+export const ROLES = ['ADMIN', 'AGENT', 'CUSTOMER', 'DISPATCHER', 'DELIVERY_PERSON'] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_HOME: Record<Role, string> = {
   ADMIN: '/admin',
   AGENT: '/agent',
   CUSTOMER: '/customer',
+  DISPATCHER: '/dispatcher',
   DELIVERY_PERSON: '/driver',
 };
 
 export interface Credentials {
   email: string;
   password: string;
+}
+
+export interface PasswordReset {
+  email: string;
+  code: string;
+  newPassword: string;
 }
 
 export interface LoginResponse {
@@ -23,6 +30,8 @@ export interface LoginResponse {
 export interface Session {
   token: string;
   email: string;
+  /** Null for a token without the claim. */
+  name: string | null;
   role: Role;
   expiresAt: number;
 }

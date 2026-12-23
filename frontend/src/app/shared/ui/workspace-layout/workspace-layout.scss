@@ -95,11 +95,12 @@
   &__text {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     min-inline-size: 0;
     line-height: 1.35;
   }
 
-  &__email {
+  &__name {
     font-size: 14px;
     font-weight: 600;
     overflow-wrap: anywhere;
@@ -156,7 +157,7 @@
   }
 }
 
-// On a phone there is no room for the email next to the logo and the log out button.
+// On a phone there is no room for the user next to the logo and the log out button.
 @media (width < 600px) {
   .user {
     display: none;

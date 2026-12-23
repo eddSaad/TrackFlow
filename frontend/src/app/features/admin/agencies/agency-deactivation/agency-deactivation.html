@@ -1,0 +1,41 @@
+<app-deactivate-dialog
+  *transloco="let t; prefix: 'admin.agencies'"
+  [name]="agency().name + ', ' + city()"
+  [text]="t('deactivateText')"
+  [request]="request()"
+  [ready]="!activeAgents.isLoading()"
+  [warned]="activeAgents.error() !== undefined || (count() ?? 0) > 0"
+  (deactivated)="deactivated.emit()"
+  (closed)="closed.emit()"
+>
+  @if (activeAgents.isLoading()) {
+    <p role="status">{{ t('checkingAgents') }}</p>
+  } @else if (activeAgents.error()) {
+    <app-notice
+      role="alert"
+      icon="alert"
+      tone="warning"
+      [heading]="t('agentsUnknown')"
+      [text]="t('agentsUnknownText')"
+    >
+      <button class="button button--secondary" type="button" (click)="activeAgents.reload()">
+        {{ t('checkAgain') }}
+      </button>
+    </app-notice>
+  } @else if (count()) {
+    <app-notice
+      role="alert"
+      icon="alert"
+      tone="warning"
+      [heading]="t('agentsLeft', { count: count() })"
+      [text]="t('agentsLeftText')"
+    >
+      <a
+        routerLink="/admin/staff"
+        [queryParams]="{ role: 'AGENT', agency: agency().id, active: true }"
+      >
+        {{ t('seeAgents') }}
+      </a>
+    </app-notice>
+  }
+</app-deactivate-dialog>

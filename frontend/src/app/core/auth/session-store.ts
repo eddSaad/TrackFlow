@@ -9,6 +9,7 @@ export class SessionStore {
   private readonly session = signal<Session | null>(null);
 
   readonly user = computed(() => this.session()?.email ?? null);
+  readonly name = computed(() => this.session()?.name ?? null);
   readonly role = computed(() => this.session()?.role ?? null);
   readonly token = computed(() => this.session()?.token ?? null);
 

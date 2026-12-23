@@ -1,0 +1,8 @@
+<ng-container *transloco="let t">
+  @if (hint(); as text) {
+    <span class="field__hint" [id]="inputId() + '-hint'">{{ text }}</span>
+  }
+  @if (error(); as message) {
+    <p class="field__error" [id]="inputId() + '-error'">{{ t(message.key, message.params) }}</p>
+  }
+</ng-container>

@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { PageHeader } from '../page-header/page-header';
+import { PageHeader } from '../../../shared/ui/page-header/page-header';
 import { ShipmentSearch } from '../shipment-search/shipment-search';
 
 @Component({

@@ -1,13 +1,6 @@
-import {
-  email,
-  maxLengthError,
-  required,
-  requiredError,
-  schema,
-  SchemaPath,
-  validate,
-} from '@angular/forms/signals';
+import { email, required, schema, validate } from '@angular/forms/signals';
 import { IdType, NewShipment } from '../../../core/shipments/shipment.models';
+import { limitLength, requiredText } from '../../../shared/forms/text-rules';
 
 /** What the agent types. The weight stays a text until it is sent, as in the input. */
 export interface ShipmentDraft {
@@ -78,18 +71,6 @@ export function toNewShipment(draft: ShipmentDraft): NewShipment {
       email: draft.email.trim() || null,
     },
   };
-}
-
-function requiredText(path: SchemaPath<string>, max: number): void {
-  required(path);
-  // The backend also refuses a text made only of spaces.
-  validate(path, ({ value }) => (value() && !value().trim() ? requiredError() : null));
-  limitLength(path, max);
-}
-
-// Not the built-in maxLength(): it would silently cut a pasted text instead of showing an error.
-function limitLength(path: SchemaPath<string>, max: number): void {
-  validate(path, ({ value }) => (value().trim().length > max ? maxLengthError(max) : null));
 }
 
 function today(): string {

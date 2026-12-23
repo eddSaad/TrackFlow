@@ -1,0 +1,25 @@
+:host {
+  display: block;
+}
+
+// Out of the layout, so that it adds no gap. Hidden, it would no longer be a live region.
+:host(:empty) {
+  position: absolute;
+}
+
+.message {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 8px;
+  background: var(--color-success-background);
+  color: var(--color-success-text);
+  font-weight: 500;
+
+  &__text {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+}

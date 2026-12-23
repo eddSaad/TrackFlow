@@ -2,13 +2,13 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
-import { LOGIN_URL } from './auth-api';
+import { PUBLIC_URLS } from './auth-api';
 import { SessionStore } from './session-store';
 
 const API_PREFIX = '/v1/';
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
-  if (!request.url.startsWith(API_PREFIX) || request.url === LOGIN_URL) {
+  if (!request.url.startsWith(API_PREFIX) || PUBLIC_URLS.includes(request.url)) {
     return next(request);
   }
 

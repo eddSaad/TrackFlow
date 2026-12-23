@@ -2,7 +2,7 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { LOGIN_URL } from './auth-api';
+import { LOGIN_URL, PASSWORD_CODE_URL, PASSWORD_RESET_URL } from './auth-api';
 import { authInterceptor } from './auth.interceptor';
 import { fakeToken } from './fake-token.testing';
 import { SessionStore } from './session-store';
@@ -37,14 +37,17 @@ describe('authInterceptor', () => {
     expect(request.headers.get('Authorization')).toBe(`Bearer ${token}`);
   });
 
-  it.each([LOGIN_URL, '/i18n/en.json', 'https://example.com/v1/data'])(
-    'does not add the token to %s',
-    (url) => {
-      http.get(url).subscribe();
+  it.each([
+    LOGIN_URL,
+    PASSWORD_CODE_URL,
+    PASSWORD_RESET_URL,
+    '/i18n/en.json',
+    'https://example.com/v1/data',
+  ])('does not add the token to %s', (url) => {
+    http.get(url).subscribe();
 
-      expect(backend.expectOne(url).request.headers.has('Authorization')).toBe(false);
-    },
-  );
+    expect(backend.expectOne(url).request.headers.has('Authorization')).toBe(false);
+  });
 
   it('ends the session on a 401 from an API call', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);

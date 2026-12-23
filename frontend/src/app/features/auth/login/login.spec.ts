@@ -77,6 +77,7 @@ describe('Login', () => {
     ['ADMIN', '/admin'],
     ['AGENT', '/agent'],
     ['CUSTOMER', '/customer'],
+    ['DISPATCHER', '/dispatcher'],
     ['DELIVERY_PERSON', '/driver'],
   ])('sends %s to %s', async (role, path) => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
