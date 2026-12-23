@@ -73,6 +73,15 @@ class NetworkApiTest extends NetworkIntegrationTest {
     }
 
     @Test
+    void city_isFoundByCode() throws Exception {
+        as("SERVICE", get(API + "/cities/MAR"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("MAR"))
+                .andExpect(jsonPath("$.regionCode").value("MA-07"));
+        as("SERVICE", get(API + "/cities/XXX")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void unknownRegionOrCity_returns404() throws Exception {
         as("AGENT", get(API + "/cities").param("region", "XXX")).andExpect(status().isNotFound());
         as("AGENT", get(API + "/agencies").param("city", "XXX")).andExpect(status().isNotFound());

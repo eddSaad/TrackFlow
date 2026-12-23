@@ -4,10 +4,12 @@ import com.TrackFlow.identity.dtos.entities.CustomerDTO;
 import com.TrackFlow.identity.entities.Customer;
 import com.TrackFlow.identity.repositories.CustomerRepository;
 import com.TrackFlow.identity.services.CustomerService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 public class CustomerServiceImpl implements CustomerService {
 
@@ -36,7 +38,9 @@ public class CustomerServiceImpl implements CustomerService {
                     customer.setPhone(customerDTO.phone());
                     customer.setEmail(customerDTO.email());
 
-                    return customerRepository.save(customer);
+                    Customer saved = customerRepository.save(customer);
+                    log.info("Customer created: {}", saved.getId());
+                    return saved;
                 });
     }
 

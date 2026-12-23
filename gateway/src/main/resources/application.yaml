@@ -47,6 +47,27 @@ spring:
                     id: identityCB
                     fallbackUri: forward:/fallback/identity
 
+            - id: staff
+              uri: lb://identity
+              predicates:
+                - Path=/v1/api/staff/**
+              filters:
+                - name: Retry
+                  args:
+                    retries: 3
+                    methods: GET
+                    statuses: BAD_GATEWAY, SERVICE_UNAVAILABLE, GATEWAY_TIMEOUT
+                    exceptions: java.io.IOException, java.util.concurrent.TimeoutException
+                    backoff:
+                      firstBackoff: 100ms
+                      maxBackoff: 1s
+                      factor: 2
+                      basedOnPreviousValue: false
+                - name: CircuitBreaker
+                  args:
+                    id: identityCB
+                    fallbackUri: forward:/fallback/identity
+
             - id: shipment
               uri: lb://shipment
               predicates:

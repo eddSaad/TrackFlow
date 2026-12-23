@@ -12,6 +12,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -87,6 +88,8 @@ class JwtAuthenticationFilterTest {
         when(userDetailsService.loadUserByUsername("saad@example.com"))
                 .thenReturn(userDetails);
 
+        when(userDetails.isEnabled()).thenReturn(true);
+
         when(jwtService.isTokenValid("good.jwt.token", userDetails))
                 .thenReturn(true);
 
@@ -114,6 +117,7 @@ class JwtAuthenticationFilterTest {
 
         when(jwtService.extractUsername("bad.jwt.token")).thenReturn("saad@example.com");
         when(userDetailsService.loadUserByUsername("saad@example.com")).thenReturn(userDetails);
+        when(userDetails.isEnabled()).thenReturn(true);
         when(jwtService.isTokenValid("bad.jwt.token", userDetails)).thenReturn(false);
 
         filter().doFilter(request, response, filterChain);
@@ -163,5 +167,20 @@ class JwtAuthenticationFilterTest {
 
         verify(resolver).resolveException(eq(request), eq(response), isNull(), eq(ex));
         verify(filterChain, never()).doFilter(any(), any());
+    }
+
+    @Test
+    @DisplayName("disabled user -> delegated to HandlerExceptionResolver, chain stops")
+    void disabledUser() throws Exception {
+        request.addHeader("Authorization", "Bearer old.jwt.token");
+        when(jwtService.extractUsername("old.jwt.token")).thenReturn("driver@example.com");
+        when(userDetailsService.loadUserByUsername("driver@example.com")).thenReturn(userDetails);
+        when(userDetails.isEnabled()).thenReturn(false);
+
+        filter().doFilter(request, response, filterChain);
+
+        verify(resolver).resolveException(eq(request), eq(response), isNull(), any(DisabledException.class));
+        verify(filterChain, never()).doFilter(any(), any());
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
     }
 }

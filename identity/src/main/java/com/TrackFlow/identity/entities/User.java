@@ -1,11 +1,14 @@
 package com.TrackFlow.identity.entities;
 
+import com.TrackFlow.identity.entities.enums.DriverType;
 import com.TrackFlow.identity.entities.enums.IdType;
 import com.TrackFlow.identity.entities.enums.Role;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
@@ -13,6 +16,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
+@DynamicUpdate
 @Table(name = "users",
         uniqueConstraints = @UniqueConstraint(columnNames = {"id_type", "id_number"}))
 @Data
@@ -25,13 +29,13 @@ public class User {
     private UUID id;
 
     @NotBlank
-    @Size(max = 30)
-    @Column(name = "first_name", length = 30, nullable = false)
+    @Size(max = 100)
+    @Column(name = "first_name", length = 100, nullable = false)
     private String firstName;
 
     @NotBlank
-    @Size(max = 30)
-    @Column(name = "last_name", length = 30, nullable = false)
+    @Size(max = 100)
+    @Column(name = "last_name", length = 100, nullable = false)
     private String lastName;
 
     @NotNull
@@ -40,8 +44,8 @@ public class User {
     private IdType idType;
 
     @NotBlank
-    @Size(max = 20)
-    @Column(nullable = false, length = 20)
+    @Size(max = 30)
+    @Column(nullable = false, length = 30)
     private String idNumber;
 
 
@@ -55,7 +59,7 @@ public class User {
     private String password;
 
     @Pattern(regexp = "^\\+?[0-9]{8,15}$")
-    @Column(nullable = false, name = "phone_number", length = 15)
+    @Column(nullable = false, name = "phone_number", length = 16)
     private String phoneNumber;
 
     @Past
@@ -75,6 +79,22 @@ public class User {
     private Instant updatedAt;
 
     private boolean enabled = true;
+
+    /** False until a new employee has chosen his password. */
+    @Column(nullable = false)
+    @ColumnDefault("true")
+    private boolean activated = true;
+
+    /** Agency of an AGENT, in the network service. */
+    private UUID agencyId;
+
+    /** City of an AGENT, DISPATCHER or DELIVERY_PERSON, in the network service. */
+    @Column(length = 10)
+    private String cityCode;
+
+    /** Only for a DELIVERY_PERSON. */
+    @Enumerated(EnumType.STRING)
+    private DriverType driverType;
 
     @OneToOne(mappedBy = "user")
     @ToString.Exclude

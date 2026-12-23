@@ -47,6 +47,16 @@ public class NetworkController {
         return locationService.getCities(region);
     }
 
+    @Operation(summary = "Get a city")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "City found"),
+            @ApiResponse(responseCode = "404", description = "Unknown city", content = @Content)
+    })
+    @GetMapping("/cities/{code}")
+    public CityResponse getCity(@PathVariable String code) {
+        return locationService.getCity(code);
+    }
+
     @Operation(summary = "List the active agencies of a city")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Active agencies"),

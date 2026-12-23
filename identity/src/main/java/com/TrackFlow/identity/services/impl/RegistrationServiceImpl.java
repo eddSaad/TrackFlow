@@ -1,5 +1,7 @@
 package com.TrackFlow.identity.services.impl;
 
+import com.TrackFlow.identity.utils.CodeGenerator;
+import com.TrackFlow.identity.utils.Emails;
 import com.TrackFlow.identity.dtos.clients.noification.ContactChannel;
 import com.TrackFlow.identity.dtos.clients.noification.SendOtpRequest;
 import com.TrackFlow.identity.dtos.request.*;
@@ -23,11 +25,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.security.SecureRandom;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -38,78 +40,82 @@ public class RegistrationServiceImpl implements RegistrationService {
 
     private static final Duration SESSION_TTL = Duration.ofMinutes(15);
     private static final Duration CODE_TTL = Duration.ofMinutes(5);
+    private static final Duration DELAY_BETWEEN_CODES = Duration.ofSeconds(60);
+    private static final int MAX_CODES_PER_SESSION = 3;
+    private static final int MAX_WRONG_VALUES = 5;
+    private static final int MAX_SESSIONS_PER_HOUR = 5;
 
     private final CustomerRepository customerRepository;
     private final UserRepository userRepository;
     private final RegistrationSessionRepository registrationSessionRepository;
-    private final SecureRandom secureRandom = new SecureRandom();
+    private final CodeGenerator codeGenerator;
     private final PasswordEncoder passwordEncoder;
     private final OtpSender otpSender;
+    private final Clock clock;
 
 
     @Override
     @Transactional
     public StartRegistrationResponse startRegistration(StartRegistrationRequest request) {
 
-        Optional<Customer> customer = customerRepository
-                .findByIdTypeAndIdNumber(request.idType(), request.idNumber())
+        Optional<Customer> found = customerRepository
+                .findWithLockByIdTypeAndIdNumber(request.idType(), request.idNumber())
                 .filter(c -> c.getUser() == null);
-
-        if (customer.isEmpty()) {
+        if (found.isEmpty()) {
             return StartRegistrationResponse.notFound();
         }
 
-        RegistrationSession session = new RegistrationSession();
-        session.setCustomer(customer.get());
-        session.setStatus(RegistrationStatus.ID_MATCHED);
-        session.setExpiresAt(Instant.now().plus(SESSION_TTL));
-        RegistrationSession saved = registrationSessionRepository.save(session);
+        Customer customer = found.get();
+        String maskedEmail = maskEmail(customer.getEmail());
+        if (maskedEmail == null) {
+            return StartRegistrationResponse.withoutEmail();
+        }
 
+        Instant now = clock.instant();
+        if (registrationSessionRepository.countByCustomerIdAndCreatedAtAfter(
+                customer.getId(), now.minus(Duration.ofHours(1))) >= MAX_SESSIONS_PER_HOUR) {
+            throw new TooManyRequestsException("Too many registration sessions, try again later");
+        }
+
+        RegistrationSession session = new RegistrationSession();
+        session.setCustomer(customer);
+        session.setStatus(RegistrationStatus.ID_MATCHED);
+        session.setCreatedAt(now);
+        session.setExpiresAt(now.plus(SESSION_TTL));
+        RegistrationSession saved = registrationSessionRepository.save(session);
         log.info("Registration session started: {}", saved.getId());
 
-        List<ContactOption> options = new ArrayList<>();
-        String maskedEmail = maskEmail(customer.get().getEmail());
-        if (maskedEmail != null) {
-            options.add(new ContactOption(ContactChannel.EMAIL, maskedEmail));
-        }
-        String maskedPhone = maskPhone(customer.get().getPhone());
-        if (maskedPhone != null) {
-            options.add(new ContactOption(ContactChannel.PHONE, maskedPhone));
-        }
-
-        return new StartRegistrationResponse(true, saved.getId(), options);
+        return new StartRegistrationResponse(true, saved.getId(),
+                List.of(new ContactOption(ContactChannel.EMAIL, maskedEmail)));
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = ContactVerificationFailedException.class)
     public void verifyContact(VerifyContactRequest request) {
         RegistrationSession session = getActiveSession(request.registrationId(), RegistrationStatus.ID_MATCHED);
         Customer customer = session.getCustomer();
 
-        boolean matches = switch (request.channel()) {
-            case EMAIL -> customer.getEmail() != null
-                    && customer.getEmail().trim().equalsIgnoreCase(request.value().trim());
-            case PHONE -> customer.getPhone() != null
-                    && normalizePhone(customer.getPhone()).equals(normalizePhone(request.value()));
-        };
-
+        boolean matches = request.channel() == ContactChannel.EMAIL
+                && Objects.equals(Emails.normalize(customer.getEmail()), Emails.normalize(request.value()));
         if (!matches) {
+            session.setWrongContacts(session.getWrongContacts() + 1);
             throw new ContactVerificationFailedException();
         }
-        log.info("call issue Code method");
+
         session.setChannel(request.channel());
         session.setStatus(RegistrationStatus.CONTACT_VERIFIED);
         issueCode(session);
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = InvalidCodeException.class)
     public void verifyCode(VerifyCodeRequest request) {
         RegistrationSession session = getActiveSession(request.registrationId(), RegistrationStatus.CONTACT_VERIFIED);
 
         if (session.getCodeHash() == null
-                || session.getCodeExpiresAt().isBefore(Instant.now())
+                || session.getCodeExpiresAt().isBefore(clock.instant())
                 || !passwordEncoder.matches(request.code(), session.getCodeHash())) {
+            session.setWrongCodes(session.getWrongCodes() + 1);
             throw new InvalidCodeException();
         }
 
@@ -122,6 +128,10 @@ public class RegistrationServiceImpl implements RegistrationService {
     @Transactional
     public void resendCode(ResendCodeRequest request) {
         RegistrationSession session = getActiveSession(request.registrationId(), RegistrationStatus.CONTACT_VERIFIED);
+        if (session.getCodesSent() >= MAX_CODES_PER_SESSION
+                || session.getLastCodeSentAt().plus(DELAY_BETWEEN_CODES).isAfter(clock.instant())) {
+            throw new TooManyRequestsException("Too many codes requested, try again later");
+        }
         issueCode(session);
     }
 
@@ -136,11 +146,11 @@ public class RegistrationServiceImpl implements RegistrationService {
             throw new InvalidRegistrationSessionException();
         }
 
-        String email = customer.getEmail();
-        if (email == null || email.isBlank()) {
+        String email = Emails.normalize(customer.getEmail());
+        if (email == null) {
             throw new EmailRequiredException();
         }
-        if (request.email() == null || !email.trim().equalsIgnoreCase(request.email().trim())) {
+        if (!email.equals(request.email())) {
             throw new EmailMismatchException();
         }
         if (userRepository.existsByEmail(email)) {
@@ -154,7 +164,7 @@ public class RegistrationServiceImpl implements RegistrationService {
         user.setIdNumber(customer.getIdNumber());
         user.setEmail(email);
         user.setPassword(passwordEncoder.encode(request.password()));
-        user.setPhoneNumber(customer.getPhone());
+        user.setPhoneNumber(normalizePhone(customer.getPhone()));
         user.setBirthday(request.birthday());
         user.setAddress(request.address());
         user.setRole(Role.CUSTOMER);
@@ -164,6 +174,7 @@ public class RegistrationServiceImpl implements RegistrationService {
         savedUser.setCustomer(customer);
 
         registrationSessionRepository.delete(session);
+        log.info("Customer account created: {}", savedUser.getId());
 
         return new RegisterResponse(
                 savedUser.getId(),
@@ -175,10 +186,13 @@ public class RegistrationServiceImpl implements RegistrationService {
     }
 
     private RegistrationSession getActiveSession(UUID registrationId, RegistrationStatus expected) {
-        RegistrationSession session = registrationSessionRepository.findById(registrationId)
+        RegistrationSession session = registrationSessionRepository.findWithLockById(registrationId)
                 .orElseThrow(InvalidRegistrationSessionException::new);
 
-        if (session.getExpiresAt().isBefore(Instant.now()) || session.getStatus() != expected) {
+        if (session.getExpiresAt().isBefore(clock.instant())
+                || session.getStatus() != expected
+                || session.getWrongContacts() >= MAX_WRONG_VALUES
+                || session.getWrongCodes() >= MAX_WRONG_VALUES) {
             throw new InvalidRegistrationSessionException();
         }
         return session;
@@ -196,28 +210,15 @@ public class RegistrationServiceImpl implements RegistrationService {
         return email.charAt(0) + "***" + email.substring(at);
     }
 
-    private String maskPhone(String phone) {
-        if (phone == null || phone.length() < 4) {
-            return null;
-        }
-        return "*".repeat(phone.length() - 2) + phone.substring(phone.length() - 2);
-    }
-
-    private String generateCode() {
-        return String.format("%06d", secureRandom.nextInt(1_000_000));
-    }
-
     private void issueCode(RegistrationSession session) {
-        log.info("send request to notification service to send code");
-        String code = generateCode();
+        Instant now = clock.instant();
+        String code = codeGenerator.generate();
         session.setCodeHash(passwordEncoder.encode(code));
-        session.setCodeExpiresAt(Instant.now().plus(CODE_TTL));
+        session.setCodeExpiresAt(now.plus(CODE_TTL));
+        session.setLastCodeSentAt(now);
+        session.setCodesSent(session.getCodesSent() + 1);
 
-        Customer customer = session.getCustomer();
-        String recipient = session.getChannel() == ContactChannel.EMAIL
-                ? customer.getEmail()
-                : customer.getPhone();
-
-        otpSender.send(new SendOtpRequest(session.getChannel(), recipient, code));
+        otpSender.send(new SendOtpRequest(ContactChannel.EMAIL, session.getCustomer().getEmail(), code));
+        log.info("Registration code sent for session {}", session.getId());
     }
 }

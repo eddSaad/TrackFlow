@@ -9,5 +9,7 @@ import java.util.List;
 public interface LocationService {
     List<RegionResponse> getRegions();
     List<CityResponse> getCities(String regionCode);
+
+    CityResponse getCity(String code);
     CityResponse createCity(CreateCityRequest request);
 }

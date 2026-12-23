@@ -5,10 +5,10 @@ import feign.RequestInterceptor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 
-public class NotificationFeignConfig {
+public class ServiceTokenFeignConfig {
 
     @Bean
-    public RequestInterceptor notificationAuthInterceptor(
+    public RequestInterceptor serviceTokenInterceptor(
             JwtService jwtService) {
 
         return requestTemplate -> {

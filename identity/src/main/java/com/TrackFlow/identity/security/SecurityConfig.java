@@ -40,8 +40,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers("/v1/api/auth/register").hasRole("ADMIN")
                         .requestMatchers("/v1/api/auth/**").permitAll()
+                        .requestMatchers("/v1/api/staff/**").hasRole("ADMIN")
                         .requestMatchers("/v1/api/customer/**").hasRole("AGENT")
                         .anyRequest().authenticated()
                 )

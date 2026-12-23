@@ -6,7 +6,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -41,6 +41,20 @@ public class RegistrationSession {
     @Column(nullable = false)
     private Instant expiresAt;
 
-    @CreationTimestamp
+    @Column(nullable = false)
     private Instant createdAt;
+
+    private Instant lastCodeSentAt;
+
+    @Column(nullable = false)
+    @ColumnDefault("0")
+    private int codesSent;
+
+    @Column(nullable = false)
+    @ColumnDefault("0")
+    private int wrongContacts;
+
+    @Column(nullable = false)
+    @ColumnDefault("0")
+    private int wrongCodes;
 }

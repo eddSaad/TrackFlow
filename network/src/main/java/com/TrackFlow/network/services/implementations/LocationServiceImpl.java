@@ -40,6 +40,14 @@ public class LocationServiceImpl implements LocationService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public CityResponse getCity(String code) {
+        return cityRepository.findByCode(code)
+                .map(CityResponse::from)
+                .orElseThrow(() -> new ResourceNotFoundException("City not found: " + code));
+    }
+
+    @Override
     @Transactional
     @PreAuthorize("hasRole('ADMIN')")
     public CityResponse createCity(CreateCityRequest request) {

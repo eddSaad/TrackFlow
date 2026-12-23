@@ -1,6 +1,7 @@
 package org.trackflow.gateway;
 
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -18,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "eureka.client.enabled=false")
-class NetworkRouteTests {
+class RouteTests {
 
     @LocalServerPort
     private int port;
@@ -26,24 +27,26 @@ class NetworkRouteTests {
     @MockitoBean
     private JwtDecoder jwtDecoder;
 
-    @Test
-    void networkRoute_withoutToken_returns401() throws Exception {
-        assertThat(send(request()).statusCode()).isEqualTo(401);
+    @ParameterizedTest
+    @CsvSource({"/v1/api/network/regions", "/v1/api/staff"})
+    void route_withoutToken_returns401(String path) throws Exception {
+        assertThat(send(request(path)).statusCode()).isEqualTo(401);
     }
 
-    @Test
-    void networkRoute_whenServiceIsDown_returnsTheFallback() throws Exception {
+    @ParameterizedTest
+    @CsvSource({"/v1/api/network/regions, network", "/v1/api/staff, identity"})
+    void route_whenServiceIsDown_returnsTheFallback(String path, String service) throws Exception {
         when(jwtDecoder.decode("test")).thenReturn(Jwt.withTokenValue("test")
                 .header("alg", "none").subject("user").claim("roles", List.of("AGENT")).build());
 
-        HttpResponse<String> response = send(request().header("Authorization", "Bearer test"));
+        HttpResponse<String> response = send(request(path).header("Authorization", "Bearer test"));
 
         assertThat(response.statusCode()).isEqualTo(503);
-        assertThat(response.body()).contains("\"service\":\"network\"");
+        assertThat(response.body()).contains("\"service\":\"" + service + "\"");
     }
 
-    private HttpRequest.Builder request() {
-        return HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/v1/api/network/regions"));
+    private HttpRequest.Builder request(String path) {
+        return HttpRequest.newBuilder(URI.create("http://localhost:" + port + path));
     }
 
     private HttpResponse<String> send(HttpRequest.Builder request) throws IOException, InterruptedException {

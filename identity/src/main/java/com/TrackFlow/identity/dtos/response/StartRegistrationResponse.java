@@ -11,4 +11,9 @@ public record StartRegistrationResponse(
     public static StartRegistrationResponse notFound() {
         return new StartRegistrationResponse(false, null, List.of());
     }
+
+    /** The code is sent by email, so an agent must first add one to the customer. */
+    public static StartRegistrationResponse withoutEmail() {
+        return new StartRegistrationResponse(true, null, List.of());
+    }
 }

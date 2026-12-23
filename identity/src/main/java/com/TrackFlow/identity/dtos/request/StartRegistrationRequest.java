@@ -7,5 +7,5 @@ import jakarta.validation.constraints.Size;
 
 public record StartRegistrationRequest(
         @NotNull IdType idType,
-        @NotBlank @Size(max = 20) String idNumber
+        @NotBlank @Size(max = 30) String idNumber
 ) {}

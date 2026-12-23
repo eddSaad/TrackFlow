@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Starts the backend services one after the other, with small heaps for a laptop with little memory.
-# Needs the containers of docker-compose.yaml. Stop with scripts/stop-backend.sh.
+# Usage: scripts/start-backend.sh [service...]
+#   without argument: all the services
+#   with a list, for example "identity network notification gateway": only these, and discovery
+# Needs their containers of docker-compose.yaml. Stop with scripts/stop-backend.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -9,6 +12,14 @@ PIDS="$LOGS/backend.pids"
 EUREKA="http://localhost:8761/eureka/apps"
 TIMEOUT_SECONDS=180
 JAVA_OPTIONS=(-Xmx256m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1)
+
+# In the order of their start
+SERVICES=(discovery identity network notification shipment tracking gateway)
+declare -A PORTS=([discovery]=8761 [identity]=8081 [network]=8086 [notification]=8084
+                  [shipment]=8085 [tracking]=8082 [gateway]=8083)
+declare -A CONTAINERS=([identity]="oracle" [network]="oracle" [notification]="mailpit"
+                       [shipment]="oracle kafka" [tracking]="kafka tracking-mongo")
+declare -A CONTAINER_PORTS=([oracle]=1521 [kafka]=9092 [tracking-mongo]=27017 [mailpit]=1025)
 
 fail() { echo "FAILED: $1" >&2; exit 1; }
 
@@ -59,22 +70,32 @@ start() { # service, port, extra application arguments
   echo "UP: $service (port $port, $((SECONDS - started)) s)"
 }
 
+chosen=" ${*:-${SERVICES[*]}} "
+[[ "$chosen" == *" discovery "* ]] || chosen=" discovery$chosen"
+for service in $chosen; do
+  [[ -v "PORTS[$service]" ]] || fail "unknown service $service, choose from: ${SERVICES[*]}"
+done
+
 mkdir -p "$LOGS"
 [[ ! -e "$PIDS" ]] || fail "the backend was already started, run scripts/stop-backend.sh first"
-for container in Oracle:1521 Kafka:9092 MongoDB:27017 Mailpit:1025; do
-  port_open "${container#*:}" || fail "${container%:*} is not running, run: docker compose up -d"
+for service in $chosen; do
+  for container in ${CONTAINERS[$service]:-}; do
+    port_open "${CONTAINER_PORTS[$container]}" \
+      || fail "$service needs $container, run: docker compose up -d $container"
+  done
 done
 
-for service in discovery identity network notification shipment tracking gateway; do
-  build_if_needed "$service"
+for service in "${SERVICES[@]}"; do
+  [[ "$chosen" != *" $service "* ]] || build_if_needed "$service"
 done
 
-# Without its response cache, Eureka shows a new service at once instead of after 30 seconds
-start discovery 8761 --eureka.server.use-read-only-response-cache=false
-start identity 8081
-start network 8086
-start notification 8084
-start shipment 8085
-start tracking 8082
-start gateway 8083
-echo "Backend ready: http://localhost:8083"
+for service in "${SERVICES[@]}"; do
+  [[ "$chosen" == *" $service "* ]] || continue
+  if [[ "$service" == discovery ]]; then
+    # Without its response cache, Eureka shows a new service at once instead of after 30 seconds
+    start discovery "${PORTS[discovery]}" --eureka.server.use-read-only-response-cache=false
+  else
+    start "$service" "${PORTS[$service]}"
+  fi
+done
+echo "Backend ready:$chosen"

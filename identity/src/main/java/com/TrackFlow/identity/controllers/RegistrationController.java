@@ -31,8 +31,9 @@ public class RegistrationController {
             summary = "Start customer registration",
             description = "Looks up a customer by ID type and ID number among customers who do not yet have a user account. "
                     + "If found, opens a registration session (valid 15 minutes) and returns its ID with the masked "
-                    + "contact options (email, phone) available for verification. "
-                    + "If no eligible customer is found, returns found=false with no session and no contact options."
+                    + "contact options (email only) available for verification. "
+                    + "If no eligible customer is found, returns customerFound=false with no session and no contact options. "
+                    + "If the customer has no email, returns customerFound=true with no session and no contact options."
     )
     @ApiResponses({
             @ApiResponse(
@@ -40,7 +41,8 @@ public class RegistrationController {
                     description = "Lookup processed. Session created if the customer is eligible; otherwise not-found payload",
                     content = @Content(schema = @Schema(implementation = StartRegistrationResponse.class))
             ),
-            @ApiResponse(responseCode = "400", description = "Invalid request body", content = @Content)
+            @ApiResponse(responseCode = "400", description = "Invalid request body", content = @Content),
+            @ApiResponse(responseCode = "429", description = "Too many sessions for this customer", content = @Content)
     })
     @PostMapping("/start")
     public ResponseEntity<StartRegistrationResponse> start(
@@ -50,8 +52,8 @@ public class RegistrationController {
 
     @Operation(
             summary = "Verify contact and send code",
-            description = "Checks that the submitted email or phone matches the customer's contact on file for an "
-                    + "active registration session. If it matches, sends a 6-digit one-time code to that channel "
+            description = "Checks that the submitted email matches the customer's email on file for an "
+                    + "active registration session. If it matches, sends a 6-digit one-time code to it "
                     + "(valid 5 minutes) and moves the session to CONTACT_VERIFIED."
     )
     @ApiResponses({
@@ -87,7 +89,8 @@ public class RegistrationController {
     )
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "New code sent", content = @Content),
-            @ApiResponse(responseCode = "400", description = "Invalid request body or session invalid/expired", content = @Content)
+            @ApiResponse(responseCode = "400", description = "Invalid request body or session invalid/expired", content = @Content),
+            @ApiResponse(responseCode = "429", description = "Less than 60 seconds since the last code, or too many codes", content = @Content)
     })
     @PostMapping("/resend-code")
     public ResponseEntity<Void> resendCode(@Valid @RequestBody ResendCodeRequest request) {
@@ -107,8 +110,8 @@ public class RegistrationController {
                     description = "User account created",
                     content = @Content(schema = @Schema(implementation = RegisterResponse.class))
             ),
-            @ApiResponse(responseCode = "400", description = "Invalid request body, email missing or mismatched, or session invalid/expired", content = @Content),
-            @ApiResponse(responseCode = "409", description = "Email already exists", content = @Content)
+            @ApiResponse(responseCode = "400", description = "Invalid request body, email mismatched, or session invalid/expired", content = @Content),
+            @ApiResponse(responseCode = "409", description = "Email already exists, or the customer has no email", content = @Content)
     })
     @PostMapping("/complete")
     public ResponseEntity<RegisterResponse> complete(@Valid @RequestBody CompleteRegistrationRequest request) {

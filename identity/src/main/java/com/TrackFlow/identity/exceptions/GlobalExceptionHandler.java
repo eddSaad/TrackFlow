@@ -1,5 +1,13 @@
 package com.TrackFlow.identity.exceptions;
 
+import com.TrackFlow.identity.exceptions.exceptions.EmailRequiredException;
+import com.TrackFlow.identity.exceptions.exceptions.InvalidStaffDataException;
+import com.TrackFlow.identity.exceptions.exceptions.StaffConflictException;
+import com.TrackFlow.identity.exceptions.exceptions.StaffNotFoundException;
+import com.TrackFlow.identity.exceptions.exceptions.TooManyRequestsException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import com.TrackFlow.identity.dtos.exceptions.ExceptionDTO;
 import com.TrackFlow.identity.exceptions.exceptions.*;
 import lombok.extern.slf4j.Slf4j;
@@ -62,7 +70,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(InvalidCodeException.class)
     public ResponseEntity<ExceptionDTO> handleInvalidCode(InvalidCodeException ex) {
-        return buildResponse(HttpStatus.BAD_REQUEST,
+        return refuse(HttpStatus.BAD_REQUEST,
                 ex.getMessage());
     }
 
@@ -81,13 +89,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(InvalidRegistrationSessionException.class)
     public ResponseEntity<ExceptionDTO> handleInvalidSession(InvalidRegistrationSessionException ex) {
-        return buildResponse(HttpStatus.BAD_REQUEST,
+        return refuse(HttpStatus.BAD_REQUEST,
                 ex.getMessage());
     }
 
     @ExceptionHandler(ContactVerificationFailedException.class)
     public ResponseEntity<ExceptionDTO> handleContactVerificationFailed(ContactVerificationFailedException ex) {
-        return buildResponse(HttpStatus.BAD_REQUEST,
+        return refuse(HttpStatus.BAD_REQUEST,
                 ex.getMessage());
     }
 
@@ -103,7 +111,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ExceptionDTO> handleEmailExists(
             EmailAlreadyExistsException ex) {
 
-        return buildResponse(HttpStatus.CONFLICT, ex.getMessage());
+        return refuse(HttpStatus.CONFLICT, ex.getMessage());
     }
 
 
@@ -116,7 +124,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(JwtException.class)
     public ResponseEntity<ExceptionDTO> handleJwt(JwtException ex) {
-        log.warn("Invalid JWT: {}", ex.getMessage());
+        // The message can contain a part of the token
+        log.warn("Invalid JWT: {}", ex.getClass().getSimpleName());
         return buildResponse(HttpStatus.UNAUTHORIZED, "Invalid or expired token");
     }
 
@@ -129,7 +138,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ExceptionDTO> handleCinExists(
             CinAlreadyExistsException ex) {
 
-        return buildResponse(HttpStatus.CONFLICT, ex.getMessage());
+        return refuse(HttpStatus.CONFLICT, ex.getMessage());
     }
 
 
@@ -152,7 +161,53 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(EmailMismatchException.class)
     public ResponseEntity<ExceptionDTO> handleEmailMismatch(EmailMismatchException ex) {
-        return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage());
+        return refuse(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidStaffDataException.class)
+    public ResponseEntity<ExceptionDTO> handleInvalidStaffData(InvalidStaffDataException ex) {
+        return refuse(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(StaffNotFoundException.class)
+    public ResponseEntity<ExceptionDTO> handleStaffNotFound(StaffNotFoundException ex) {
+        return refuse(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler({StaffConflictException.class, EmailRequiredException.class})
+    public ResponseEntity<ExceptionDTO> handleConflict(RuntimeException ex) {
+        return refuse(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<ExceptionDTO> handleTooManyRequests(TooManyRequestsException ex) {
+        return refuse(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
+    }
+
+    // Two simultaneous requests can both pass the duplicate check: the unique constraint refuses the second one.
+    // The exception is not logged because its message can contain the refused values.
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ExceptionDTO> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
+        return refuse(HttpStatus.CONFLICT, "Email or ID number already exists");
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ExceptionDTO> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "Invalid value for parameter: " + ex.getName());
+    }
+
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ExceptionDTO> handleInvalidParameter(HandlerMethodValidationException ex) {
+        String message = ex.getParameterValidationResults().stream()
+                .map(result -> result.getMethodParameter().getParameterName() + ": "
+                        + result.getResolvableErrors().getFirst().getDefaultMessage())
+                .collect(Collectors.joining(", "));
+        return buildResponse(HttpStatus.BAD_REQUEST, message);
+    }
+
+    private ResponseEntity<ExceptionDTO> refuse(HttpStatus status, String message) {
+        log.warn("Request refused: {}", message);
+        return buildResponse(status, message);
     }
 
     @ExceptionHandler(Exception.class)

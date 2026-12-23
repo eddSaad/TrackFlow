@@ -4,6 +4,7 @@ import com.TrackFlow.identity.entities.User;
 import com.TrackFlow.identity.entities.enums.IdType;
 import com.TrackFlow.identity.entities.enums.Role;
 import com.TrackFlow.identity.repositories.UserRepository;
+import com.TrackFlow.identity.utils.Emails;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
@@ -50,7 +51,7 @@ public class AdminInitializer implements ApplicationRunner {
         admin.setLastName("Admin");
         admin.setIdType(IdType.CIN);
         admin.setIdNumber("ADMIN-0001");
-        admin.setEmail(email);
+        admin.setEmail(Emails.normalize(email));
         admin.setPassword(passwordEncoder.encode(password));
         admin.setPhoneNumber("+212600000000");
         admin.setRole(Role.ADMIN);
