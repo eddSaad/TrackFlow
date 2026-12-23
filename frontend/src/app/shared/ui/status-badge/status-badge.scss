@@ -1,0 +1,30 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+:host(.neutral) {
+  background: var(--color-neutral-background);
+  color: var(--color-neutral-text);
+}
+
+:host(.info) {
+  background: var(--color-info-background);
+  color: var(--color-info-text);
+}
+
+:host(.success) {
+  background: var(--color-success-background);
+  color: var(--color-success-text);
+}
+
+:host(.danger) {
+  background: var(--color-danger-background);
+  color: var(--color-danger-text);
+}

@@ -1,0 +1,16 @@
+:host {
+  display: inline-flex;
+  flex: none;
+}
+
+:host(.directional:dir(rtl)) {
+  transform: scaleX(-1);
+}
+
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}

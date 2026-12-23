@@ -1,0 +1,64 @@
+<ng-container *transloco="let t">
+  <h2 class="card__title">{{ t('agent.details.updateStatus') }}</h2>
+
+  <div class="result" role="status">
+    @if (saved()) {
+      <app-notice
+        icon="check"
+        tone="success"
+        [heading]="t('agent.details.savedTitle')"
+        [text]="t('agent.details.savedText')"
+      />
+    }
+  </div>
+
+  @if (nextStatuses().length > 0) {
+    <div class="choices" role="group" [attr.aria-label]="t('agent.details.nextStatus')">
+      @for (status of nextStatuses(); track $index) {
+        <button
+          class="choice"
+          type="button"
+          [class.choice--danger]="display[status].tone === 'danger'"
+          [attr.aria-pressed]="choice() === status"
+          [disabled]="saving()"
+          (click)="choose(status)"
+        >
+          <app-icon [name]="display[status].icon" [size]="26" />
+          <span class="choice__text">
+            <strong>{{ t('statuses.' + status) }}</strong>
+            <span>{{ t('statusHints.' + status) }}</span>
+          </span>
+        </button>
+      }
+    </div>
+
+    @if (error(); as apiError) {
+      <app-error-notice [error]="apiError">
+        @if (apiError === 'conflict') {
+          <button class="button button--secondary" type="button" (click)="reloadShipment()">
+            {{ t('agent.details.reload') }}
+          </button>
+        }
+      </app-error-notice>
+    }
+
+    <button
+      class="button confirm"
+      type="button"
+      [class.confirm--idle]="!choice()"
+      [disabled]="!choice() || saving()"
+      (click)="confirm()"
+    >
+      @if (saving()) {
+        <span class="spinner" aria-hidden="true"></span>
+        {{ t('agent.details.saving') }}
+      } @else if (choice(); as status) {
+        {{ t('agent.details.confirm', { status: t('statuses.' + status) }) }}
+      } @else {
+        {{ t('agent.details.choose') }}
+      }
+    </button>
+  } @else {
+    <p class="final">{{ t('agent.details.final') }}</p>
+  }
+</ng-container>

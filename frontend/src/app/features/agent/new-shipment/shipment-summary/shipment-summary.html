@@ -1,0 +1,37 @@
+<ng-container *transloco="let t">
+  @let empty = t('agent.summary.empty');
+  <h2 class="card__title">{{ t('agent.summary.title') }}</h2>
+  <div class="route">
+    <bdi>{{ draft().originAddress || empty }}</bdi>
+    <app-icon class="route__arrow" name="arrow" />
+    <bdi>{{ draft().destinationAddress || empty }}</bdi>
+  </div>
+  <dl class="lines">
+    <div class="lines__item">
+      <dt>{{ t('agent.summary.customer') }}</dt>
+      <dd>
+        <bdi>{{ (draft().firstName + ' ' + draft().lastName).trim() || empty }}</bdi>
+      </dd>
+    </div>
+    <div class="lines__item">
+      <dt>{{ t('agent.summary.id') }}</dt>
+      <dd>
+        {{ t('idTypes.' + draft().idType) }} <bdi>{{ draft().idNumber }}</bdi>
+      </dd>
+    </div>
+    <div class="lines__item">
+      <dt>{{ t('agent.summary.pickup') }}</dt>
+      <dd>{{ draft().pickupDate ? (draft().pickupDate | localDay: language()) : empty }}</dd>
+    </div>
+    <div class="lines__item">
+      <dt>{{ t('agent.summary.weight') }}</dt>
+      <dd>
+        {{
+          draft().weight
+            ? t('units.kg', { value: +draft().weight | localNumber: language() })
+            : empty
+        }}
+      </dd>
+    </div>
+  </dl>
+</ng-container>

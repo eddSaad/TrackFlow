@@ -1,0 +1,17 @@
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+
+  &__field {
+    flex: 1 1 280px;
+    max-inline-size: 460px;
+  }
+
+  &__input {
+    block-size: 48px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+  }
+}

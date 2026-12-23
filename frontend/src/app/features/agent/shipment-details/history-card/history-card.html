@@ -1,0 +1,58 @@
+<ng-container *transloco="let t">
+  <h2 class="card__title heading">{{ t('agent.history.title') }}</h2>
+  @switch (state().step) {
+    @case ('loading') {
+      <p class="message" role="status">{{ t('agent.history.loading') }}</p>
+    }
+    @case ('failed') {
+      <app-notice
+        class="message"
+        role="alert"
+        icon="alert"
+        tone="warning"
+        [heading]="t('agent.history.failedTitle')"
+        [text]="t('agent.history.failedText')"
+      >
+        <button class="button button--secondary" type="button" (click)="retry.emit()">
+          {{ t('agent.history.retry') }}
+        </button>
+      </app-notice>
+    }
+    @case ('ready') {
+      @if (newestFirst().length > 0) {
+        <table class="events">
+          <thead>
+            <tr>
+              <th scope="col">{{ t('agent.history.status') }}</th>
+              <th scope="col">{{ t('agent.history.previous') }}</th>
+              <th scope="col">{{ t('agent.history.date') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (event of newestFirst(); track event.occurredAt + event.newStatus) {
+              <tr>
+                <th scope="row">{{ t('statuses.' + event.newStatus) }}</th>
+                <td class="events__previous">
+                  {{
+                    event.previousStatus
+                      ? t('statuses.' + event.previousStatus)
+                      : t('agent.history.first')
+                  }}
+                </td>
+                <td>{{ event.occurredAt | localDateTime: language() }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <app-notice
+          class="message"
+          icon="box"
+          tone="info"
+          [heading]="t('agent.history.emptyTitle')"
+          [text]="t('agent.history.emptyText')"
+        />
+      }
+    }
+  }
+</ng-container>

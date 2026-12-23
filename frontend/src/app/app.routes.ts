@@ -20,7 +20,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/activate/activate').then((m) => m.Activate),
   },
   homeRoute('ADMIN'),
-  homeRoute('AGENT'),
+  {
+    path: ROLE_HOME.AGENT.slice(1),
+    canActivate: [loggedInGuard, roleGuard('AGENT')],
+    loadChildren: () => import('./features/agent/agent.routes').then((m) => m.agentRoutes),
+  },
   homeRoute('CUSTOMER'),
   homeRoute('DELIVERY_PERSON'),
   { path: '', pathMatch: 'full', redirectTo: redirectToHome },

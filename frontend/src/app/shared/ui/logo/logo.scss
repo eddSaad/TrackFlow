@@ -6,6 +6,10 @@
   font-weight: 700;
 }
 
+:host(.compact) {
+  font-size: 19px;
+}
+
 .mark {
   flex: none;
 

@@ -1,0 +1,16 @@
+import { MaxLengthValidationError, ValidationError } from '@angular/forms/signals';
+
+export interface ValidationMessage {
+  key: string;
+  params: Record<string, number>;
+}
+
+const TRANSLATED_KINDS = ['required', 'email', 'pastDate', 'notPositive'];
+
+export function toValidationMessage(error: ValidationError): ValidationMessage {
+  if (error instanceof MaxLengthValidationError) {
+    return { key: 'validation.maxLength', params: { max: error.maxLength } };
+  }
+  const kind = TRANSLATED_KINDS.includes(error.kind) ? error.kind : 'invalid';
+  return { key: `validation.${kind}`, params: {} };
+}

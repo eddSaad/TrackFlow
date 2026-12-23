@@ -1,0 +1,54 @@
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.message {
+  max-inline-size: 640px;
+  padding: 28px;
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+
+  &__main {
+    display: flex;
+    flex: 999 1 520px;
+    flex-direction: column;
+    gap: 24px;
+    min-inline-size: 0;
+  }
+
+  &__side {
+    flex: 1 1 300px;
+    min-inline-size: 0;
+  }
+}
+
+.identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 24px 32px;
+
+  &__number {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (width < 600px) {
+  .identity,
+  .message {
+    padding: 20px 16px;
+  }
+}

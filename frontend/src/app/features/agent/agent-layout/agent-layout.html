@@ -1,0 +1,35 @@
+<ng-container *transloco="let t">
+  <aside class="menu">
+    <app-logo class="menu__logo" compact />
+    <nav class="menu__links" [attr.aria-label]="t('agent.menu.label')">
+      @for (link of links(); track link.url) {
+        <a
+          class="menu__item"
+          [routerLink]="link.url"
+          [attr.aria-current]="link.current ? 'page' : null"
+        >
+          <app-icon [name]="link.icon" />
+          {{ t('agent.menu.' + link.label) }}
+        </a>
+      }
+    </nav>
+    <div class="menu__session">
+      <div class="user">
+        <span class="user__avatar" aria-hidden="true">{{ session.user()?.charAt(0) }}</span>
+        <span class="user__text">
+          <strong class="user__email" dir="ltr">{{ session.user() }}</strong>
+          @if (session.role(); as role) {
+            <span class="user__role">{{ t('roles.' + role) }}</span>
+          }
+        </span>
+      </div>
+      <button class="menu__item" type="button" (click)="logOut()">
+        <app-icon name="logout" />
+        {{ t('agent.menu.logout') }}
+      </button>
+    </div>
+  </aside>
+  <div class="content">
+    <router-outlet />
+  </div>
+</ng-container>

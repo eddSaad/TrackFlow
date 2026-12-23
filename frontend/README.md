@@ -19,6 +19,10 @@ public/i18n/          translations: en, fr, ar (same keys in each file)
 src/styles/           design tokens and base styles
 src/app/core/auth/    login API, session, guards, HTTP interceptor
 src/app/core/i18n/    translation loader, language service
-src/app/shared/ui/    logo, language switcher
-src/app/features/     pages: auth/login, auth/activate, home
+src/app/core/http/    HTTP status to error type
+src/app/core/shipments/  shipment and tracking APIs, models, allowed status changes
+src/app/shared/format/   dates and numbers in the current language
+src/app/shared/forms/    validation messages
+src/app/shared/ui/    logo, language switcher, icon, status badge, notice, text field
+src/app/features/     pages: auth/login, auth/activate, agent, home
 ```

@@ -1,0 +1,38 @@
+<ng-container *transloco="let t">
+  <app-page-header [heading]="t('agent.search.title')" />
+  <main class="page details">
+    <app-shipment-search [trackingNumber]="trackingNumber()" />
+
+    @if (loadError(); as error) {
+      <section class="card message">
+        <app-error-notice [error]="error">
+          @if (error !== 'notFound') {
+            <button class="button button--secondary" type="button" (click)="reload()">
+              {{ t('agent.details.retry') }}
+            </button>
+          }
+        </app-error-notice>
+      </section>
+    } @else if (shipment.value(); as current) {
+      <div class="columns">
+        <div class="columns__main">
+          <section class="card">
+            <div class="identity">
+              <h2 class="identity__number" dir="ltr">{{ current.trackingNumber }}</h2>
+              <app-status-badge [status]="current.status" />
+            </div>
+            <app-status-update
+              [shipment]="current"
+              (updated)="showUpdate($event)"
+              (reload)="reload()"
+            />
+          </section>
+          <app-history-card class="card" [state]="history.state()" (retry)="loadHistory()" />
+        </div>
+        <app-parcel-card class="card columns__side" [shipment]="current" />
+      </div>
+    } @else {
+      <p role="status">{{ t('agent.details.loading') }}</p>
+    }
+  </main>
+</ng-container>

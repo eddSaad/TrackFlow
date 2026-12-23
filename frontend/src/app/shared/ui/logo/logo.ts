@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { booleanAttribute, Component, input } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 
 @Component({
@@ -6,5 +6,9 @@ import { TranslocoDirective } from '@jsverse/transloco';
   imports: [TranslocoDirective],
   templateUrl: './logo.html',
   styleUrl: './logo.scss',
+  host: { '[class.compact]': 'compact()' },
 })
-export class Logo {}
+export class Logo {
+  /** Shorter name and smaller text, for the side menu. */
+  readonly compact = input(false, { transform: booleanAttribute });
+}

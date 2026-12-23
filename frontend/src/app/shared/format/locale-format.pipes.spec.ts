@@ -1,0 +1,36 @@
+import { LocalDateTimePipe, LocalDayPipe, LocalNumberPipe } from './locale-format.pipes';
+
+describe('format pipes', () => {
+  it('writes a day in each language, without a time zone shift', () => {
+    const pipe = new LocalDayPipe();
+    const expected = (locale: string) =>
+      new Date(2027, 0, 6).toLocaleDateString(locale, {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      });
+
+    expect(pipe.transform('2027-01-06', 'en')).toBe('6 January 2027');
+    expect(pipe.transform('2027-01-06', 'fr')).toBe('6 janvier 2027');
+    expect(pipe.transform('2027-01-06', 'ar')).toBe(expected('ar-MA'));
+  });
+
+  it('does not fail on a date that cannot be read', () => {
+    expect(new LocalDayPipe().transform('275760-12-31', 'en')).toBe('275760-12-31');
+  });
+
+  it('writes a moment with its time', () => {
+    const text = new LocalDateTimePipe().transform(
+      new Date(2026, 11, 22, 14, 5).toISOString(),
+      'en',
+    );
+
+    expect(text).toContain('22 December 2026');
+    expect(text).toContain('14:05');
+  });
+
+  it('uses the decimal separator of the language', () => {
+    expect(new LocalNumberPipe().transform(2.5, 'en')).toBe('2.5');
+    expect(new LocalNumberPipe().transform(2.5, 'fr')).toBe('2,5');
+  });
+});

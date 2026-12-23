@@ -1,0 +1,33 @@
+:host {
+  display: block;
+  padding: 24px 28px 10px;
+}
+
+.facts {
+  margin: 18px 0 0;
+
+  &__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding-block: 16px;
+    border-block-start: 1px solid var(--color-line);
+
+    app-icon {
+      padding-block-start: 2px;
+      color: var(--color-navy);
+    }
+  }
+
+  dt {
+    color: var(--color-muted);
+    font-size: 15px;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}

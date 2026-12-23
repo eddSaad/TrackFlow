@@ -1,0 +1,20 @@
+<div class="field" *transloco="let t">
+  <label [for]="inputId()">{{ label() }}</label>
+  <input
+    class="field__input"
+    autocomplete="off"
+    [id]="inputId()"
+    [type]="type()"
+    [attr.step]="type() === 'number' ? 'any' : null"
+    [attr.dir]="type() === 'text' ? null : 'ltr'"
+    [formField]="field()"
+    [attr.aria-invalid]="error() !== null"
+    [attr.aria-describedby]="describedBy()"
+  />
+  @if (hint(); as text) {
+    <span class="field__hint" [id]="inputId() + '-hint'">{{ text }}</span>
+  }
+  @if (error(); as message) {
+    <p class="field__error" [id]="inputId() + '-error'">{{ t(message.key, message.params) }}</p>
+  }
+</div>

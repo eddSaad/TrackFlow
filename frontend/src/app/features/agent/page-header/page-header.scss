@@ -1,0 +1,25 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 12px 36px;
+  border-block-end: 1px solid var(--color-line);
+  background: var(--color-surface);
+}
+
+.heading {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+@media (width < 600px) {
+  :host {
+    padding-inline: 16px;
+  }
+}

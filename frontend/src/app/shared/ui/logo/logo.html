@@ -4,4 +4,4 @@
   <circle class="mark__start" cx="10" cy="28" r="4" />
   <circle class="mark__end" cx="30" cy="12" r="4" />
 </svg>
-<span *transloco="let t" dir="ltr">{{ t('brand') }}</span>
+<span *transloco="let t" dir="ltr">{{ t(compact() ? 'brandShort' : 'brand') }}</span>

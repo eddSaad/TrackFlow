@@ -1,0 +1,35 @@
+import { Component, computed, input } from '@angular/core';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { ApiError } from '../../../core/http/api-error';
+import { IconName } from '../icon/icons';
+import { Notice, NoticeTone } from './notice';
+
+const DISPLAY: Record<ApiError, { icon: IconName; tone: NoticeTone }> = {
+  invalid: { icon: 'alert', tone: 'warning' },
+  notFound: { icon: 'search', tone: 'neutral' },
+  conflict: { icon: 'back', tone: 'warning' },
+  unavailable: { icon: 'alert', tone: 'warning' },
+  unexpected: { icon: 'alert', tone: 'warning' },
+};
+
+@Component({
+  selector: 'app-error-notice',
+  imports: [Notice, TranslocoDirective],
+  template: `
+    <app-notice
+      *transloco="let t; prefix: 'apiErrors.' + error()"
+      role="alert"
+      [icon]="display().icon"
+      [tone]="display().tone"
+      [heading]="t('title')"
+      [text]="t('text')"
+    >
+      <ng-content />
+    </app-notice>
+  `,
+})
+export class ErrorNotice {
+  readonly error = input.required<ApiError>();
+
+  protected readonly display = computed(() => DISPLAY[this.error()]);
+}

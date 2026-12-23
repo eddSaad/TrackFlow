@@ -1,0 +1,35 @@
+<section class="card created" *transloco="let t; prefix: 'agent.created'">
+  <div class="created__header" role="status">
+    <span class="created__icon"><app-icon name="check" [size]="28" /></span>
+    <h2 #heading class="created__title" tabindex="-1">{{ t('title') }}</h2>
+  </div>
+  <div class="ticket">
+    <span>{{ t('give') }}</span>
+    <strong class="ticket__number" dir="ltr">{{ shipment().trackingNumber }}</strong>
+    <span>
+      {{
+        t('route', {
+          origin: shipment().originAddress,
+          destination: shipment().destinationAddress,
+          date: shipment().estimatedDeliveryDate | localDay: language(),
+        })
+      }}
+    </span>
+  </div>
+  <div class="actions">
+    <a class="button" [routerLink]="['/agent/shipments', shipment().trackingNumber]">
+      {{ t('open') }}
+    </a>
+    <button class="button button--secondary" type="button" (click)="copyNumber()">
+      {{ t('copy') }}
+    </button>
+    <button class="button button--secondary" type="button" (click)="createAnother.emit()">
+      {{ t('another') }}
+    </button>
+  </div>
+  <p class="created__copy" role="status">
+    @if (copyResult(); as result) {
+      {{ t(result) }}
+    }
+  </p>
+</section>

@@ -1,0 +1,21 @@
+<form class="search" role="search" *transloco="let t" [formRoot]="searchForm">
+  @let field = searchForm.trackingNumber();
+  @let invalid = field.touched() && field.invalid();
+  <div class="field search__field">
+    <input
+      class="field__input search__input"
+      type="text"
+      dir="ltr"
+      autocomplete="off"
+      [formField]="searchForm.trackingNumber"
+      [attr.aria-label]="t('agent.search.label')"
+      [attr.placeholder]="t('agent.search.label')"
+      [attr.aria-invalid]="invalid"
+      [attr.aria-describedby]="invalid ? 'search-error' : null"
+    />
+    @if (invalid) {
+      <p id="search-error" class="field__error">{{ t('validation.required') }}</p>
+    }
+  </div>
+  <button class="button" type="submit">{{ t('agent.search.submit') }}</button>
+</form>

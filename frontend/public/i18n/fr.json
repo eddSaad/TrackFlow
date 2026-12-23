@@ -54,5 +54,146 @@
     "email": "E-mail",
     "role": "Rôle",
     "logout": "Se déconnecter"
+  },
+  "brandShort": "TrackFlow",
+  "statuses": {
+    "CREATED": "Créé",
+    "PICKED_UP": "Collecté",
+    "IN_TRANSIT": "En transit",
+    "OUT_FOR_DELIVERY": "En cours de livraison",
+    "DELIVERED": "Livré",
+    "FAILED": "Échec de livraison",
+    "CANCELED": "Annulé",
+    "RETURNED": "Retourné"
+  },
+  "statusHints": {
+    "PICKED_UP": "Le colis a été collecté chez l’expéditeur.",
+    "IN_TRANSIT": "Le colis est en route.",
+    "OUT_FOR_DELIVERY": "Le colis est parti avec un livreur.",
+    "DELIVERED": "Le client a reçu le colis. Définitif.",
+    "FAILED": "Le colis n’a pas pu être livré.",
+    "CANCELED": "L’expédition est arrêtée. Définitif.",
+    "RETURNED": "Renvoyé à l’expéditeur. Définitif."
+  },
+  "units": {
+    "kg": "{{value}} kg"
+  },
+  "idTypes": {
+    "CIN": "CIN",
+    "PASSPORT": "Passeport"
+  },
+  "validation": {
+    "required": "Remplissez ce champ.",
+    "maxLength": "Utilisez {{max}} caractères au maximum.",
+    "email": "Saisissez un e-mail valide, par exemple nom@exemple.com.",
+    "pastDate": "Choisissez aujourd’hui ou une date ultérieure.",
+    "notPositive": "Saisissez un poids supérieur à 0.",
+    "invalid": "Saisissez une valeur valide."
+  },
+  "apiErrors": {
+    "invalid": {
+      "title": "Vérifiez les informations",
+      "text": "Certaines informations ont été refusées. Corrigez-les et réessayez."
+    },
+    "notFound": {
+      "title": "Nous n’avons pas trouvé ce colis",
+      "text": "Vérifiez le numéro et relancez la recherche."
+    },
+    "conflict": {
+      "title": "Le statut a déjà changé",
+      "text": "Quelqu’un a modifié cette expédition avant vous. Rechargez-la pour voir le dernier statut."
+    },
+    "unavailable": {
+      "title": "Le service est indisponible",
+      "text": "Réessayez dans quelques minutes."
+    },
+    "unexpected": {
+      "title": "Une erreur est survenue",
+      "text": "Réessayez."
+    }
+  },
+  "agent": {
+    "menu": {
+      "label": "Agent",
+      "newShipment": "Nouvelle expédition",
+      "findShipment": "Rechercher un colis",
+      "logout": "Se déconnecter"
+    },
+    "search": {
+      "title": "Rechercher un colis",
+      "label": "Numéro de suivi",
+      "submit": "Rechercher",
+      "help": "Saisissez un numéro de suivi pour voir l’expédition et changer son statut."
+    },
+    "create": {
+      "title": "Nouvelle expédition",
+      "customer": "Client",
+      "customerHint": "Si cette pièce d’identité est déjà connue, le client existant est utilisé.",
+      "idType": "Type de pièce",
+      "idNumber": "Numéro de pièce",
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "phone": "Téléphone",
+      "phoneHint": "Exemple : +212600000000",
+      "email": "E-mail (facultatif)",
+      "emailHint": "Nécessaire pour activer un compte en ligne",
+      "parcel": "Colis",
+      "origin": "Départ",
+      "destination": "Destination",
+      "pickupDate": "Date de collecte",
+      "weight": "Poids (kg)",
+      "submit": "Créer l’expédition",
+      "submitting": "Création en cours…",
+      "note": "Le numéro de suivi et la date de livraison sont générés à la création."
+    },
+    "summary": {
+      "title": "Récapitulatif",
+      "customer": "Client",
+      "id": "Pièce d’identité",
+      "pickup": "Collecte",
+      "weight": "Poids",
+      "empty": "—"
+    },
+    "created": {
+      "title": "Expédition créée",
+      "give": "Donnez ce numéro de suivi au client",
+      "route": "De {{origin}} à {{destination}}, livraison prévue le {{date}}",
+      "copy": "Copier le numéro",
+      "copied": "Numéro copié.",
+      "copyFailed": "Le numéro n’a pas pu être copié. Sélectionnez-le et copiez-le vous-même.",
+      "open": "Ouvrir l’expédition",
+      "another": "Créer une autre expédition"
+    },
+    "details": {
+      "loading": "Chargement de l’expédition…",
+      "updateStatus": "Changer le statut",
+      "nextStatus": "Statut suivant",
+      "choose": "Choisissez un statut",
+      "confirm": "Confirmer : {{status}}",
+      "saving": "Enregistrement…",
+      "final": "Ce statut est définitif. L’expédition ne peut plus changer.",
+      "savedTitle": "Statut mis à jour.",
+      "savedText": "L’historique l’affiche dans quelques secondes.",
+      "reload": "Recharger l’expédition",
+      "retry": "Réessayer",
+      "parcel": "Détails du colis",
+      "origin": "Départ",
+      "destination": "Destination",
+      "expected": "Livraison prévue",
+      "weight": "Poids"
+    },
+    "history": {
+      "title": "Historique",
+      "loading": "Chargement de l’historique…",
+      "status": "Statut",
+      "previous": "Précédent",
+      "date": "Date",
+      "first": "Premier événement",
+      "emptyTitle": "Aucun événement pour le moment",
+      "emptyText": "Le premier événement apparaît quelques secondes après la création de l’expédition.",
+      "failedTitle": "Le suivi est indisponible",
+      "failedText": "L’expédition n’est pas affectée. Réessayez dans quelques minutes.",
+      "retry": "Réessayer"
+    }
   }
 }

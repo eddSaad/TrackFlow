@@ -11,7 +11,7 @@
     (change)="language.use(select.value)"
   >
     @for (code of languages; track code) {
-      <option [value]="code" [selected]="code === language.current()">
+      <option [value]="code" [selected]="code === language.requested()">
         {{ t('language.' + code) }}
       </option>
     }

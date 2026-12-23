@@ -54,5 +54,146 @@
     "email": "Email",
     "role": "Role",
     "logout": "Log out"
+  },
+  "brandShort": "TrackFlow",
+  "statuses": {
+    "CREATED": "Created",
+    "PICKED_UP": "Picked up",
+    "IN_TRANSIT": "In transit",
+    "OUT_FOR_DELIVERY": "Out for delivery",
+    "DELIVERED": "Delivered",
+    "FAILED": "Delivery failed",
+    "CANCELED": "Canceled",
+    "RETURNED": "Returned"
+  },
+  "statusHints": {
+    "PICKED_UP": "The parcel was collected from the sender.",
+    "IN_TRANSIT": "The parcel is on its way.",
+    "OUT_FOR_DELIVERY": "The parcel left with a driver.",
+    "DELIVERED": "The customer has the parcel. Final.",
+    "FAILED": "It could not be delivered.",
+    "CANCELED": "The shipment is stopped. Final.",
+    "RETURNED": "Sent back to the sender. Final."
+  },
+  "units": {
+    "kg": "{{value}} kg"
+  },
+  "idTypes": {
+    "CIN": "CIN",
+    "PASSPORT": "Passport"
+  },
+  "validation": {
+    "required": "Fill in this field.",
+    "maxLength": "Use {{max}} characters at most.",
+    "email": "Enter a valid email, such as name@example.com.",
+    "pastDate": "Choose today or a later date.",
+    "notPositive": "Enter a weight above 0.",
+    "invalid": "Enter a valid value."
+  },
+  "apiErrors": {
+    "invalid": {
+      "title": "Check the information",
+      "text": "Some of the information was refused. Correct it and try again."
+    },
+    "notFound": {
+      "title": "We could not find this parcel",
+      "text": "Check the number and search again."
+    },
+    "conflict": {
+      "title": "The status has already changed",
+      "text": "Someone updated this shipment before you. Reload it to see the latest status."
+    },
+    "unavailable": {
+      "title": "The service is unavailable",
+      "text": "Try again in a few minutes."
+    },
+    "unexpected": {
+      "title": "Something went wrong",
+      "text": "Try again."
+    }
+  },
+  "agent": {
+    "menu": {
+      "label": "Agent",
+      "newShipment": "New shipment",
+      "findShipment": "Find a shipment",
+      "logout": "Log out"
+    },
+    "search": {
+      "title": "Find a shipment",
+      "label": "Tracking number",
+      "submit": "Search",
+      "help": "Enter a tracking number to see the shipment and change its status."
+    },
+    "create": {
+      "title": "New shipment",
+      "customer": "Customer",
+      "customerHint": "If this ID is already known, the existing customer is used.",
+      "idType": "ID type",
+      "idNumber": "ID number",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "phone": "Phone",
+      "phoneHint": "Example: +212600000000",
+      "email": "Email (optional)",
+      "emailHint": "Needed to activate an online account",
+      "parcel": "Parcel",
+      "origin": "From",
+      "destination": "To",
+      "pickupDate": "Pickup date",
+      "weight": "Weight (kg)",
+      "submit": "Create shipment",
+      "submitting": "Creating…",
+      "note": "The tracking number and delivery date are generated when you create it."
+    },
+    "summary": {
+      "title": "Summary",
+      "customer": "Customer",
+      "id": "ID",
+      "pickup": "Pickup",
+      "weight": "Weight",
+      "empty": "—"
+    },
+    "created": {
+      "title": "Shipment created",
+      "give": "Give this tracking number to the customer",
+      "route": "{{origin}} to {{destination}}, expected {{date}}",
+      "copy": "Copy number",
+      "copied": "Number copied.",
+      "copyFailed": "The number could not be copied. Select it and copy it yourself.",
+      "open": "Open shipment",
+      "another": "Create another"
+    },
+    "details": {
+      "loading": "Loading the shipment…",
+      "updateStatus": "Update status",
+      "nextStatus": "Next status",
+      "choose": "Choose a status",
+      "confirm": "Confirm: {{status}}",
+      "saving": "Saving…",
+      "final": "This status is final. The shipment can no longer change.",
+      "savedTitle": "Status updated.",
+      "savedText": "The history shows it in a few seconds.",
+      "reload": "Reload shipment",
+      "retry": "Try again",
+      "parcel": "Parcel details",
+      "origin": "From",
+      "destination": "To",
+      "expected": "Expected delivery",
+      "weight": "Weight"
+    },
+    "history": {
+      "title": "History",
+      "loading": "Loading the history…",
+      "status": "Status",
+      "previous": "Previous",
+      "date": "Date",
+      "first": "First event",
+      "emptyTitle": "No event yet",
+      "emptyText": "The first event appears a few seconds after the shipment is created.",
+      "failedTitle": "Tracking is unavailable",
+      "failedText": "The shipment is not affected. Try again in a few minutes.",
+      "retry": "Try again"
+    }
   }
 }
