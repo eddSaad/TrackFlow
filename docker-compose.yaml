@@ -6,8 +6,11 @@ services:
       ORACLE_PASSWORD: oracle
       APP_USER: trackflow
       APP_USER_PASSWORD: trackflow
+      NETWORK_DB_PASSWORD: network
     volumes:
       - oracle-data:/opt/oracle/oradata
+      # Runs only when the database is created for the first time
+      - ./scripts/oracle:/container-entrypoint-initdb.d:ro
   kafka:
     image: apache/kafka:3.9.0
     ports: ["9092:9092"]

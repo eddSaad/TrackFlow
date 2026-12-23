@@ -31,6 +31,7 @@ The backend is split into independent Spring Boot microservices behind an API ga
 | `shipment` | 8085 | Shipment lifecycle, status history, event publishing | Oracle |
 | `tracking` | 8082 | Consumes shipment events, serves the tracking timeline | MongoDB |
 | `notification` | 8084 | Sends verification codes by email (internal, service-to-service only) | none |
+| `network` | 8086 | Regions, cities, warehouses, agencies, estimated distance between cities | Oracle (own `NETWORK` schema) |
 | `discovery` | 8761 | Eureka server | none |
 
 Infrastructure for local development (`docker-compose.yaml`): Oracle Free, Kafka (KRaft, single node), MongoDB 7, Mailpit (local SMTP, web UI on port 8025).
@@ -68,9 +69,15 @@ Infrastructure for local development (`docker-compose.yaml`): Oracle Free, Kafka
   - The code is generated with `SecureRandom` and stored hashed (BCrypt).
   - Delivery goes through `notification` by email. The phone channel is declared but reports itself as unavailable.
 
+**Network** (`network`)
+- 12 regions, 36 cities and 41 agencies, inserted from `network/src/main/resources/data/network.json` when the database is empty.
+- Each city has exactly one warehouse, created with the city.
+- Agencies are deactivated, never deleted: an inactive agency leaves the normal list but can still be read by id.
+- Distance: straight line × 1.3, rounded to the nearest km.
+
 **Gateway** (`gateway`)
-- Routes: `/v1/api/auth/**` and `/v1/api/customer/**` → identity, `/v1/api/shipment/**` → shipment, `/v1/api/tracking/**` → tracking.
-- Resilience4j circuit breaker on the shipment and tracking routes (10-call window, 5 minimum calls, 50 % failure threshold, 10 s open state). When open, a fallback returns HTTP 503 with a JSON message.
+- Routes: `/v1/api/auth/**` and `/v1/api/customer/**` → identity, `/v1/api/shipment/**` → shipment, `/v1/api/tracking/**` → tracking, `/v1/api/network/**` → network.
+- Resilience4j circuit breaker on the shipment, tracking and network routes (10-call window, 5 minimum calls, 50 % failure threshold, 10 s open state). When open, a fallback returns HTTP 503 with a JSON message.
 - Timeouts: 2 s connect, 10 s read.
 - `X-Correlation-ID` filter: validates or generates the ID, puts it in the logging context, returns it in the response and forwards it downstream.
 - CORS with configurable origins (`cors.allowed-origins`).
@@ -96,6 +103,16 @@ All paths below are called through the gateway.
 | GET | `/v1/api/shipment/client/{trackingNumber}` | `CUSTOMER` | Read one of your own shipments |
 | GET | `/v1/api/tracking/agent/shipment-historique/{trackingNumber}` | `AGENT` | Full timeline |
 | GET | `/v1/api/tracking/customer/shipment-historique/{trackingNumber}` | `CUSTOMER` | Timeline of your own shipment |
+| GET | `/v1/api/network/regions` | logged in | Regions |
+| GET | `/v1/api/network/cities?region={code}` | logged in | Cities; `region` is optional |
+| GET | `/v1/api/network/agencies?city={code}` | logged in | Active agencies of a city |
+| GET | `/v1/api/network/agencies/{id}` | logged in | One agency, even when inactive |
+| GET | `/v1/api/network/distance?from={code}&to={code}` | logged in | Estimated distance in km |
+| GET | `/v1/api/network/admin/agencies` | `ADMIN` | All agencies; optional filters `city` and `active` |
+| POST | `/v1/api/network/admin/agencies` | `ADMIN` | Create an agency |
+| PUT | `/v1/api/network/admin/agencies/{id}` | `ADMIN` | Change the name, address and phone |
+| PATCH | `/v1/api/network/admin/agencies/{id}/active` | `ADMIN` | Activate or deactivate |
+| POST | `/v1/api/network/admin/cities` | `ADMIN` | Add a city and its warehouse |
 
 `notification` exposes `POST /v1/api/notification/otp`, restricted to the `SERVICE` role; it is called by `identity` only.
 
@@ -137,20 +154,39 @@ Prerequisites: Java 21, Docker and Docker Compose.
    | `gateway` | `JWT_SECRET` |
    | `identity` | `JWT_SECRET`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` |
    | `shipment` | `JWT_SECRET`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` |
+   | `network` | `JWT_SECRET`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (user `network`) |
    | `tracking` | `JWT_SECRET`, `MONGO_URI` |
    | `notification` | `JWT_SECRET` (see `notification/.env.example`) |
 
    `JWT_SECRET` is read as a Base64 string.
 
-3. Start each service from its folder:
+   A new Oracle volume gets the `NETWORK` schema from `scripts/oracle/`. On an older volume, create it once:
 
    ```bash
-   ./mvnw spring-boot:run
+   docker compose exec -T oracle bash < scripts/oracle/01-create-network-user.sh
    ```
+
+3. Start the backend:
+
+   ```bash
+   scripts/start-backend.sh
+   ```
+
+   It builds the services whose code changed, then starts them one after the other (256 MB of heap at most for each) and waits until each one is UP. Logs are in `logs/<service>.log`.
+
+4. Stop it:
+
+   ```bash
+   scripts/stop-backend.sh
+   ```
+
+   Only the processes started by the start script are stopped. The containers keep running.
+
+To run one service alone, use `./mvnw spring-boot:run` from its folder.
 
    Verification emails can be read in Mailpit at http://localhost:8025.
 
-`identity` and `shipment` update their schema at startup (`spring.jpa.hibernate.ddl-auto=update`). `identity` creates the first admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD` when none exists.
+`identity`, `shipment` and `network` update their schema at startup (`spring.jpa.hibernate.ddl-auto=update`). `identity` creates the first admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD` when none exists.
 
 ## Tests
 
@@ -161,7 +197,9 @@ Prerequisites: Java 21, Docker and Docker Compose.
 - `identity`: controller, service, JWT filter, exception handler and integration tests.
 - `shipment`: unit tests for the service, plus integration tests for event publishing and retry.
 - `tracking`: controller, service and exception handler tests, plus a Kafka consumer integration test using Testcontainers (Kafka, MongoDB).
-- `gateway`, `notification`, `discovery`: application context test only.
+- `network`: API, security, distance and starting data tests on H2.
+- `gateway`: application context test and `network` route test.
+- `notification`, `discovery`: application context test only.
 
 ## Tech stack
 

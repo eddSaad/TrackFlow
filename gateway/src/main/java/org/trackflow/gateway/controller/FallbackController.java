@@ -31,6 +31,11 @@ public class FallbackController {
         return unavailable("identity");
     }
 
+    @RequestMapping("/network")
+    public ResponseEntity<Map<String, String>> networkFallback() {
+        return unavailable("network");
+    }
+
     private ResponseEntity<Map<String, String>> unavailable(String service) {
         log.warn("Fallback triggered for service '{}'", service);
         return ResponseEntity

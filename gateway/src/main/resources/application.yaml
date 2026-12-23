@@ -89,6 +89,27 @@ spring:
                     id: trackingCB
                     fallbackUri: forward:/fallback/tracking
 
+            - id: network
+              uri: lb://network
+              predicates:
+                - Path=/v1/api/network/**
+              filters:
+                - name: Retry
+                  args:
+                    retries: 3
+                    methods: GET
+                    statuses: BAD_GATEWAY, SERVICE_UNAVAILABLE, GATEWAY_TIMEOUT
+                    exceptions: java.io.IOException, java.util.concurrent.TimeoutException
+                    backoff:
+                      firstBackoff: 100ms
+                      maxBackoff: 1s
+                      factor: 2
+                      basedOnPreviousValue: false
+                - name: CircuitBreaker
+                  args:
+                    id: networkCB
+                    fallbackUri: forward:/fallback/network
+
 
 # --- Niveau racine (et non sous "spring:") ---
 
@@ -122,6 +143,8 @@ resilience4j:
         baseConfig: default
       trackingCB:
         baseConfig: default
+      networkCB:
+        baseConfig: default
       identityCB:
         baseConfig: default
         failureRateThreshold: 40   # plus strict : l'authentification est critique
@@ -133,6 +156,8 @@ resilience4j:
       shipmentCB:
         timeoutDuration: 3s
       trackingCB:
+        timeoutDuration: 3s
+      networkCB:
         timeoutDuration: 3s
       identityCB:
         timeoutDuration: 5s

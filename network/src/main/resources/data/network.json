@@ -1,0 +1,656 @@
+[
+  {
+    "code": "MA-01",
+    "nameFr": "Tanger-Tétouan-Al Hoceïma",
+    "nameAr": "طنجة - تطوان - الحسيمة",
+    "cities": [
+      {
+        "code": "TNG",
+        "nameFr": "Tanger",
+        "nameAr": "طنجة",
+        "latitude": 35.76,
+        "longitude": -5.83,
+        "agencies": [
+          {
+            "code": "TNG-CENTRE",
+            "name": "Centre",
+            "address": "1 rue de l'Exemple, Centre, Tanger",
+            "phone": "+212500000001"
+          }
+        ]
+      },
+      {
+        "code": "TET",
+        "nameFr": "Tétouan",
+        "nameAr": "تطوان",
+        "latitude": 35.58,
+        "longitude": -5.37,
+        "agencies": [
+          {
+            "code": "TET-CENTRE",
+            "name": "Centre",
+            "address": "2 rue de l'Exemple, Centre, Tétouan",
+            "phone": "+212500000002"
+          }
+        ]
+      },
+      {
+        "code": "AHO",
+        "nameFr": "Al Hoceïma",
+        "nameAr": "الحسيمة",
+        "latitude": 35.25,
+        "longitude": -3.93,
+        "agencies": [
+          {
+            "code": "AHO-CENTRE",
+            "name": "Centre",
+            "address": "3 rue de l'Exemple, Centre, Al Hoceïma",
+            "phone": "+212500000003"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "MA-02",
+    "nameFr": "L'Oriental",
+    "nameAr": "الشرق",
+    "cities": [
+      {
+        "code": "OUJ",
+        "nameFr": "Oujda",
+        "nameAr": "وجدة",
+        "latitude": 34.68,
+        "longitude": -1.91,
+        "agencies": [
+          {
+            "code": "OUJ-CENTRE",
+            "name": "Centre",
+            "address": "4 rue de l'Exemple, Centre, Oujda",
+            "phone": "+212500000004"
+          }
+        ]
+      },
+      {
+        "code": "NAD",
+        "nameFr": "Nador",
+        "nameAr": "الناظور",
+        "latitude": 35.17,
+        "longitude": -2.93,
+        "agencies": [
+          {
+            "code": "NAD-CENTRE",
+            "name": "Centre",
+            "address": "5 rue de l'Exemple, Centre, Nador",
+            "phone": "+212500000005"
+          }
+        ]
+      },
+      {
+        "code": "BER",
+        "nameFr": "Berkane",
+        "nameAr": "بركان",
+        "latitude": 34.92,
+        "longitude": -2.32,
+        "agencies": [
+          {
+            "code": "BER-CENTRE",
+            "name": "Centre",
+            "address": "6 rue de l'Exemple, Centre, Berkane",
+            "phone": "+212500000006"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "MA-03",
+    "nameFr": "Fès-Meknès",
+    "nameAr": "فاس - مكناس",
+    "cities": [
+      {
+        "code": "FES",
+        "nameFr": "Fès",
+        "nameAr": "فاس",
+        "latitude": 34.03,
+        "longitude": -5.0,
+        "agencies": [
+          {
+            "code": "FES-CENTRE",
+            "name": "Centre",
+            "address": "7 rue de l'Exemple, Centre, Fès",
+            "phone": "+212500000007"
+          }
+        ]
+      },
+      {
+        "code": "MEK",
+        "nameFr": "Meknès",
+        "nameAr": "مكناس",
+        "latitude": 33.89,
+        "longitude": -5.55,
+        "agencies": [
+          {
+            "code": "MEK-CENTRE",
+            "name": "Centre",
+            "address": "8 rue de l'Exemple, Centre, Meknès",
+            "phone": "+212500000008"
+          }
+        ]
+      },
+      {
+        "code": "TAZ",
+        "nameFr": "Taza",
+        "nameAr": "تازة",
+        "latitude": 34.21,
+        "longitude": -4.01,
+        "agencies": [
+          {
+            "code": "TAZ-CENTRE",
+            "name": "Centre",
+            "address": "9 rue de l'Exemple, Centre, Taza",
+            "phone": "+212500000009"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "MA-04",
+    "nameFr": "Rabat-Salé-Kénitra",
+    "nameAr": "الرباط - سلا - القنيطرة",
+    "cities": [
+      {
+        "code": "RAB",
+        "nameFr": "Rabat",
+        "nameAr": "الرباط",
+        "latitude": 34.02,
+        "longitude": -6.84,
+        "agencies": [
+          {
+            "code": "RAB-AGDAL",
+            "name": "Agdal",
+            "address": "10 rue de l'Exemple, Agdal, Rabat",
+            "phone": "+212500000010"
+          },
+          {
+            "code": "RAB-HASSAN",
+            "name": "Hassan",
+            "address": "11 rue de l'Exemple, Hassan, Rabat",
+            "phone": "+212500000011"
+          }
+        ]
+      },
+      {
+        "code": "SAL",
+        "nameFr": "Salé",
+        "nameAr": "سلا",
+        "latitude": 34.04,
+        "longitude": -6.8,
+        "agencies": [
+          {
+            "code": "SAL-CENTRE",
+            "name": "Centre",
+            "address": "12 rue de l'Exemple, Centre, Salé",
+            "phone": "+212500000012"
+          }
+        ]
+      },
+      {
+        "code": "KEN",
+        "nameFr": "Kénitra",
+        "nameAr": "القنيطرة",
+        "latitude": 34.26,
+        "longitude": -6.58,
+        "agencies": [
+          {
+            "code": "KEN-CENTRE",
+            "name": "Centre",
+            "address": "13 rue de l'Exemple, Centre, Kénitra",
+            "phone": "+212500000013"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "MA-05",
+    "nameFr": "Béni Mellal-Khénifra",
+    "nameAr": "بني ملال - خنيفرة",
+    "cities": [
+      {
+        "code": "BML",
+        "nameFr": "Béni Mellal",
+        "nameAr": "بني ملال",
+        "latitude": 32.34,
+        "longitude": -6.35,
+        "agencies": [
+          {
+            "code": "BML-CENTRE",
+            "name": "Centre",
+            "address": "14 rue de l'Exemple, Centre, Béni Mellal",
+            "phone": "+212500000014"
+          }
+        ]
+      },
+      {
+        "code": "KHO",
+        "nameFr": "Khouribga",
+        "nameAr": "خريبكة",
+        "latitude": 32.88,
+        "longitude": -6.91,
+        "agencies": [
+          {
+            "code": "KHO-CENTRE",
+            "name": "Centre",
+            "address": "15 rue de l'Exemple, Centre, Khouribga",
+            "phone": "+212500000015"
+          }
+        ]
+      },
+      {
+        "code": "KHN",
+        "nameFr": "Khénifra",
+        "nameAr": "خنيفرة",
+        "latitude": 32.93,
+        "longitude": -5.66,
+        "agencies": [
+          {
+            "code": "KHN-CENTRE",
+            "name": "Centre",
+            "address": "16 rue de l'Exemple, Centre, Khénifra",
+            "phone": "+212500000016"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "MA-06",
+    "nameFr": "Casablanca-Settat",
+    "nameAr": "الدار البيضاء - سطات",
+    "cities": [
+      {
+        "code": "CAS",
+        "nameFr": "Casablanca",
+        "nameAr": "الدار البيضاء",
+        "latitude": 33.57,
+        "longitude": -7.59,
+        "agencies": [
+          {
+            "code": "CAS-MAARIF",
+            "name": "Maârif",
+            "address": "17 rue de l'Exemple, Maârif, Casablanca",
+            "phone": "+212500000017"
+          },
+          {
+            "code": "CAS-CENTRE",
+            "name": "Centre",
+            "address": "18 rue de l'Exemple, Centre, Casablanca",
+            "phone": "+212500000018"
+          },
+          {
+            "code": "CAS-AIN-SEBAA",
+            "name": "Aïn Sebaâ",
+            "address": "19 rue de l'Exemple, Aïn Sebaâ, Casablanca",
+            "phone": "+212500000019"
+          },
+          {
+            "code": "CAS-SIDI-MAAROUF",
+            "name": "Sidi Maârouf",
+            "address": "20 rue de l'Exemple, Sidi Maârouf, Casablanca",
+            "phone": "+212500000020"
+          }
+        ]
+      },
+      {
+        "code": "MOH",
+        "nameFr": "Mohammédia",
+        "nameAr": "المحمدية",
+        "latitude": 33.69,
+        "longitude": -7.39,
+        "agencies": [
+          {
+            "code": "MOH-CENTRE",
+            "name": "Centre",
+            "address": "21 rue de l'Exemple, Centre, Mohammédia",
+            "phone": "+212500000021"
+          }
+        ]
+      },
+      {
+        "code": "JAD",
+        "nameFr": "El Jadida",
+        "nameAr": "الجديدة",
+        "latitude": 33.25,
+        "longitude": -8.51,
+        "agencies": [
+          {
+            "code": "JAD-CENTRE",
+            "name": "Centre",
+            "address": "22 rue de l'Exemple, Centre, El Jadida",
+            "phone": "+212500000022"
+          }
+        ]
+      },
+      {
+        "code": "SET",
+        "nameFr": "Settat",
+        "nameAr": "سطات",
+        "latitude": 33.0,
+        "longitude": -7.62,
+        "agencies": [
+          {
+            "code": "SET-CENTRE",
+            "name": "Centre",
+            "address": "23 rue de l'Exemple, Centre, Settat",
+            "phone": "+212500000023"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "MA-07",
+    "nameFr": "Marrakech-Safi",
+    "nameAr": "مراكش - آسفي",
+    "cities": [
+      {
+        "code": "MAR",
+        "nameFr": "Marrakech",
+        "nameAr": "مراكش",
+        "latitude": 31.63,
+        "longitude": -8.0,
+        "agencies": [
+          {
+            "code": "MAR-GUELIZ",
+            "name": "Guéliz",
+            "address": "24 rue de l'Exemple, Guéliz, Marrakech",
+            "phone": "+212500000024"
+          },
+          {
+            "code": "MAR-DAOUDIATE",
+            "name": "Daoudiate",
+            "address": "25 rue de l'Exemple, Daoudiate, Marrakech",
+            "phone": "+212500000025"
+          }
+        ]
+      },
+      {
+        "code": "SAF",
+        "nameFr": "Safi",
+        "nameAr": "آسفي",
+        "latitude": 32.3,
+        "longitude": -9.24,
+        "agencies": [
+          {
+            "code": "SAF-CENTRE",
+            "name": "Centre",
+            "address": "26 rue de l'Exemple, Centre, Safi",
+            "phone": "+212500000026"
+          }
+        ]
+      },
+      {
+        "code": "ESS",
+        "nameFr": "Essaouira",
+        "nameAr": "الصويرة",
+        "latitude": 31.51,
+        "longitude": -9.77,
+        "agencies": [
+          {
+            "code": "ESS-CENTRE",
+            "name": "Centre",
+            "address": "27 rue de l'Exemple, Centre, Essaouira",
+            "phone": "+212500000027"
+          }
+        ]
+      },
+      {
+        "code": "BGR",
+        "nameFr": "Ben Guerir",
+        "nameAr": "ابن جرير",
+        "latitude": 32.24,
+        "longitude": -7.95,
+        "agencies": [
+          {
+            "code": "BGR-CENTRE",
+            "name": "Centre",
+            "address": "28 rue de l'Exemple, Centre, Ben Guerir",
+            "phone": "+212500000028"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "MA-08",
+    "nameFr": "Drâa-Tafilalet",
+    "nameAr": "درعة - تافيلالت",
+    "cities": [
+      {
+        "code": "ERR",
+        "nameFr": "Errachidia",
+        "nameAr": "الرشيدية",
+        "latitude": 31.93,
+        "longitude": -4.43,
+        "agencies": [
+          {
+            "code": "ERR-CENTRE",
+            "name": "Centre",
+            "address": "29 rue de l'Exemple, Centre, Errachidia",
+            "phone": "+212500000029"
+          }
+        ]
+      },
+      {
+        "code": "OUZ",
+        "nameFr": "Ouarzazate",
+        "nameAr": "ورزازات",
+        "latitude": 30.92,
+        "longitude": -6.89,
+        "agencies": [
+          {
+            "code": "OUZ-CENTRE",
+            "name": "Centre",
+            "address": "30 rue de l'Exemple, Centre, Ouarzazate",
+            "phone": "+212500000030"
+          }
+        ]
+      },
+      {
+        "code": "MID",
+        "nameFr": "Midelt",
+        "nameAr": "ميدلت",
+        "latitude": 32.68,
+        "longitude": -4.74,
+        "agencies": [
+          {
+            "code": "MID-CENTRE",
+            "name": "Centre",
+            "address": "31 rue de l'Exemple, Centre, Midelt",
+            "phone": "+212500000031"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "MA-09",
+    "nameFr": "Souss-Massa",
+    "nameAr": "سوس - ماسة",
+    "cities": [
+      {
+        "code": "AGA",
+        "nameFr": "Agadir",
+        "nameAr": "أكادير",
+        "latitude": 30.42,
+        "longitude": -9.6,
+        "agencies": [
+          {
+            "code": "AGA-CENTRE",
+            "name": "Centre",
+            "address": "32 rue de l'Exemple, Centre, Agadir",
+            "phone": "+212500000032"
+          }
+        ]
+      },
+      {
+        "code": "TAR",
+        "nameFr": "Taroudant",
+        "nameAr": "تارودانت",
+        "latitude": 30.47,
+        "longitude": -8.88,
+        "agencies": [
+          {
+            "code": "TAR-CENTRE",
+            "name": "Centre",
+            "address": "33 rue de l'Exemple, Centre, Taroudant",
+            "phone": "+212500000033"
+          }
+        ]
+      },
+      {
+        "code": "TIZ",
+        "nameFr": "Tiznit",
+        "nameAr": "تيزنيت",
+        "latitude": 29.7,
+        "longitude": -9.73,
+        "agencies": [
+          {
+            "code": "TIZ-CENTRE",
+            "name": "Centre",
+            "address": "34 rue de l'Exemple, Centre, Tiznit",
+            "phone": "+212500000034"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "MA-10",
+    "nameFr": "Guelmim-Oued Noun",
+    "nameAr": "كلميم - واد نون",
+    "cities": [
+      {
+        "code": "GUE",
+        "nameFr": "Guelmim",
+        "nameAr": "كلميم",
+        "latitude": 28.99,
+        "longitude": -10.06,
+        "agencies": [
+          {
+            "code": "GUE-CENTRE",
+            "name": "Centre",
+            "address": "35 rue de l'Exemple, Centre, Guelmim",
+            "phone": "+212500000035"
+          }
+        ]
+      },
+      {
+        "code": "TAN",
+        "nameFr": "Tan-Tan",
+        "nameAr": "طانطان",
+        "latitude": 28.44,
+        "longitude": -11.1,
+        "agencies": [
+          {
+            "code": "TAN-CENTRE",
+            "name": "Centre",
+            "address": "36 rue de l'Exemple, Centre, Tan-Tan",
+            "phone": "+212500000036"
+          }
+        ]
+      },
+      {
+        "code": "IFN",
+        "nameFr": "Sidi Ifni",
+        "nameAr": "سيدي إفني",
+        "latitude": 29.38,
+        "longitude": -10.17,
+        "agencies": [
+          {
+            "code": "IFN-CENTRE",
+            "name": "Centre",
+            "address": "37 rue de l'Exemple, Centre, Sidi Ifni",
+            "phone": "+212500000037"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "MA-11",
+    "nameFr": "Laâyoune-Sakia El Hamra",
+    "nameAr": "العيون - الساقية الحمراء",
+    "cities": [
+      {
+        "code": "LAA",
+        "nameFr": "Laâyoune",
+        "nameAr": "العيون",
+        "latitude": 27.15,
+        "longitude": -13.2,
+        "agencies": [
+          {
+            "code": "LAA-CENTRE",
+            "name": "Centre",
+            "address": "38 rue de l'Exemple, Centre, Laâyoune",
+            "phone": "+212500000038"
+          }
+        ]
+      },
+      {
+        "code": "BOU",
+        "nameFr": "Boujdour",
+        "nameAr": "بوجدور",
+        "latitude": 26.13,
+        "longitude": -14.48,
+        "agencies": [
+          {
+            "code": "BOU-CENTRE",
+            "name": "Centre",
+            "address": "39 rue de l'Exemple, Centre, Boujdour",
+            "phone": "+212500000039"
+          }
+        ]
+      },
+      {
+        "code": "SMA",
+        "nameFr": "Es-Semara",
+        "nameAr": "السمارة",
+        "latitude": 26.74,
+        "longitude": -11.67,
+        "agencies": [
+          {
+            "code": "SMA-CENTRE",
+            "name": "Centre",
+            "address": "40 rue de l'Exemple, Centre, Es-Semara",
+            "phone": "+212500000040"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "MA-12",
+    "nameFr": "Dakhla-Oued Ed-Dahab",
+    "nameAr": "الداخلة - وادي الذهب",
+    "cities": [
+      {
+        "code": "DAK",
+        "nameFr": "Dakhla",
+        "nameAr": "الداخلة",
+        "latitude": 23.68,
+        "longitude": -15.96,
+        "agencies": [
+          {
+            "code": "DAK-CENTRE",
+            "name": "Centre",
+            "address": "41 rue de l'Exemple, Centre, Dakhla",
+            "phone": "+212500000041"
+          }
+        ]
+      }
+    ]
+  }
+]
