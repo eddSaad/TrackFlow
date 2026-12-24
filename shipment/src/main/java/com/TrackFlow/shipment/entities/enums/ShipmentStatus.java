@@ -34,4 +34,27 @@ public enum ShipmentStatus {
     public boolean canTransitionTo(ShipmentStatus next) {
         return ALLOWED.getOrDefault(this, Set.of()).contains(next);
     }
+
+    /** Status of a parcel that leaves on a trip, the same one when only its location changes. */
+    public ShipmentStatus onTrip() {
+        return this == AT_ORIGIN_WAREHOUSE ? IN_TRANSIT : this;
+    }
+
+    /** Status of a parcel that arrives at a warehouse, the same one when only its location changes. */
+    public ShipmentStatus atWarehouse() {
+        return switch (this) {
+            case RECEIVED_AT_AGENCY -> AT_ORIGIN_WAREHOUSE;
+            case IN_TRANSIT -> AT_DESTINATION_WAREHOUSE;
+            default -> this;
+        };
+    }
+
+    /** Status of a parcel that a round brings to an agency, the same one when only its location changes. */
+    public ShipmentStatus atTargetAgency() {
+        return switch (this) {
+            case AT_ORIGIN_WAREHOUSE, AT_DESTINATION_WAREHOUSE -> READY_TO_COLLECT;
+            case RETURNING -> RETURNED;
+            default -> this;
+        };
+    }
 }

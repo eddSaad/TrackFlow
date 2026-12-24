@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -41,6 +42,7 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/v1/api/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/v1/api/staff/drivers").hasRole("DISPATCHER")
                         .requestMatchers("/v1/api/staff/**").hasRole("ADMIN")
                         .requestMatchers("/v1/api/customer/**").hasRole("AGENT")
                         .anyRequest().authenticated()

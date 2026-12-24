@@ -1,14 +1,18 @@
 package com.TrackFlow.shipment.exceptions;
 
 import com.TrackFlow.shipment.dtos.exceptions.ExceptionDTO;
+import com.TrackFlow.shipment.dtos.exceptions.ParcelConflictDTO;
+import com.TrackFlow.shipment.exceptions.exceptons.InvalidDriverException;
 import com.TrackFlow.shipment.exceptions.exceptons.InvalidShipmentException;
 import com.TrackFlow.shipment.exceptions.exceptons.InvalidStatusTransitionException;
+import com.TrackFlow.shipment.exceptions.exceptons.ParcelConflictException;
 import com.TrackFlow.shipment.exceptions.exceptons.ShipmentConflictException;
 import com.TrackFlow.shipment.exceptions.exceptons.ShipmentNotFoundException;
+import com.TrackFlow.shipment.exceptions.exceptons.TransportNotFoundException;
 import feign.FeignException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -20,6 +24,7 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.Instant;
@@ -56,14 +61,14 @@ public class GlobalExceptionHandler {
                 .body(new ExceptionDTO(Instant.now(), "Content type not supported, use application/json"));
     }
 
-    @ExceptionHandler(ShipmentNotFoundException.class)
-    public ResponseEntity<ExceptionDTO> handleShipmentNotFound(ShipmentNotFoundException ex){
+    @ExceptionHandler({ShipmentNotFoundException.class, TransportNotFoundException.class})
+    public ResponseEntity<ExceptionDTO> handleNotFound(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ExceptionDTO(Instant.now(), ex.getMessage()));
     }
 
-    @ExceptionHandler(InvalidShipmentException.class)
-    public ResponseEntity<ExceptionDTO> handleInvalidShipment(InvalidShipmentException ex) {
+    @ExceptionHandler({InvalidShipmentException.class, InvalidDriverException.class})
+    public ResponseEntity<ExceptionDTO> handleInvalidRequest(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ExceptionDTO(Instant.now(), ex.getMessage()));
     }
@@ -72,6 +77,18 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ExceptionDTO> handleConflict(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ExceptionDTO(Instant.now(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(ParcelConflictException.class)
+    public ResponseEntity<ParcelConflictDTO> handleParcelConflict(ParcelConflictException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ParcelConflictDTO(Instant.now(), ex.getMessage(), ex.getTrackingNumbers()));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ExceptionDTO> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ExceptionDTO(Instant.now(), "Invalid value for parameter: " + ex.getName()));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
@@ -94,8 +111,9 @@ public class GlobalExceptionHandler {
                 .body(new ExceptionDTO(Instant.now(), "Database constraint violation"));
     }
 
-    @ExceptionHandler(OptimisticLockingFailureException.class)
-    public ResponseEntity<ExceptionDTO> handleOptimisticLockingFailure(OptimisticLockingFailureException ex) {
+    // Another request changed the same data first, or the database refused to wait for it
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    public ResponseEntity<ExceptionDTO> handleConcurrentChange(ConcurrencyFailureException ex) {
         log.warn("Concurrent modification: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ExceptionDTO(Instant.now(), "Shipment was modified by another user"));

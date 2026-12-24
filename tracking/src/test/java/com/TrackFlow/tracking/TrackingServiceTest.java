@@ -3,6 +3,7 @@ package com.TrackFlow.tracking;
 import com.TrackFlow.tracking.dtos.AgentTrackingEventResponse;
 import com.TrackFlow.tracking.dtos.CustomerTrackingEventResponse;
 import com.TrackFlow.tracking.entities.TrackingEvent;
+import com.TrackFlow.tracking.entities.enums.PlaceType;
 import com.TrackFlow.tracking.entities.enums.ShipmentStatus;
 import com.TrackFlow.tracking.exceptions.customeExcepions.TrackingNotFoundException;
 import com.TrackFlow.tracking.repository.TrackingEventRepository;
@@ -59,9 +60,26 @@ class TrackingServiceTest {
                 .thenReturn(List.of(received, canceled));
 
         assertThat(service.getShipmentHistorizesByTrackingNumberForCustomer("TF1", customerId)).containsExactly(
-                new CustomerTrackingEventResponse(null, ShipmentStatus.RECEIVED_AT_AGENCY, "MAR", now),
+                new CustomerTrackingEventResponse(null, ShipmentStatus.RECEIVED_AT_AGENCY, PlaceType.AGENCY, "MAR", now),
                 new CustomerTrackingEventResponse(
-                        ShipmentStatus.RECEIVED_AT_AGENCY, ShipmentStatus.CANCELED, "MAR", now.plusSeconds(10)));
+                        ShipmentStatus.RECEIVED_AT_AGENCY, ShipmentStatus.CANCELED, PlaceType.AGENCY, "MAR", now.plusSeconds(10)));
+    }
+
+    @Test
+    void placeOnTheRoad_hasNoName_andIsShownToBoth() {
+        TrackingEvent inTransit = new TrackingEvent(UUID.randomUUID(), "TF1", customerId,
+                ShipmentStatus.AT_ORIGIN_WAREHOUSE, ShipmentStatus.IN_TRANSIT,
+                PlaceType.ROAD, null, "CAS", "Driss Dispatcher", now);
+        when(repository.findByTrackingNumberAndCustomerIdOrderByOccurredAtAsc("TF1", customerId))
+                .thenReturn(List.of(inTransit));
+        when(repository.findByTrackingNumberOrderByOccurredAtAsc("TF1")).thenReturn(List.of(inTransit));
+
+        assertThat(service.getShipmentHistorizesByTrackingNumberForCustomer("TF1", customerId)).containsExactly(
+                new CustomerTrackingEventResponse(ShipmentStatus.AT_ORIGIN_WAREHOUSE, ShipmentStatus.IN_TRANSIT,
+                        PlaceType.ROAD, "CAS", now));
+        assertThat(service.getShipmentHistorizesByTrackingNumberForAgent("TF1")).containsExactly(
+                new AgentTrackingEventResponse(ShipmentStatus.AT_ORIGIN_WAREHOUSE, ShipmentStatus.IN_TRANSIT,
+                        PlaceType.ROAD, null, "CAS", "Driss Dispatcher", now));
     }
 
     @Test
@@ -80,9 +98,9 @@ class TrackingServiceTest {
 
         assertThat(service.getShipmentHistorizesByTrackingNumberForAgent("TF1")).containsExactly(
                 new AgentTrackingEventResponse(
-                        null, ShipmentStatus.RECEIVED_AT_AGENCY, "Agence Guéliz", "MAR", "Sara Agent", now),
+                        null, ShipmentStatus.RECEIVED_AT_AGENCY, PlaceType.AGENCY, "Agence Guéliz", "MAR", "Sara Agent", now),
                 new AgentTrackingEventResponse(ShipmentStatus.RECEIVED_AT_AGENCY, ShipmentStatus.CANCELED,
-                        "Agence Guéliz", "MAR", "Sara Agent", now.plusSeconds(10)));
+                        PlaceType.AGENCY, "Agence Guéliz", "MAR", "Sara Agent", now.plusSeconds(10)));
     }
 
     @Test
@@ -95,6 +113,6 @@ class TrackingServiceTest {
 
     private TrackingEvent event(ShipmentStatus previousStatus, ShipmentStatus newStatus, Instant occurredAt) {
         return new TrackingEvent(UUID.randomUUID(), "TF1", customerId, previousStatus, newStatus,
-                "Agence Guéliz", "MAR", "Sara Agent", occurredAt);
+                PlaceType.AGENCY, "Agence Guéliz", "MAR", "Sara Agent", occurredAt);
     }
 }

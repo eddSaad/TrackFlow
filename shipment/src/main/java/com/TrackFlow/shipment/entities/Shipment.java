@@ -2,9 +2,13 @@ package com.TrackFlow.shipment.entities;
 
 import com.TrackFlow.shipment.entities.enums.AgentAction;
 import com.TrackFlow.shipment.entities.enums.DeliveryMode;
+import com.TrackFlow.shipment.entities.enums.LocationType;
+import com.TrackFlow.shipment.entities.enums.MoveReason;
+import com.TrackFlow.shipment.entities.enums.NextStepType;
 import com.TrackFlow.shipment.entities.enums.ShipmentStatus;
 import com.TrackFlow.shipment.exceptions.exceptons.InvalidStatusTransitionException;
 import com.TrackFlow.shipment.security.Agent;
+import com.TrackFlow.shipment.security.Employee;
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -13,6 +17,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
@@ -24,16 +29,22 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Entity
-@Table(uniqueConstraints = @UniqueConstraint(name = "uk_shipment_request_id", columnNames = "request_id"))
+@Table(uniqueConstraints = @UniqueConstraint(name = "uk_shipment_request_id", columnNames = "request_id"),
+        indexes = {
+                @Index(name = "ix_shipment_location_city", columnList = "location_city_code, location_type, status"),
+                @Index(name = "ix_shipment_location_agency", columnList = "location_agency_id, status")
+        })
 @Getter
 @Builder
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -85,6 +96,9 @@ public class Shipment {
     @AttributeOverride(name = "cityCode", column = @Column(name = "destination_city_code", nullable = false, length = 10))
     private AgencySnapshot destination;
 
+    @Embedded
+    private Location location;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     private DeliveryMode deliveryMode;
@@ -107,25 +121,155 @@ public class Shipment {
     @Column(nullable = false, updatable = false)
     private UUID createdById;
 
+    /** Set when the parcel becomes READY_TO_COLLECT. */
+    private LocalDate lastDayToCollect;
+
+    /** Null until the parcel is given back to the sender. */
+    @Embedded
+    private GivenBack givenBack;
+
     @Builder.Default
     @OneToMany(mappedBy = "shipment", cascade = CascadeType.ALL)
     private List<ShipmentStatusHistory> statusHistory = new ArrayList<>();
 
-    public boolean isFromAgencyOf(Agent agent) {
+    private boolean isFromAgencyOf(Agent agent) {
         return origin.agencyId().equals(agent.agencyId());
     }
 
-    public List<AgentAction> allowedActions(Agent agent) {
-        boolean cancelable = isFromAgencyOf(agent) && status.canTransitionTo(ShipmentStatus.CANCELED);
-        return cancelable ? List.of(AgentAction.CANCEL) : List.of();
+    public NextStep nextStep() {
+        return givenBack == null
+                ? NextStep.of(status, location, deliveryMode, origin, destination)
+                : NextStep.NONE;
     }
 
-    /** Sets the first status. */
-    public ShipmentStatusHistory start(ShipmentStatus first, StatusChange change) {
-        return record(null, first, change);
+    /** The next step if the parcel on the road arrived at the warehouse of this city. */
+    public NextStep nextStepAfterArrival(String cityCode) {
+        return NextStep.of(status.atWarehouse(), Location.atWarehouse(cityCode), deliveryMode, origin, destination);
     }
 
-    public ShipmentStatusHistory moveTo(ShipmentStatus next, StatusChange change) {
+    /** The agency where the parcel is, for the AGENCY location only. */
+    public AgencySnapshot currentAgency() {
+        return location.isAgency(origin.agencyId()) ? origin : destination;
+    }
+
+    public MoveReason moveReason() {
+        return switch (status) {
+            case RETURNING, RETURNED -> MoveReason.RETURN;
+            case CANCELED -> MoveReason.CANCELED;
+            default -> MoveReason.DELIVERY;
+        };
+    }
+
+    public List<AgentAction> allowedActions(Agent agent, LocalDate today) {
+        List<AgentAction> actions = new ArrayList<>();
+        if (isFromAgencyOf(agent) && isCancelable()) {
+            actions.add(AgentAction.CANCEL);
+        }
+        if (isReadyAtAgencyOf(agent)) {
+            actions.add(AgentAction.HAND_OVER);
+            if (today.isAfter(lastDayToCollect)) {
+                actions.add(AgentAction.SEND_BACK);
+            }
+            actions.add(AgentAction.ADD_CALL);
+        }
+        if (isFromAgencyOf(agent) && nextStep().type() == NextStepType.GIVE_BACK) {
+            actions.add(AgentAction.GIVE_BACK);
+        }
+        return actions;
+    }
+
+    /** Sets the first status. The parcel is at its origin agency. */
+    public ShipmentStatusHistory start(Agent agent, Instant now) {
+        location = Location.atAgency(origin);
+        return record(null, ShipmentStatus.RECEIVED_AT_AGENCY, StatusChange.atAgency(origin, agent, now));
+    }
+
+    public ShipmentStatusHistory cancel(Agent agent, Instant now) {
+        checkOriginAgency(agent);
+        if (location.type() == LocationType.ON_ROAD) {
+            throw new InvalidStatusTransitionException("The parcel is on the road");
+        }
+        return moveTo(ShipmentStatus.CANCELED, StatusChange.atAgency(origin, agent, now));
+    }
+
+    public void leaveOnRound() {
+        location = Location.onRoad(location.cityCode());
+    }
+
+    /** The history line is empty when only the location changes. */
+    public Optional<ShipmentStatusHistory> leaveOnTrip(String destinationCityCode, Employee employee, Instant now) {
+        location = Location.onRoad(destinationCityCode);
+        return changeStatus(status.onTrip(), StatusChange.onRoad(destinationCityCode, employee, now));
+    }
+
+    /** The history line is empty when only the location changes. */
+    public Optional<ShipmentStatusHistory> arriveAtWarehouse(String cityCode, Employee employee, Instant now) {
+        location = Location.atWarehouse(cityCode);
+        return changeStatus(status.atWarehouse(), StatusChange.atWarehouse(cityCode, employee, now));
+    }
+
+    /** The history line is empty when only the location changes. */
+    public Optional<ShipmentStatusHistory> arriveAtAgency(AgencySnapshot agency, LocalDate lastDay,
+                                                          Employee employee, Instant now) {
+        location = Location.atAgency(agency);
+        Optional<ShipmentStatusHistory> line =
+                changeStatus(status.atTargetAgency(), StatusChange.atAgency(agency, employee, now));
+        if (status == ShipmentStatus.READY_TO_COLLECT) {
+            lastDayToCollect = lastDay;
+        }
+        return line;
+    }
+
+    public ShipmentStatusHistory handOver(Agent agent, Instant now) {
+        checkReadyAtAgencyOf(agent);
+        return moveTo(ShipmentStatus.DELIVERED, StatusChange.atAgency(destination, agent, now));
+    }
+
+    public ShipmentStatusHistory sendBack(Agent agent, LocalDate today, Instant now) {
+        checkReadyAtAgencyOf(agent);
+        if (!today.isAfter(lastDayToCollect)) {
+            throw new InvalidStatusTransitionException("The recipient can collect the parcel until " + lastDayToCollect);
+        }
+        return moveTo(ShipmentStatus.RETURNING, StatusChange.atAgency(destination, agent, now));
+    }
+
+    /** The status does not change. */
+    public void giveBack(Agent agent, Instant now) {
+        checkOriginAgency(agent);
+        if (nextStep().type() != NextStepType.GIVE_BACK) {
+            throw new InvalidStatusTransitionException("The parcel cannot be given back to the sender now");
+        }
+        givenBack = new GivenBack(now, agent.id(), agent.name());
+    }
+
+    public void checkReadyAtAgencyOf(Agent agent) {
+        if (status != ShipmentStatus.READY_TO_COLLECT) {
+            throw new InvalidStatusTransitionException("The parcel is not ready to collect");
+        }
+        if (!isReadyAtAgencyOf(agent)) {
+            throw new AccessDeniedException("The parcel is in another agency");
+        }
+    }
+
+    private void checkOriginAgency(Agent agent) {
+        if (!isFromAgencyOf(agent)) {
+            throw new AccessDeniedException("Reserved for the agents of the origin agency");
+        }
+    }
+
+    private boolean isCancelable() {
+        return location.type() != LocationType.ON_ROAD && status.canTransitionTo(ShipmentStatus.CANCELED);
+    }
+
+    private boolean isReadyAtAgencyOf(Agent agent) {
+        return status == ShipmentStatus.READY_TO_COLLECT && location.isAgency(agent.agencyId());
+    }
+
+    private Optional<ShipmentStatusHistory> changeStatus(ShipmentStatus next, StatusChange change) {
+        return next == status ? Optional.empty() : Optional.of(moveTo(next, change));
+    }
+
+    private ShipmentStatusHistory moveTo(ShipmentStatus next, StatusChange change) {
         if (!status.canTransitionTo(next)) {
             throw new InvalidStatusTransitionException("Invalid status transition: " + status + " -> " + next);
         }

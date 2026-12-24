@@ -1,6 +1,7 @@
 package com.TrackFlow.tracking.entities;
 
 
+import com.TrackFlow.tracking.entities.enums.PlaceType;
 import com.TrackFlow.tracking.entities.enums.ShipmentStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -26,7 +27,8 @@ public class TrackingEvent {
     @Field(write = Field.Write.NON_NULL)
     private ShipmentStatus previousStatus;
     private ShipmentStatus newStatus;
-    /** Name of the agency. */
+    private PlaceType placeType;
+    /** Name of the agency, only for the AGENCY type. */
     private String place;
     private String cityCode;
     private String changedByName;

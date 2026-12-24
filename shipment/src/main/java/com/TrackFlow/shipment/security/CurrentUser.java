@@ -16,7 +16,8 @@ public class CurrentUser {
         return new Agent(
                 UUID.fromString(requiredClaim("userId")),
                 requiredClaim("name"),
-                agencyId == null ? null : UUID.fromString(agencyId));
+                agencyId == null ? null : UUID.fromString(agencyId),
+                jwt().getClaimAsString("cityCode"));
     }
 
     public Agent agentWithAgency() {
@@ -25,6 +26,11 @@ public class CurrentUser {
             throw new AccessDeniedException("No agency is assigned to your account");
         }
         return agent;
+    }
+
+    public Dispatcher dispatcher() {
+        return new Dispatcher(
+                UUID.fromString(requiredClaim("userId")), requiredClaim("name"), requiredClaim("cityCode"));
     }
 
     public UUID customerId() {

@@ -3,6 +3,7 @@ package com.TrackFlow.tracking;
 import com.TrackFlow.tracking.controllers.TrackingController;
 import com.TrackFlow.tracking.dtos.AgentTrackingEventResponse;
 import com.TrackFlow.tracking.dtos.CustomerTrackingEventResponse;
+import com.TrackFlow.tracking.entities.enums.PlaceType;
 import com.TrackFlow.tracking.entities.enums.ShipmentStatus;
 import com.TrackFlow.tracking.exceptions.customeExcepions.TrackingNotFoundException;
 import com.TrackFlow.tracking.security.CustomAccessDeniedHandler;
@@ -53,13 +54,14 @@ class TrackingControllerTest {
     void customer_withRoleAndClaim_returns200() throws Exception {
         when(trackingService.getShipmentHistorizesByTrackingNumberForCustomer("TF1", customerId))
                 .thenReturn(List.of(new CustomerTrackingEventResponse(
-                        null, ShipmentStatus.RECEIVED_AT_AGENCY, "MAR", Instant.now())));
+                        null, ShipmentStatus.RECEIVED_AT_AGENCY, PlaceType.AGENCY, "MAR", Instant.now())));
 
         mockMvc.perform(get(CUSTOMER_URL)
                         .with(jwt().jwt(j -> j.claim("customerId", customerId.toString()))
                                 .authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].newStatus").value("RECEIVED_AT_AGENCY"))
+                .andExpect(jsonPath("$[0].placeType").value("AGENCY"))
                 .andExpect(jsonPath("$[0].cityCode").value("MAR"))
                 .andExpect(jsonPath("$[0].place").doesNotExist())
                 .andExpect(jsonPath("$[0].changedByName").doesNotExist());
@@ -112,7 +114,7 @@ class TrackingControllerTest {
     void agent_withRole_returns200() throws Exception {
         when(trackingService.getShipmentHistorizesByTrackingNumberForAgent("TF1"))
                 .thenReturn(List.of(new AgentTrackingEventResponse(ShipmentStatus.RECEIVED_AT_AGENCY,
-                        ShipmentStatus.CANCELED, "Agence Guéliz", "MAR", "Sara Agent", Instant.now())));
+                        ShipmentStatus.CANCELED, PlaceType.AGENCY, "Agence Guéliz", "MAR", "Sara Agent", Instant.now())));
 
         mockMvc.perform(get(AGENT_URL)
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_AGENT"))))
@@ -120,6 +122,7 @@ class TrackingControllerTest {
                 .andExpect(jsonPath("$[0].previousStatus").value("RECEIVED_AT_AGENCY"))
                 .andExpect(jsonPath("$[0].newStatus").value("CANCELED"))
                 .andExpect(jsonPath("$[0].place").value("Agence Guéliz"))
+                .andExpect(jsonPath("$[0].placeType").value("AGENCY"))
                 .andExpect(jsonPath("$[0].cityCode").value("MAR"))
                 .andExpect(jsonPath("$[0].changedByName").value("Sara Agent"));
     }

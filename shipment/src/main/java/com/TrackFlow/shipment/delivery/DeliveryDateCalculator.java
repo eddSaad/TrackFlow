@@ -4,7 +4,6 @@ import com.TrackFlow.shipment.entities.enums.DeliveryMode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -15,7 +14,7 @@ import java.time.LocalDateTime;
 public class DeliveryDateCalculator {
 
     private final DeliveryProperties properties;
-    private final Clock clock;
+    private final DeliveryClock clock;
 
     public LocalDate calculate(int distanceKm, DeliveryMode mode) {
         LocalDate date = receptionDate();
@@ -32,7 +31,7 @@ public class DeliveryDateCalculator {
     }
 
     private LocalDate receptionDate() {
-        LocalDateTime now = LocalDateTime.now(clock.withZone(properties.timeZone()));
+        LocalDateTime now = clock.now();
         LocalDate today = now.toLocalDate();
         boolean tooLate = now.toLocalTime().isAfter(properties.lastReceptionTime());
         return tooLate || isSunday(today) ? nextWorkingDay(today) : today;

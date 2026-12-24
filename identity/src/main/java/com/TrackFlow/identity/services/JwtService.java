@@ -63,6 +63,11 @@ public class JwtService {
         return extractClaims(token).getSubject();
     }
 
+    /** Null when the token has no city. */
+    public String extractCityCode(String token) {
+        return extractClaims(token).get("cityCode", String.class);
+    }
+
     public boolean isTokenValid(String token, UserDetails userDetails){
         Claims claims = extractClaims(token);
         return claims.getSubject().equals(userDetails.getUsername())

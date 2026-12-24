@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Admin creates an agent, the agent chooses his password with the code received in Mailpit,
-# then he searches a customer, asks for a price, creates a shipment twice with the same requestId and cancels it.
-# The tracking history must show each status.
+# The admin creates the staff of Marrakech and Casablanca. Each one chooses his password with the code received in Mailpit.
+# An agent creates a shipment twice with the same requestId and cancels it.
+# Then a second shipment goes from MAR-GUELIZ to CAS-MAARIF, until the recipient collects it.
+# It can run several times a day, at any time: each round starts at a time that is still free.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -9,8 +10,7 @@ API="${API:-http://localhost:8083/v1/api}"
 MAILPIT="${MAILPIT:-http://localhost:8025/api/v1}"
 AGENCY_CODE="MAR-GUELIZ"
 DESTINATION_CODE="CAS-MAARIF"
-AGENT_EMAIL="agent@trackflow.local"
-AGENT_PASSWORD="agent-password"
+STAFF_PASSWORD="agent-password"
 
 read_env() { grep "^$1=" identity/.env | cut -d= -f2- | tr -d '\r'; }
 
@@ -38,88 +38,153 @@ expect_equal() { # what, value, expected value
   echo "OK: $1 is $3"
 }
 
-expect_history() { # status that must arrive in the history of the shipment
-  local history
+expect_history() { # all the statuses of the shipment, in order
+  local history statuses
   for _ in {1..15}; do
     history=$(send GET "/tracking/agent/shipment-historique/$tracking_number" "$agent_token")
-    if grep -q "\"newStatus\":\"$1\"" <<<"$history"; then
-      echo "OK: $tracking_number has $1 in its history"
+    statuses=$(jq -r 'if type == "array" then map(.newStatus) | join(" ") else "" end' <<<"${history%$'\n'*}")
+    if [[ "$statuses" == "$1" ]]; then
+      echo "OK: history of $tracking_number is $1"
       return
     fi
     sleep 2
   done
-  echo "FAILED: no $1 in the history of $tracking_number after 30 seconds"; echo "$history"; exit 1
+  echo "FAILED: history of $tracking_number is $statuses instead of $1 after 30 seconds"; exit 1
 }
 
 login() { send POST /auth/login "" "{\"email\":\"$1\",\"password\":\"$2\"}"; }
 
-last_code_mail() { # id of the last password code email of the agent
-  curl -sS -G "$MAILPIT/search" --data-urlencode "query=to:$AGENT_EMAIL subject:\"password code\"" \
+last_code_mail() { # email
+  curl -sS -G "$MAILPIT/search" --data-urlencode "query=to:$1 subject:\"password code\"" \
     | jq -r '.messages[0].ID // empty'
 }
 
-choose_password() {
+choose_password() { # email
   local before mail code response
-  before=$(last_code_mail)
-  response=$(send POST /auth/password/code "" "{\"email\":\"$AGENT_EMAIL\"}")
-  expect "agent asks for a password code" "$response" "204"
+  before=$(last_code_mail "$1")
+  response=$(send POST /auth/password/code "" "{\"email\":\"$1\"}")
+  expect "$1 asks for a password code" "$response" "204"
   for _ in {1..15}; do
-    mail=$(last_code_mail)
+    mail=$(last_code_mail "$1")
     [[ "$mail" == "$before" ]] || break
     sleep 1
   done
   [[ "$mail" != "$before" ]] || { echo "FAILED: no password code in Mailpit (one per minute at most)"; exit 1; }
   code=$(curl -sS "$MAILPIT/message/$mail" | jq -r .Text | grep -oE '[0-9]{6}' | head -n 1)
   response=$(send POST /auth/password/reset "" \
-    "{\"email\":\"$AGENT_EMAIL\",\"code\":\"$code\",\"newPassword\":\"$AGENT_PASSWORD\"}")
-  expect "agent chooses his password" "$response" "204"
+    "{\"email\":\"$1\",\"code\":\"$code\",\"newPassword\":\"$STAFF_PASSWORD\"}")
+  expect "$1 chooses his password" "$response" "204"
+}
+
+log_in() { # email; the result is in token
+  local response
+  response=$(login "$1" "$STAFF_PASSWORD")
+  if [[ "${response##*$'\n'}" == 401 ]]; then
+    choose_password "$1"
+    response=$(login "$1" "$STAFF_PASSWORD")
+  fi
+  expect "$1 login" "$response" "200"
+  token=$(field "$response" accessToken)
+}
+
+# The employee is created, or gets his place of work again; then he logs in. The results are in staff_id and token
+employ() { # role, email, ID number, first and last name, place of work in json
+  local response data="\"firstName\":\"${4% *}\",\"lastName\":\"${4#* }\",\"phone\":\"+212600000001\",$5"
+  response=$(send POST /staff "$admin_token" \
+    "{$data,\"idType\":\"CIN\",\"idNumber\":\"$3\",\"email\":\"$2\",\"role\":\"$1\"}")
+  expect "admin creates $2 (409 = already created)" "$response" "201 409"
+  if [[ "${response##*$'\n'}" == 409 ]]; then
+    response=$(send GET "/staff?role=$1&size=100" "$admin_token")
+    staff_id=$(jq -r --arg email "$2" '.content[] | select(.email == $email) | .id' <<<"${response%$'\n'*}")
+    response=$(send PUT "/staff/$staff_id" "$admin_token" "{$data}")
+    expect "admin checks the place of work of $2" "$response" "200"
+  fi
+  staff_id=$(field "$response" id)
+  log_in "$2"
+}
+
+confirm_all() { # dispatcher token, id of a transport; the parcels that nobody took are in the warehouse again
+  local response numbers
+  response=$(send GET /shipment/dispatch/arrivals "$1")
+  numbers=$(jq -c --arg id "$2" '[.[] | select(.id == $id) | .parcels[].trackingNumber]' <<<"${response%$'\n'*}")
+  response=$(send POST "/shipment/dispatch/arrivals/$2" "$1" "{\"trackingNumbers\":${numbers:-[]}}")
+  expect "dispatcher confirms the parcels of the transport" "$response" "204"
+}
+
+finish_old_transports() { # token of the dispatcher where the driver arrives, driver; after a run that failed
+  local response id
+  response=$(send GET /shipment/dispatch/arrivals "$1")
+  for id in $(jq -r --arg driver "$2" '.[] | select(.driver.id == $driver and .state == "ON_ROAD") | .id' \
+      <<<"${response%$'\n'*}"); do
+    confirm_all "$1" "$id"
+  done
+}
+
+free_time() { # response with the rounds of today: the current time, or the next one without a round
+  local minutes time
+  minutes=$((10#$(date +%H) * 60 + 10#$(date +%M)))
+  while :; do
+    time=$(printf '%02d:%02d' $((minutes / 60 % 24)) $((minutes % 60)))
+    jq -e --arg time "$time" 'all(.[]; .time != $time)' <<<"${1%$'\n'*}" > /dev/null && break
+    minutes=$((minutes + 1))
+  done
+  echo "$time"
+}
+
+start_round() { # dispatcher token, van driver; the result is in round_id
+  local response
+  finish_old_transports "$1" "$2"
+  response=$(send GET /shipment/dispatch/rounds "$1")
+  expect "dispatcher reads the rounds of today" "$response" "200"
+  response=$(send POST /shipment/dispatch/rounds "$1" "{\"time\":\"$(free_time "$response")\",\"driverId\":\"$2\"}")
+  expect "dispatcher starts a round" "$response" "201"
+  round_id=$(field "$response" id)
+}
+
+expect_status() { # expected status, step
+  local response
+  response=$(send GET "/shipment/agent/$tracking_number" "$agent_token")
+  expect_equal "status after $2" "$(field "$response" status)" "$1"
 }
 
 response=$(login "$(read_env ADMIN_EMAIL)" "$(read_env ADMIN_PASSWORD)")
 expect "admin login" "$response" "200"
 admin_token=$(field "$response" accessToken)
 
-response=$(send GET "/network/admin/agencies?city=MAR&active=true" "$admin_token")
+response=$(send GET "/network/admin/agencies?active=true" "$admin_token")
 expect "admin reads the agencies" "$response" "200"
 agency_id=$(agency_id_of "$AGENCY_CODE" "$response")
+destination_id=$(agency_id_of "$DESTINATION_CODE" "$response")
 
-agent="\"firstName\":\"Sara\",\"lastName\":\"Agent\",\"phone\":\"+212600000001\",\"agencyId\":\"$agency_id\""
-response=$(send POST /staff "$admin_token" \
-  "{$agent,\"idType\":\"CIN\",\"idNumber\":\"AG100001\",\"email\":\"$AGENT_EMAIL\",\"role\":\"AGENT\"}")
-expect "admin creates agent (409 = already created)" "$response" "201 409"
+employ AGENT agent@trackflow.local AG100001 "Sara Agent" "\"agencyId\":\"$agency_id\""
+agent_token=$token
+employ AGENT agent.cas@trackflow.local AG100002 "Nadia Agent" "\"agencyId\":\"$destination_id\""
+agent_cas_token=$token
+employ DISPATCHER dispatcher.mar@trackflow.local DI100001 "Driss Dispatcher" '"cityCode":"MAR"'
+dispatcher_mar_token=$token
+employ DISPATCHER dispatcher.cas@trackflow.local DI100002 "Karim Dispatcher" '"cityCode":"CAS"'
+dispatcher_cas_token=$token
+# A driver must have chosen his password before he can be sent on the road
+employ DELIVERY_PERSON van.mar@trackflow.local DR100001 "Vera Van" '"cityCode":"MAR","driverType":"VAN"'
+van_mar=$staff_id
+employ DELIVERY_PERSON truck.mar@trackflow.local DR100002 "Tarik Truck" '"cityCode":"MAR","driverType":"INTERCITY"'
+truck_mar=$staff_id
+employ DELIVERY_PERSON van.cas@trackflow.local DR100003 "Victor Van" '"cityCode":"CAS","driverType":"VAN"'
+van_cas=$staff_id
 
-response=$(send GET "/staff?role=AGENT&size=100" "$admin_token")
-expect "admin reads the agents" "$response" "200"
-current=$(jq -c --arg email "$AGENT_EMAIL" '.content[] | select(.email == $email)' <<<"${response%$'\n'*}")
-if [[ $(jq -r .agencyId <<<"$current") != "$agency_id" ]]; then
-  response=$(send PUT "/staff/$(jq -r .id <<<"$current")" "$admin_token" "{$agent}")
-  expect "admin assigns the agent to $AGENCY_CODE" "$response" "200"
-fi
-
-response=$(login "$AGENT_EMAIL" "$AGENT_PASSWORD")
-if [[ "${response##*$'\n'}" == 401 ]]; then
-  choose_password
-  response=$(login "$AGENT_EMAIL" "$AGENT_PASSWORD")
-fi
-expect "agent login" "$response" "200"
-agent_token=$(field "$response" accessToken)
-
+echo "--- a shipment canceled at its agency"
 response=$(send POST /customer/search "$agent_token" '{"idType":"CIN","idNumber":"cl200001"}')
 expect "agent searches the customer (404 = first run)" "$response" "200 404"
-
-response=$(send GET "/network/agencies?city=CAS" "$agent_token")
-expect "agent reads the agencies of the destination" "$response" "200"
-destination_id=$(agency_id_of "$DESTINATION_CODE" "$response")
 
 parcel="\"destinationAgencyId\":\"$destination_id\",\"deliveryMode\":\"HOME\",\"weightKg\":12"
 response=$(send POST /shipment/agent/quote "$agent_token" "{$parcel}")
 expect "agent asks for a price" "$response" "200"
 total=$(field "$response" price.total)
 
-shipment="{\"requestId\":\"$(uuidgen)\",$parcel,\"streetAddress\":\"12 rue des Tests\",
-  \"sender\":{\"idType\":\"CIN\",\"idNumber\":\"CL200001\",\"firstName\":\"Omar\",\"lastName\":\"Client\",
+people="\"sender\":{\"idType\":\"CIN\",\"idNumber\":\"CL200001\",\"firstName\":\"Omar\",\"lastName\":\"Client\",
     \"phone\":\"+212600000002\",\"email\":\"client@trackflow.local\"},
-  \"recipient\":{\"name\":\"Hind Recipient\",\"phone\":\"+212600000003\"}}"
+  \"recipient\":{\"name\":\"Hind Recipient\",\"phone\":\"+212600000003\"}"
+shipment="{\"requestId\":\"$(uuidgen)\",$parcel,\"streetAddress\":\"12 rue des Tests\",$people}"
 response=$(send POST /shipment/agent "$agent_token" "$shipment")
 expect "agent creates a shipment from $AGENCY_CODE to $DESTINATION_CODE" "$response" "201"
 tracking_number=$(field "$response" trackingNumber)
@@ -132,4 +197,44 @@ expect_history RECEIVED_AT_AGENCY
 
 response=$(send POST "/shipment/agent/$tracking_number/cancel" "$agent_token")
 expect "agent cancels the shipment" "$response" "200"
-expect_history CANCELED
+expect_history "RECEIVED_AT_AGENCY CANCELED"
+
+echo "--- a shipment from $AGENCY_CODE to $DESTINATION_CODE, until its recipient"
+response=$(send POST /shipment/agent "$agent_token" "{\"requestId\":\"$(uuidgen)\",$people,
+  \"destinationAgencyId\":\"$destination_id\",\"deliveryMode\":\"AGENCY\",\"weightKg\":3}")
+expect "agent of Marrakech creates a shipment" "$response" "201"
+tracking_number=$(field "$response" trackingNumber)
+parcels="\"trackingNumbers\":[\"$tracking_number\"]"
+
+response=$(send GET "/staff/drivers?type=VAN" "$dispatcher_mar_token")
+expect "dispatcher of Marrakech reads his van drivers" "$response" "200"
+expect_equal "driver in the list" "$(jq --arg id "$van_mar" 'any(.[]; .id == $id)' <<<"${response%$'\n'*}")" true
+
+start_round "$dispatcher_mar_token" "$van_mar"
+response=$(send POST /shipment/agent/desk/give "$agent_token" "{\"roundId\":\"$round_id\",$parcels}")
+expect "agent of Marrakech gives the parcel to the van driver" "$response" "204"
+response=$(send POST "/shipment/agent/$tracking_number/cancel" "$agent_token")
+expect "agent cannot cancel a parcel on the road" "$response" "409"
+confirm_all "$dispatcher_mar_token" "$round_id"
+expect_status AT_ORIGIN_WAREHOUSE "the first round"
+
+finish_old_transports "$dispatcher_cas_token" "$truck_mar"
+response=$(send POST /shipment/dispatch/trips "$dispatcher_mar_token" \
+  "{\"destinationCityCode\":\"CAS\",\"driverId\":\"$truck_mar\",$parcels}")
+expect "dispatcher of Marrakech starts a trip" "$response" "201"
+trip_id=$(field "$response" id)
+expect_status IN_TRANSIT "the departure of the trip"
+confirm_all "$dispatcher_cas_token" "$trip_id"
+expect_status AT_DESTINATION_WAREHOUSE "the trip"
+
+start_round "$dispatcher_cas_token" "$van_cas"
+response=$(send POST /shipment/agent/desk/receive "$agent_cas_token" "{$parcels}")
+expect "agent of Casablanca receives the parcel" "$response" "204"
+confirm_all "$dispatcher_cas_token" "$round_id"
+expect_status READY_TO_COLLECT "the second round"
+
+response=$(send POST "/shipment/agent/$tracking_number/calls" "$agent_cas_token" '{"result":"ANSWERED"}')
+expect "agent of Casablanca calls the recipient" "$response" "201"
+response=$(send POST "/shipment/agent/$tracking_number/hand-over" "$agent_cas_token")
+expect "agent of Casablanca hands over the parcel" "$response" "200"
+expect_history "RECEIVED_AT_AGENCY AT_ORIGIN_WAREHOUSE IN_TRANSIT AT_DESTINATION_WAREHOUSE READY_TO_COLLECT DELIVERED"

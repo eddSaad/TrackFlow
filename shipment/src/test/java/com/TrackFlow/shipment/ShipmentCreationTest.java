@@ -67,6 +67,7 @@ class ShipmentCreationTest extends ShipmentIntegrationTest {
                 .containsEntry("shipment_id", trackingNumber)
                 .containsEntry("from_status", null)
                 .containsEntry("to_status", "RECEIVED_AT_AGENCY")
+                .containsEntry("place_type", "AGENCY")
                 .containsEntry("place", "Agence Guéliz")
                 .containsEntry("city_code", "MAR")
                 .containsEntry("changed_by_name", "Sara Agent")
@@ -77,7 +78,7 @@ class ShipmentCreationTest extends ShipmentIntegrationTest {
         assertThat(event.getAggregateId()).isEqualTo(trackingNumber);
         assertThat(event.getPayload())
                 .contains("eventId", trackingNumber, CUSTOMER_ID.toString(), "\"newStatus\":\"RECEIVED_AT_AGENCY\"",
-                        "Agence Guéliz", "\"cityCode\":\"MAR\"", "Sara Agent", "occurredAt")
+                        "\"placeType\":\"AGENCY\"", "Agence Guéliz", "\"cityCode\":\"MAR\"", "Sara Agent", "occurredAt")
                 .doesNotContain("Hind", "0611111111", "Omar", "+212600000002", "@example.com", "rue des Tests");
     }
 

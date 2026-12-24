@@ -7,6 +7,7 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
 import org.springframework.test.web.servlet.ResultActions;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -21,7 +22,7 @@ class ShipmentCancelTest extends ShipmentIntegrationTest {
 
         cancel(agent("Colleague", GUELIZ), trackingNumber).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELED"))
-                .andExpect(jsonPath("$.allowedActions", empty()));
+                .andExpect(jsonPath("$.allowedActions", contains("GIVE_BACK")));
 
         assertThat(jdbcTemplate.queryForMap("SELECT * FROM shipment_status_history WHERE to_status = 'CANCELED'"))
                 .containsEntry("from_status", "RECEIVED_AT_AGENCY")

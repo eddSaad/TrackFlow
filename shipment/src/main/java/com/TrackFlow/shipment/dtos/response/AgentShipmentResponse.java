@@ -30,13 +30,15 @@ public record AgentShipmentResponse(
         int distanceKm,
         Price price,
         LocalDate expectedDeliveryDate,
+        LocalDate lastDayToCollect,
+        Instant givenBackAt,
         Instant createdAt,
         Instant updatedAt,
         List<AgentAction> allowedActions
 ) {
 
-    /** The allowed actions depend on the agent who reads the shipment. */
-    public static AgentShipmentResponse from(Shipment shipment, Agent agent) {
+    /** The allowed actions depend on the agent who reads the shipment, and on the day. */
+    public static AgentShipmentResponse from(Shipment shipment, Agent agent, LocalDate today) {
         return new AgentShipmentResponse(
                 shipment.getTrackingNumber(),
                 shipment.getStatus(),
@@ -52,9 +54,11 @@ public record AgentShipmentResponse(
                 shipment.getDistanceKm(),
                 shipment.getPrice(),
                 shipment.getExpectedDeliveryDate(),
+                shipment.getLastDayToCollect(),
+                shipment.getGivenBack() == null ? null : shipment.getGivenBack().at(),
                 shipment.getCreatedAt(),
                 shipment.getUpdatedAt(),
-                shipment.allowedActions(agent)
+                shipment.allowedActions(agent, today)
         );
     }
 }

@@ -38,7 +38,8 @@ public class AgentShipmentController {
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Price and date"),
-            @ApiResponse(responseCode = "400", description = "Invalid request body or destination agency", content = @Content),
+            @ApiResponse(responseCode = "400", description = "Invalid request body or destination agency",
+                    content = @Content),
             @ApiResponse(responseCode = "403", description = "No agency is assigned to the agent", content = @Content),
             @ApiResponse(responseCode = "409", description = "The agency of the agent is not active", content = @Content),
             @ApiResponse(responseCode = "503", description = "Network service unavailable", content = @Content)
@@ -56,7 +57,8 @@ public class AgentShipmentController {
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Shipment created"),
             @ApiResponse(responseCode = "200", description = "Request already received, first shipment returned"),
-            @ApiResponse(responseCode = "400", description = "Invalid request body or destination agency", content = @Content),
+            @ApiResponse(responseCode = "400", description = "Invalid request body or destination agency",
+                    content = @Content),
             @ApiResponse(responseCode = "403", description = "No agency is assigned to the agent", content = @Content),
             @ApiResponse(responseCode = "409", description = "The ID belongs to another name, the agency of the agent is "
                     + "not active, or the requestId was used by another agent", content = @Content),
@@ -91,12 +93,66 @@ public class AgentShipmentController {
             @ApiResponse(responseCode = "200", description = "Shipment canceled"),
             @ApiResponse(responseCode = "403", description = "The agent is not in the origin agency", content = @Content),
             @ApiResponse(responseCode = "404", description = "Shipment not found", content = @Content),
-            @ApiResponse(responseCode = "409", description = "The status does not allow it", content = @Content)
+            @ApiResponse(responseCode = "409", description = "The status does not allow it, or the parcel is on the road",
+                    content = @Content)
     })
     @PostMapping("/{trackingNumber}/cancel")
     public ResponseEntity<AgentShipmentResponse> cancel(
             @Parameter(description = "Shipment tracking number", required = true)
             @PathVariable String trackingNumber) {
         return ResponseEntity.ok(shipmentService.cancel(trackingNumber));
+    }
+
+    @Operation(
+            summary = "Hand over a parcel to the recipient",
+            description = "Reserved for the agency where the parcel is ready to collect."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Shipment delivered"),
+            @ApiResponse(responseCode = "403", description = "The parcel is in another agency", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Shipment not found", content = @Content),
+            @ApiResponse(responseCode = "409", description = "The parcel is not ready to collect", content = @Content)
+    })
+    @PostMapping("/{trackingNumber}/hand-over")
+    public ResponseEntity<AgentShipmentResponse> handOver(
+            @Parameter(description = "Shipment tracking number", required = true)
+            @PathVariable String trackingNumber) {
+        return ResponseEntity.ok(shipmentService.handOver(trackingNumber));
+    }
+
+    @Operation(
+            summary = "Send a parcel back to its origin agency",
+            description = "Reserved for the agency where the parcel is, after the last day to collect it."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Shipment returning"),
+            @ApiResponse(responseCode = "403", description = "The parcel is in another agency", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Shipment not found", content = @Content),
+            @ApiResponse(responseCode = "409", description = "The parcel is not ready to collect, or the last day is not over",
+                    content = @Content)
+    })
+    @PostMapping("/{trackingNumber}/send-back")
+    public ResponseEntity<AgentShipmentResponse> sendBack(
+            @Parameter(description = "Shipment tracking number", required = true)
+            @PathVariable String trackingNumber) {
+        return ResponseEntity.ok(shipmentService.sendBack(trackingNumber));
+    }
+
+    @Operation(
+            summary = "Give a returned or canceled parcel back to the sender",
+            description = "Reserved for the origin agency. The status does not change."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Parcel given back"),
+            @ApiResponse(responseCode = "403", description = "The agent is not in the origin agency", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Shipment not found", content = @Content),
+            @ApiResponse(responseCode = "409", description = "The parcel is not in its origin agency, or was already given back",
+                    content = @Content)
+    })
+    @PostMapping("/{trackingNumber}/give-back")
+    public ResponseEntity<AgentShipmentResponse> giveBack(
+            @Parameter(description = "Shipment tracking number", required = true)
+            @PathVariable String trackingNumber) {
+        return ResponseEntity.ok(shipmentService.giveBack(trackingNumber));
     }
 }

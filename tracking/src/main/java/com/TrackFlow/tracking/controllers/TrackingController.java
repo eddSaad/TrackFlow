@@ -49,7 +49,7 @@ public class TrackingController {
             summary = "Get shipment history (customer)",
             description = "Returns the tracking events of a shipment identified by its tracking number. "
                     + "The customer is identified from the `customerId` claim of the JWT, and only "
-                    + "shipments belonging to that customer can be retrieved. The agency and the employee are not shown."
+                    + "shipments belonging to that customer can be retrieved. The name of the agency and the employee are not shown."
     )
     @ApiResponses({
             @ApiResponse(

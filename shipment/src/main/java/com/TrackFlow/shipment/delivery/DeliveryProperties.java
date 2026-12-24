@@ -16,6 +16,7 @@ public record DeliveryProperties(
         @Positive int kmPerDay,
         @PositiveOrZero int homeDeliveryDays,
         @NotNull LocalTime lastReceptionTime,
-        @NotNull ZoneId timeZone
+        @NotNull ZoneId timeZone,
+        @Positive int daysToCollect
 ) {
 }

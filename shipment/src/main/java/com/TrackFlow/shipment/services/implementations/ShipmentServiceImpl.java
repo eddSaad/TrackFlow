@@ -1,5 +1,6 @@
 package com.TrackFlow.shipment.services.implementations;
 
+import com.TrackFlow.shipment.delivery.DeliveryClock;
 import com.TrackFlow.shipment.dtos.clients.CustomerResponse;
 import com.TrackFlow.shipment.dtos.requests.CreateShipmentRequest;
 import com.TrackFlow.shipment.dtos.requests.QuoteRequest;
@@ -38,6 +39,7 @@ public class ShipmentServiceImpl implements ShipmentService {
     private final ShipmentFactory shipmentFactory;
     private final ShipmentWriter shipmentWriter;
     private final ShipmentRepository shipmentRepository;
+    private final DeliveryClock clock;
 
     @Override
     @PreAuthorize("hasRole('AGENT')")
@@ -61,14 +63,35 @@ public class ShipmentServiceImpl implements ShipmentService {
     public AgentShipmentResponse getForAgent(String trackingNumber) {
         Shipment shipment = shipmentRepository.findByTrackingNumber(trackingNumber)
                 .orElseThrow(() -> new ShipmentNotFoundException(trackingNumber));
-        return AgentShipmentResponse.from(shipment, currentUser.agent());
+        return toResponse(shipment, currentUser.agent());
     }
 
     @Override
     @PreAuthorize("hasRole('AGENT')")
     public AgentShipmentResponse cancel(String trackingNumber) {
         Agent agent = currentUser.agentWithAgency();
-        return AgentShipmentResponse.from(shipmentWriter.cancel(trackingNumber, agent), agent);
+        return toResponse(shipmentWriter.cancel(trackingNumber, agent), agent);
+    }
+
+    @Override
+    @PreAuthorize("hasRole('AGENT')")
+    public AgentShipmentResponse handOver(String trackingNumber) {
+        Agent agent = currentUser.agentWithAgency();
+        return toResponse(shipmentWriter.handOver(trackingNumber, agent), agent);
+    }
+
+    @Override
+    @PreAuthorize("hasRole('AGENT')")
+    public AgentShipmentResponse sendBack(String trackingNumber) {
+        Agent agent = currentUser.agentWithAgency();
+        return toResponse(shipmentWriter.sendBack(trackingNumber, agent), agent);
+    }
+
+    @Override
+    @PreAuthorize("hasRole('AGENT')")
+    public AgentShipmentResponse giveBack(String trackingNumber) {
+        Agent agent = currentUser.agentWithAgency();
+        return toResponse(shipmentWriter.giveBack(trackingNumber, agent), agent);
     }
 
     @Override
@@ -94,7 +117,7 @@ public class ShipmentServiceImpl implements ShipmentService {
             try {
                 Shipment saved = shipmentWriter.create(shipment, agent);
                 log.info("Shipment created: {}", saved.getTrackingNumber());
-                return new CreationResult(AgentShipmentResponse.from(saved, agent), true);
+                return new CreationResult(toResponse(saved, agent), true);
             } catch (DataIntegrityViolationException e) {
                 // A simultaneous identical request was saved first
                 Optional<CreationResult> firstResult = findFirstResult(request.requestId(), agent);
@@ -115,8 +138,12 @@ public class ShipmentServiceImpl implements ShipmentService {
                 throw new ShipmentConflictException("This requestId was already used by another agent");
             }
             log.info("Request already received, first shipment returned: {}", shipment.getTrackingNumber());
-            return new CreationResult(AgentShipmentResponse.from(shipment, agent), false);
+            return new CreationResult(toResponse(shipment, agent), false);
         });
+    }
+
+    private AgentShipmentResponse toResponse(Shipment shipment, Agent agent) {
+        return AgentShipmentResponse.from(shipment, agent, clock.today());
     }
 
     private void checkStreetAddress(CreateShipmentRequest request) {

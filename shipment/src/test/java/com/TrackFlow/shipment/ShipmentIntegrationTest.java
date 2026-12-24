@@ -6,6 +6,7 @@ import com.TrackFlow.shipment.dtos.clients.AgencyResponse;
 import com.TrackFlow.shipment.dtos.clients.CustomerResponse;
 import com.TrackFlow.shipment.dtos.clients.DistanceResponse;
 import com.TrackFlow.shipment.events.OutboxRelay;
+import com.TrackFlow.shipment.events.ShipmentOutbox;
 import com.TrackFlow.shipment.repositories.OutboxEventRepository;
 import com.TrackFlow.shipment.repositories.ShipmentRepository;
 import com.TrackFlow.shipment.services.interfaces.TrackingNumberGenerator;
@@ -35,9 +36,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.Map;
 import java.util.UUID;
 
@@ -72,14 +71,15 @@ abstract class ShipmentIntegrationTest {
     static class ClockConfiguration {
         @Bean
         @Primary
-        Clock fixedClock() {
-            ZoneId zone = ZoneId.of("Africa/Casablanca");
-            return Clock.fixed(LocalDateTime.of(2026, 12, 23, 14, 0).atZone(zone).toInstant(), zone);
+        MutableClock mutableClock() {
+            return new MutableClock();
         }
     }
 
     @Autowired
     protected MockMvc mockMvc;
+    @Autowired
+    protected MutableClock clock;
     @Autowired
     protected ShipmentRepository shipmentRepository;
     @Autowired
@@ -88,6 +88,8 @@ abstract class ShipmentIntegrationTest {
     protected JdbcTemplate jdbcTemplate;
     @MockitoSpyBean
     protected TrackingNumberGenerator trackingNumberGenerator;
+    @MockitoSpyBean
+    protected ShipmentOutbox shipmentOutbox;
     @MockitoBean
     protected IdentityClient identityClient;
     @MockitoBean
@@ -99,6 +101,10 @@ abstract class ShipmentIntegrationTest {
 
     @BeforeEach
     void prepareDatabaseAndServices() {
+        clock.set(LocalDateTime.of(2026, 12, 23, 14, 0));
+        jdbcTemplate.update("DELETE FROM recipient_call");
+        jdbcTemplate.update("DELETE FROM transport_line");
+        jdbcTemplate.update("DELETE FROM transport");
         outboxEventRepository.deleteAll();
         shipmentRepository.deleteAll();
         when(networkClient.getAgency(GUELIZ)).thenReturn(new AgencyResponse(GUELIZ, "Agence Guéliz", "MAR", true));
@@ -116,7 +122,7 @@ abstract class ShipmentIntegrationTest {
         return jwt().authorities(new SimpleGrantedAuthority("ROLE_AGENT")).jwt(token -> {
             token.claim("userId", userId.toString()).claim("name", name);
             if (agencyId != null) {
-                token.claim("agencyId", agencyId.toString());
+                token.claim("agencyId", agencyId.toString()).claim("cityCode", agencyId.equals(MAARIF) ? "CAS" : "MAR");
             }
         });
     }

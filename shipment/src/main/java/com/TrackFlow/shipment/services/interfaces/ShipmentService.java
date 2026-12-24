@@ -16,6 +16,15 @@ public interface ShipmentService {
 
     AgentShipmentResponse cancel(String trackingNumber);
 
+    /** The recipient collects the parcel. */
+    AgentShipmentResponse handOver(String trackingNumber);
+
+    /** The recipient did not come: the parcel returns to its origin agency. */
+    AgentShipmentResponse sendBack(String trackingNumber);
+
+    /** The sender takes back a returned or canceled parcel. */
+    AgentShipmentResponse giveBack(String trackingNumber);
+
     CustomerShipmentResponse getForCustomer(String trackingNumber);
 
     /** isNew is false when the same request was already received. */

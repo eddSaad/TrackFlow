@@ -58,7 +58,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     throw new DisabledException("Account is disabled or not activated");
                 }
                 if (jwtService.isTokenValid(token, user)){
-                    var authToken = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+                    var authToken = new UsernamePasswordAuthenticationToken(user, token, user.getAuthorities());
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                 }

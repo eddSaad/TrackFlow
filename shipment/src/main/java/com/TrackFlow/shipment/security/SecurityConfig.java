@@ -30,6 +30,7 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/v1/api/shipment/agent/**").hasRole("AGENT")
+                        .requestMatchers("/v1/api/shipment/dispatch/**").hasRole("DISPATCHER")
                         .requestMatchers("/v1/api/shipment/client/**").hasRole("CUSTOMER")
                         .anyRequest().authenticated()
                 )

@@ -71,17 +71,52 @@ Infrastructure for local development (`docker-compose.yaml`): Oracle Free, Kafka
   READY_TO_COLLECT         → DELIVERED, RETURNING
   RETURNING                → RETURNED
   ```
-- For now an agent can only create a shipment and cancel it. Only the agents of the origin agency can cancel; `allowedActions` in the response tells what the agent can do.
-- Every transition is stored in a status history table, with the place, the city and the employee. Optimistic locking (`@Version`) on the shipment.
+- `allowedActions` in the response tells what the agent can do now: `CANCEL`, `HAND_OVER`, `SEND_BACK`, `GIVE_BACK`, `ADD_CALL`. Only the agents of the origin agency can cancel, and never while the parcel is on the road.
+- Every transition is stored in a status history table, with the type of place (`AGENCY`, `WAREHOUSE`, `ROAD`), the name of the agency, the city and the employee. For `ROAD`, the city is the destination of the trip. Optimistic locking (`@Version`) on the shipment.
 - Customers can only read their own shipments (the shipment is looked up by tracking number **and** the `customerId` claim of the JWT).
+
+**Path of a parcel** (`shipment`)
+
+```
+agency ──van──▶ warehouse ──intercity trip──▶ warehouse ──van──▶ agency ──▶ recipient
+        round    (city A)                      (city B)   round
+```
+
+- A parcel has a status and a location: `AGENCY`, `WAREHOUSE` or `ON_ROAD`, with a city. In the same city there is no trip. A home delivery stops at the warehouse of its city for now.
+- The next step comes from the status, the location, the delivery mode, the origin and the destination:
+
+  | Where | Parcel | Next step |
+  |---|---|---|
+  | Agency | received, or returning from the destination agency | `TO_WAREHOUSE`: give it to the next round |
+  | Warehouse of another city | all | `TRIP` |
+  | Warehouse of the right city | home delivery that does not go back | `HOME_DELIVERY` (later phase) |
+  | Warehouse of the right city | all the others | `ROUND` to the agency |
+  | Destination agency | `READY_TO_COLLECT` | `COLLECT` |
+  | Origin agency | `RETURNED` or `CANCELED` | `GIVE_BACK` to the sender |
+
+  A `RETURNING` or `CANCELED` parcel goes to its origin agency, the others to their destination agency.
+- **Round**: a `VAN` driver takes the parcels of the warehouse to the agencies of the city, and brings back those that the agencies give him. The planned times are 12:00 and 17:00, not on Sunday, but a round can start at any time. One round per city, day and time.
+- **Trip**: an `INTERCITY` driver takes the chosen parcels to the warehouse of another city.
+- A driver has one transport on the road at most. He must be active, in the city of the dispatcher and of the right type: `shipment` asks `identity` before it saves anything (503 when `identity` is down).
+- **Arrival**: the dispatcher confirms the parcels that he sees. The others are missing, with the name of the driver, and can be confirmed later. A parcel that the driver could not leave at an agency is confirmed at the warehouse again.
+- **Agency desk**: the agent gives the parcels to send, confirms the parcels that arrive, hands them over, and notes his calls to the recipient. The recipient has 15 days to collect the parcel; after the last day it can be sent back to its origin agency, then to the sender.
+- A request with several parcels is all or nothing: when one parcel is not in the right place anymore, the answer is 409 with its number in `trackingNumbers`, and nothing changes. When two people act on the same parcel at the same moment, one succeeds and the other gets 409.
+- Settings in `shipment/src/main/resources/application.properties`:
+
+  | Property | Value | Meaning |
+  |---|---|---|
+  | `shipment.rounds.planned-times` | `12:00,17:00` | Planned rounds of each city, except on Sunday |
+  | `shipment.delivery.days-to-collect` | `15` | Days to collect a parcel at the agency |
+  | `shipment.delivery.time-zone` | `Africa/Casablanca` | Time zone of the days, rounds and dates |
 
 **Events** (`shipment` → Kafka → `tracking`)
 - Topics: `shipment.created`, `shipment.status-changed`, keyed by tracking number (ordering per shipment).
 - Transactional outbox: the event is saved in the same transaction as the shipment, then a relay sends it to Kafka every 2 seconds. Producer: `acks=all`, idempotence enabled.
-- The events carry the status, the place, the city code and the name of the employee. They never contain the recipient, a phone, an email or an address.
+- An event is sent only when the status changes, not for a change of location.
+- The events carry the status, the type and name of the place, the city code and the name of the employee. They never contain the recipient, a phone, an email or an address.
 - `tracking` stores one `TrackingEvent` document per event, using the `eventId` as the document id. A replayed event raises a duplicate-key error and is ignored.
 - Failed consumption: retried 3 times with a 1 second back-off, then sent to the dead-letter topics `shipment.created.DLT` and `shipment.status-changed.DLT`.
-- Timeline endpoints return events ordered by time; customers only see the timeline of their own shipments, without the agency and the employee.
+- Timeline endpoints return events ordered by time; customers only see the timeline of their own shipments, without the name of the agency and the employee, but with the type of place.
 
 **Identity** (`identity`)
 - Roles:
@@ -129,6 +164,7 @@ All paths below are called through the gateway.
 | POST | `/v1/api/auth/password/code` | public | Ask for a password code by email; always 204 |
 | POST | `/v1/api/auth/password/reset` | public | Set the password with the code, and activate the account |
 | GET | `/v1/api/staff` | `ADMIN` | Staff list; filters `role`, `agencyId`, `cityCode`, `active`; `page` and `size` (20 by default, 100 at most) |
+| GET | `/v1/api/staff/drivers?type={VAN, MOTORBIKE or INTERCITY}` | `DISPATCHER` | Active drivers of the city of the dispatcher; `type` is optional |
 | GET | `/v1/api/staff/{id}` | `ADMIN` | One staff member |
 | POST | `/v1/api/staff` | `ADMIN` | Create an `AGENT` (`agencyId`), a `DISPATCHER` (`cityCode`) or a `DELIVERY_PERSON` (`cityCode`, `driverType`) |
 | PUT | `/v1/api/staff/{id}` | `ADMIN` | Change the names, phone, agency or city, and driver type |
@@ -144,7 +180,21 @@ All paths below are called through the gateway.
 | POST | `/v1/api/shipment/agent/quote` | `AGENT` | Distance, price and expected delivery date; saves nothing |
 | POST | `/v1/api/shipment/agent` | `AGENT` | Create a shipment; the same `requestId` returns the first one |
 | GET | `/v1/api/shipment/agent/{trackingNumber}` | `AGENT` | Read any shipment, with the `allowedActions` of the agent |
-| POST | `/v1/api/shipment/agent/{trackingNumber}/cancel` | `AGENT` of the origin agency | Cancel a shipment before it leaves the origin warehouse |
+| POST | `/v1/api/shipment/agent/{trackingNumber}/cancel` | `AGENT` of the origin agency | Cancel a shipment before it leaves the origin warehouse; 409 while it is on the road |
+| POST | `/v1/api/shipment/agent/{trackingNumber}/hand-over` | `AGENT` of the agency of the parcel | The recipient collects the parcel |
+| POST | `/v1/api/shipment/agent/{trackingNumber}/send-back` | `AGENT` of the agency of the parcel | Send it back, after the last day to collect it |
+| POST | `/v1/api/shipment/agent/{trackingNumber}/give-back` | `AGENT` of the origin agency | Give a returned or canceled parcel to the sender |
+| GET | `/v1/api/shipment/agent/{trackingNumber}/calls` | `AGENT` | Calls to the recipient |
+| POST | `/v1/api/shipment/agent/{trackingNumber}/calls` | `AGENT` of the agency of the parcel | Add a call: `result` (`ANSWERED`, `NO_ANSWER`, `WRONG_NUMBER`) and an optional `note` |
+| GET | `/v1/api/shipment/agent/desk` | `AGENT` | Parcels to send, arriving, ready and to give back, and the rounds on the road |
+| POST | `/v1/api/shipment/agent/desk/give` | `AGENT` | Give parcels to a round: `roundId`, `trackingNumbers` |
+| POST | `/v1/api/shipment/agent/desk/receive` | `AGENT` | Confirm parcels that arrive: `trackingNumbers` |
+| GET | `/v1/api/shipment/dispatch/rounds` | `DISPATCHER` | Rounds of today, started or to prepare |
+| POST | `/v1/api/shipment/dispatch/rounds` | `DISPATCHER` | Start a round: `time` (`HH:mm`), `driverId` |
+| GET | `/v1/api/shipment/dispatch/trips` | `DISPATCHER` | Parcels waiting for a trip, per city, and the trips of today |
+| POST | `/v1/api/shipment/dispatch/trips` | `DISPATCHER` | Start a trip: `destinationCityCode`, `driverId`, `trackingNumbers` |
+| GET | `/v1/api/shipment/dispatch/arrivals` | `DISPATCHER` | Transports to confirm at the warehouse |
+| POST | `/v1/api/shipment/dispatch/arrivals/{transportId}` | `DISPATCHER` | Confirm `trackingNumbers`; the transport is back |
 | GET | `/v1/api/shipment/client/{trackingNumber}` | `CUSTOMER` | Read one of your own shipments |
 | GET | `/v1/api/tracking/agent/shipment-historique/{trackingNumber}` | `AGENT` | Full timeline |
 | GET | `/v1/api/tracking/customer/shipment-historique/{trackingNumber}` | `CUSTOMER` | Timeline of your own shipment |
@@ -227,7 +277,7 @@ Prerequisites: Java 21.0.13 or later (older versions still have Morocco at UTC+1
    scripts/start-backend.sh identity network notification gateway
    ```
 
-   With all the services running, `scripts/smoke-test.sh` checks the main path: the admin creates an agent, the agent chooses a password with the code received in Mailpit, searches a customer, asks for a price, creates a shipment, then cancels it.
+   With all the services running, `scripts/smoke-test.sh` checks the main paths: the admin creates the staff of Marrakech and Casablanca, each one chooses a password with the code received in Mailpit, an agent creates a shipment and cancels it, then another shipment goes from `MAR-GUELIZ` to `CAS-MAARIF` until the recipient collects it. It can run again with the same accounts, at any time and on Sunday.
 
 4. Stop it:
 
@@ -249,8 +299,8 @@ To run one service alone, use `./mvnw spring-boot:run` from its folder.
 ./mvnw test      # from each service folder
 ```
 
-- `identity`: customer, staff, password, login, customer activation and JWT tests, on H2 with real transactions.
-- `shipment`: price, date and status unit tests, plus API tests on H2 (quote, creation, cancel, access); the other services and Kafka are mocked.
+- `identity`: customer, staff, drivers, password, login, customer activation and JWT tests, on H2 with real transactions.
+- `shipment`: price, date and status unit tests, plus API tests on H2 (quote, creation, cancel, full paths, rounds, trips, arrivals, agency desk, simultaneous requests, access); the other services and Kafka are mocked.
 - `tracking`: controller, service and exception handler tests. `TrackingApplicationTests` needs the local MongoDB. The Kafka consumer test uses Testcontainers (Kafka, MongoDB) and runs only with `./mvnw test -Dtest=ShipmentEventConsumerIT`.
 - `network`: API, security, distance and starting data tests on H2.
 - `gateway`: application context test and route tests (`network`, `staff`).

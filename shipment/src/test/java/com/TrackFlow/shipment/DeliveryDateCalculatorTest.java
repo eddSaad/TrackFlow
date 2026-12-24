@@ -1,5 +1,6 @@
 package com.TrackFlow.shipment;
 
+import com.TrackFlow.shipment.delivery.DeliveryClock;
 import com.TrackFlow.shipment.delivery.DeliveryDateCalculator;
 import com.TrackFlow.shipment.delivery.DeliveryProperties;
 import com.TrackFlow.shipment.entities.enums.DeliveryMode;
@@ -21,7 +22,7 @@ class DeliveryDateCalculatorTest {
 
     private static final ZoneId CASABLANCA = ZoneId.of("Africa/Casablanca");
     private static final DeliveryProperties PROPERTIES =
-            new DeliveryProperties(1, 400, 1, LocalTime.of(17, 0), CASABLANCA);
+            new DeliveryProperties(1, 400, 1, LocalTime.of(17, 0), CASABLANCA, 15);
 
     @ParameterizedTest(name = "received {0}, {1} km, {2}: {3}")
     @CsvSource({
@@ -68,11 +69,15 @@ class DeliveryDateCalculatorTest {
         // The clock of the server is in another time zone, where it is still the morning
         Clock serverClock = Clock.fixed(halfPastFive, ZoneId.of("America/New_York"));
 
-        assertThat(new DeliveryDateCalculator(PROPERTIES, serverClock).calculate(0, DeliveryMode.AGENCY))
+        assertThat(calculator(serverClock).calculate(0, DeliveryMode.AGENCY))
                 .isEqualTo(LocalDate.of(2026, 12, 25));
     }
 
     private static LocalDate calculate(Instant received, int km, DeliveryMode mode) {
-        return new DeliveryDateCalculator(PROPERTIES, Clock.fixed(received, ZoneOffset.UTC)).calculate(km, mode);
+        return calculator(Clock.fixed(received, ZoneOffset.UTC)).calculate(km, mode);
+    }
+
+    private static DeliveryDateCalculator calculator(Clock clock) {
+        return new DeliveryDateCalculator(PROPERTIES, new DeliveryClock(PROPERTIES, clock));
     }
 }

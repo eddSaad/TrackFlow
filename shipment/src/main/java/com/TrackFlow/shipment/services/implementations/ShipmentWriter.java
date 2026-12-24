@@ -1,20 +1,18 @@
 package com.TrackFlow.shipment.services.implementations;
 
+import com.TrackFlow.shipment.delivery.DeliveryClock;
 import com.TrackFlow.shipment.entities.Shipment;
 import com.TrackFlow.shipment.entities.ShipmentStatusHistory;
-import com.TrackFlow.shipment.entities.StatusChange;
-import com.TrackFlow.shipment.entities.enums.ShipmentStatus;
 import com.TrackFlow.shipment.events.ShipmentOutbox;
 import com.TrackFlow.shipment.exceptions.exceptons.ShipmentNotFoundException;
 import com.TrackFlow.shipment.repositories.ShipmentRepository;
 import com.TrackFlow.shipment.security.Agent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Clock;
+import java.util.function.Function;
 
 /** Saves a shipment, its history and its event in one short transaction. No other service is called here. */
 @Slf4j
@@ -24,11 +22,11 @@ public class ShipmentWriter {
 
     private final ShipmentRepository shipmentRepository;
     private final ShipmentOutbox shipmentOutbox;
-    private final Clock clock;
+    private final DeliveryClock clock;
 
     @Transactional
     public Shipment create(Shipment shipment, Agent agent) {
-        ShipmentStatusHistory line = shipment.start(ShipmentStatus.RECEIVED_AT_AGENCY, changeAtOrigin(shipment, agent));
+        ShipmentStatusHistory line = shipment.start(agent, clock.instant());
         Shipment saved = shipmentRepository.save(shipment);
         shipmentOutbox.addCreated(line);
         return saved;
@@ -36,18 +34,35 @@ public class ShipmentWriter {
 
     @Transactional
     public Shipment cancel(String trackingNumber, Agent agent) {
-        Shipment shipment = shipmentRepository.findByTrackingNumber(trackingNumber)
-                .orElseThrow(() -> new ShipmentNotFoundException(trackingNumber));
-        if (!shipment.isFromAgencyOf(agent)) {
-            throw new AccessDeniedException("Only an agent of the origin agency can cancel this shipment");
-        }
-        ShipmentStatusHistory line = shipment.moveTo(ShipmentStatus.CANCELED, changeAtOrigin(shipment, agent));
-        shipmentOutbox.addStatusChanged(line);
-        log.info("Shipment {} status changed: {} -> {}", trackingNumber, line.getFromStatus(), line.getToStatus());
+        return changeStatus(trackingNumber, shipment -> shipment.cancel(agent, clock.instant()));
+    }
+
+    @Transactional
+    public Shipment handOver(String trackingNumber, Agent agent) {
+        return changeStatus(trackingNumber, shipment -> shipment.handOver(agent, clock.instant()));
+    }
+
+    @Transactional
+    public Shipment sendBack(String trackingNumber, Agent agent) {
+        return changeStatus(trackingNumber, shipment -> shipment.sendBack(agent, clock.today(), clock.instant()));
+    }
+
+    @Transactional
+    public Shipment giveBack(String trackingNumber, Agent agent) {
+        Shipment shipment = find(trackingNumber);
+        shipment.giveBack(agent, clock.instant());
+        log.info("Shipment {} given back to the sender", trackingNumber);
         return shipment;
     }
 
-    private StatusChange changeAtOrigin(Shipment shipment, Agent agent) {
-        return StatusChange.at(shipment.getOrigin(), agent, clock.instant());
+    private Shipment changeStatus(String trackingNumber, Function<Shipment, ShipmentStatusHistory> change) {
+        Shipment shipment = find(trackingNumber);
+        shipmentOutbox.addStatusChanged(change.apply(shipment));
+        return shipment;
+    }
+
+    private Shipment find(String trackingNumber) {
+        return shipmentRepository.findByTrackingNumber(trackingNumber)
+                .orElseThrow(() -> new ShipmentNotFoundException(trackingNumber));
     }
 }
