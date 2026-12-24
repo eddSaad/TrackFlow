@@ -2,6 +2,7 @@ package com.TrackFlow.identity.dtos.entities;
 
 import com.TrackFlow.identity.entities.enums.IdType;
 import com.TrackFlow.identity.utils.Emails;
+import com.TrackFlow.identity.utils.IdNumbers;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -18,6 +19,7 @@ public record CustomerDTO(
         // Note: verification will happen in customer service
 ) {
     public CustomerDTO {
+        idNumber = IdNumbers.normalize(idNumber);
         email = Emails.normalize(email);
     }
 

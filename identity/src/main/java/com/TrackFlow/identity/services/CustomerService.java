@@ -1,8 +1,12 @@
 package com.TrackFlow.identity.services;
 
 import com.TrackFlow.identity.dtos.entities.CustomerDTO;
-import com.TrackFlow.identity.entities.Customer;
+import com.TrackFlow.identity.dtos.request.CustomerSearchRequest;
+import com.TrackFlow.identity.dtos.response.CustomerResponse;
+import com.TrackFlow.identity.dtos.response.CustomerSearchResponse;
 
 public interface CustomerService {
-    public Customer findOrCreateCustomer(CustomerDTO customerDTO);
+    CustomerSearchResponse search(CustomerSearchRequest request);
+
+    CustomerResponse findOrCreateCustomer(CustomerDTO customerDTO);
 }

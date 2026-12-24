@@ -1,6 +1,7 @@
 package com.TrackFlow.tracking.controllers;
 
-import com.TrackFlow.tracking.dtos.TrackingEventResponse;
+import com.TrackFlow.tracking.dtos.AgentTrackingEventResponse;
+import com.TrackFlow.tracking.dtos.CustomerTrackingEventResponse;
 import com.TrackFlow.tracking.services.TrackingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -48,7 +49,7 @@ public class TrackingController {
             summary = "Get shipment history (customer)",
             description = "Returns the tracking events of a shipment identified by its tracking number. "
                     + "The customer is identified from the `customerId` claim of the JWT, and only "
-                    + "shipments belonging to that customer can be retrieved."
+                    + "shipments belonging to that customer can be retrieved. The agency and the employee are not shown."
     )
     @ApiResponses({
             @ApiResponse(
@@ -56,7 +57,7 @@ public class TrackingController {
                     description = "Tracking events retrieved successfully",
                     content = @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            array = @ArraySchema(schema = @Schema(implementation = TrackingEventResponse.class))
+                            array = @ArraySchema(schema = @Schema(implementation = CustomerTrackingEventResponse.class))
                     )
             ),
             @ApiResponse(responseCode = "400", description = "Invalid or blank tracking number", content = @Content),
@@ -68,7 +69,7 @@ public class TrackingController {
     })
     @GetMapping(value = "/customer/shipment-historique/{trackingNumber}",
             produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<List<TrackingEventResponse>> getShipmentHistorizes(
+    public ResponseEntity<List<CustomerTrackingEventResponse>> getShipmentHistorizes(
             @Parameter(description = "Unique tracking number of the shipment", example = "TF-2026-000123", required = true)
             @NotBlank @PathVariable String trackingNumber,
             @Parameter(hidden = true) @AuthenticationPrincipal Jwt jwt
@@ -93,7 +94,7 @@ public class TrackingController {
                     description = "Tracking events retrieved successfully",
                     content = @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            array = @ArraySchema(schema = @Schema(implementation = TrackingEventResponse.class))
+                            array = @ArraySchema(schema = @Schema(implementation = AgentTrackingEventResponse.class))
                     )
             ),
             @ApiResponse(responseCode = "401", description = "Missing or invalid JWT", content = @Content),
@@ -102,7 +103,7 @@ public class TrackingController {
     })
     @GetMapping(value = "/agent/shipment-historique/{trackingNumber}",
             produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<List<TrackingEventResponse>> getShipmentHistorizesForAgent(
+    public ResponseEntity<List<AgentTrackingEventResponse>> getShipmentHistorizesForAgent(
             @Parameter(description = "Unique tracking number of the shipment", example = "TF-2026-000123", required = true)
             @NotBlank @PathVariable String trackingNumber
     ) {

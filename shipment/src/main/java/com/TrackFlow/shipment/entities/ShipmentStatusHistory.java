@@ -1,38 +1,52 @@
 package com.TrackFlow.shipment.entities;
 
 import com.TrackFlow.shipment.entities.enums.ShipmentStatus;
-import jakarta.persistence.*;
-import lombok.*;
-import java.time.Instant;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
 import java.util.UUID;
 
 @Entity
-@Data @AllArgsConstructor
-@NoArgsConstructor
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ShipmentStatusHistory {
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "shipment_id", nullable = false)
-    @ToString.Exclude
-    @EqualsAndHashCode.Exclude
     private Shipment shipment;
 
+    /** Null for the first status. */
     @Enumerated(EnumType.STRING)
-    @Column(nullable = true)
+    @Column(length = 30)
     private ShipmentStatus fromStatus;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 30)
     private ShipmentStatus toStatus;
 
-    private Instant changedAt;
+    @Embedded
+    private StatusChange change;
 
-
-    @PrePersist
-    void initializing() {
-        changedAt = Instant.now();
+    ShipmentStatusHistory(Shipment shipment, ShipmentStatus fromStatus, ShipmentStatus toStatus, StatusChange change) {
+        this.shipment = shipment;
+        this.fromStatus = fromStatus;
+        this.toStatus = toStatus;
+        this.change = change;
     }
 }

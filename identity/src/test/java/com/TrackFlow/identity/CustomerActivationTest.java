@@ -109,6 +109,16 @@ class CustomerActivationTest extends IdentityIntegrationTest {
         start().andExpect(status().isOk());
     }
 
+    // --- ID number ---
+
+    @Test
+    void idNumber_isFoundWithoutCapitalsAndWithSpaces() throws Exception {
+        postJson(REGISTRATION + "/start", """
+                {"idType":"CIN","idNumber":" cl200001 "}""")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customerFound").value(true));
+    }
+
     // --- email only ---
 
     @Test

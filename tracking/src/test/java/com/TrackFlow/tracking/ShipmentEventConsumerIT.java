@@ -22,10 +22,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.utility.DockerImageName;
 
-import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Properties;
 import java.util.UUID;
@@ -62,13 +60,13 @@ class ShipmentEventConsumerIT {
 
     private ShipmentCreatedEvent created(UUID eventId, String trackingNumber, UUID customerId) {
         return new ShipmentCreatedEvent(eventId, trackingNumber, customerId,
-                "Casablanca", "Marrakech", LocalDate.now().plusDays(1),
-                BigDecimal.valueOf(2.5), ShipmentStatus.CREATED, Instant.now());
+                ShipmentStatus.RECEIVED_AT_AGENCY, "Agence Guéliz", "MAR", "Sara Agent", Instant.now());
     }
 
     private ShipmentStatusChangedEvent changed(UUID eventId, String trackingNumber, UUID customerId) {
         return new ShipmentStatusChangedEvent(eventId, trackingNumber, customerId,
-                ShipmentStatus.CREATED, ShipmentStatus.IN_TRANSIT, Instant.now());
+                ShipmentStatus.RECEIVED_AT_AGENCY, ShipmentStatus.CANCELED,
+                "Agence Guéliz", "MAR", "Sara Agent", Instant.now());
     }
 
     @Test
@@ -79,11 +77,16 @@ class ShipmentEventConsumerIT {
         kafkaTemplate.send("shipment.created", "TF-IT-1", created(eventId, "TF-IT-1", customerId));
 
         await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> {
+            // An assertion, because await() tries again only after a failed assertion
+            assertThat(repository.findById(eventId)).isPresent();
             TrackingEvent saved = repository.findById(eventId).orElseThrow();
             assertThat(saved.getTrackingNumber()).isEqualTo("TF-IT-1");
             assertThat(saved.getCustomerId()).isEqualTo(customerId);
             assertThat(saved.getPreviousStatus()).isNull();
-            assertThat(saved.getNewStatus()).isEqualTo(ShipmentStatus.CREATED);
+            assertThat(saved.getNewStatus()).isEqualTo(ShipmentStatus.RECEIVED_AT_AGENCY);
+            assertThat(saved.getPlace()).isEqualTo("Agence Guéliz");
+            assertThat(saved.getCityCode()).isEqualTo("MAR");
+            assertThat(saved.getChangedByName()).isEqualTo("Sara Agent");
         });
     }
 
@@ -94,9 +97,11 @@ class ShipmentEventConsumerIT {
         kafkaTemplate.send("shipment.status-changed", "TF-IT-2", changed(eventId, "TF-IT-2", UUID.randomUUID()));
 
         await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> {
+            assertThat(repository.findById(eventId)).isPresent();
             TrackingEvent saved = repository.findById(eventId).orElseThrow();
-            assertThat(saved.getPreviousStatus()).isEqualTo(ShipmentStatus.CREATED);
-            assertThat(saved.getNewStatus()).isEqualTo(ShipmentStatus.IN_TRANSIT);
+            assertThat(saved.getPreviousStatus()).isEqualTo(ShipmentStatus.RECEIVED_AT_AGENCY);
+            assertThat(saved.getNewStatus()).isEqualTo(ShipmentStatus.CANCELED);
+            assertThat(saved.getChangedByName()).isEqualTo("Sara Agent");
         });
     }
 

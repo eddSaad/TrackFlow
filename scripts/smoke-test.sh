@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Admin creates an agent, the agent chooses his password with the code received in Mailpit,
-# then he creates a shipment and its history shows CREATED.
+# then he searches a customer, asks for a price, creates a shipment twice with the same requestId and cancels it.
+# The tracking history must show each status.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 API="${API:-http://localhost:8083/v1/api}"
 MAILPIT="${MAILPIT:-http://localhost:8025/api/v1}"
 AGENCY_CODE="MAR-GUELIZ"
+DESTINATION_CODE="CAS-MAARIF"
 AGENT_EMAIL="agent@trackflow.local"
 AGENT_PASSWORD="agent-password"
 
@@ -26,6 +28,28 @@ expect() { # step, response, accepted codes
 }
 
 field() { jq -r ".$2" <<<"${1%$'\n'*}"; }
+
+agency_id_of() { # agency code, response with a list of agencies
+  jq -r --arg code "$1" '.[] | select(.code == $code) | .id' <<<"${2%$'\n'*}"
+}
+
+expect_equal() { # what, value, expected value
+  [[ "$2" == "$3" ]] || { echo "FAILED: $1 is $2 instead of $3"; exit 1; }
+  echo "OK: $1 is $3"
+}
+
+expect_history() { # status that must arrive in the history of the shipment
+  local history
+  for _ in {1..15}; do
+    history=$(send GET "/tracking/agent/shipment-historique/$tracking_number" "$agent_token")
+    if grep -q "\"newStatus\":\"$1\"" <<<"$history"; then
+      echo "OK: $tracking_number has $1 in its history"
+      return
+    fi
+    sleep 2
+  done
+  echo "FAILED: no $1 in the history of $tracking_number after 30 seconds"; echo "$history"; exit 1
+}
 
 login() { send POST /auth/login "" "{\"email\":\"$1\",\"password\":\"$2\"}"; }
 
@@ -57,7 +81,7 @@ admin_token=$(field "$response" accessToken)
 
 response=$(send GET "/network/admin/agencies?city=MAR&active=true" "$admin_token")
 expect "admin reads the agencies" "$response" "200"
-agency_id=$(jq -r --arg code "$AGENCY_CODE" '.[] | select(.code == $code) | .id' <<<"${response%$'\n'*}")
+agency_id=$(agency_id_of "$AGENCY_CODE" "$response")
 
 agent="\"firstName\":\"Sara\",\"lastName\":\"Agent\",\"phone\":\"+212600000001\",\"agencyId\":\"$agency_id\""
 response=$(send POST /staff "$admin_token" \
@@ -80,20 +104,32 @@ fi
 expect "agent login" "$response" "200"
 agent_token=$(field "$response" accessToken)
 
-response=$(send POST /shipment/agent/add-shipment "$agent_token" "{
-  \"originAddress\":\"Marrakech\",\"destinationAddress\":\"Casablanca\",
-  \"pickupDate\":\"$(date -d tomorrow +%F)\",\"weightKg\":2.5,
-  \"customerDTO\":{\"idType\":\"CIN\",\"idNumber\":\"CL200001\",\"firstName\":\"Omar\",
-    \"lastName\":\"Client\",\"phone\":\"+212600000002\",\"email\":\"client@trackflow.local\"}}")
-expect "agent creates shipment" "$response" "201"
-tracking_number=$(field "$response" trackingNumber)
+response=$(send POST /customer/search "$agent_token" '{"idType":"CIN","idNumber":"cl200001"}')
+expect "agent searches the customer (404 = first run)" "$response" "200 404"
 
-for _ in {1..15}; do
-  history=$(curl -sS "$API/tracking/agent/shipment-historique/$tracking_number" \
-    -H "Authorization: Bearer $agent_token")
-  if grep -q '"newStatus":"CREATED"' <<<"$history"; then
-    echo "OK: $tracking_number has CREATED in its history"; exit 0
-  fi
-  sleep 2
-done
-echo "FAILED: no history for $tracking_number after 30 seconds"; echo "$history"; exit 1
+response=$(send GET "/network/agencies?city=CAS" "$agent_token")
+expect "agent reads the agencies of the destination" "$response" "200"
+destination_id=$(agency_id_of "$DESTINATION_CODE" "$response")
+
+parcel="\"destinationAgencyId\":\"$destination_id\",\"deliveryMode\":\"HOME\",\"weightKg\":12"
+response=$(send POST /shipment/agent/quote "$agent_token" "{$parcel}")
+expect "agent asks for a price" "$response" "200"
+total=$(field "$response" price.total)
+
+shipment="{\"requestId\":\"$(uuidgen)\",$parcel,\"streetAddress\":\"12 rue des Tests\",
+  \"sender\":{\"idType\":\"CIN\",\"idNumber\":\"CL200001\",\"firstName\":\"Omar\",\"lastName\":\"Client\",
+    \"phone\":\"+212600000002\",\"email\":\"client@trackflow.local\"},
+  \"recipient\":{\"name\":\"Hind Recipient\",\"phone\":\"+212600000003\"}}"
+response=$(send POST /shipment/agent "$agent_token" "$shipment")
+expect "agent creates a shipment from $AGENCY_CODE to $DESTINATION_CODE" "$response" "201"
+tracking_number=$(field "$response" trackingNumber)
+expect_equal "price of the shipment" "$(field "$response" price.total)" "$total"
+
+response=$(send POST /shipment/agent "$agent_token" "$shipment")
+expect "agent sends the same request again" "$response" "200"
+expect_equal "tracking number of the second answer" "$(field "$response" trackingNumber)" "$tracking_number"
+expect_history RECEIVED_AT_AGENCY
+
+response=$(send POST "/shipment/agent/$tracking_number/cancel" "$agent_token")
+expect "agent cancels the shipment" "$response" "200"
+expect_history CANCELED

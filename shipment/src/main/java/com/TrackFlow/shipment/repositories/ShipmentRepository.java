@@ -10,5 +10,6 @@ import java.util.UUID;
 @Repository
 public interface ShipmentRepository extends JpaRepository<Shipment, String> {
     Optional<Shipment> findByTrackingNumber(String trackingNumber);
+    Optional<Shipment> findByRequestId(UUID requestId);
     Optional<Shipment> findByTrackingNumberAndCustomerId(String trackingNumber, UUID customerId);
 }

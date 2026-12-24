@@ -1,10 +1,8 @@
 package com.TrackFlow.shipment;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class ShipmentApplicationTests {
+class ShipmentApplicationTests extends ShipmentIntegrationTest {
 
 	@Test
 	void contextLoads() {

@@ -1,207 +1,131 @@
 package com.TrackFlow.shipment.services.implementations;
 
+import com.TrackFlow.shipment.dtos.clients.CustomerResponse;
 import com.TrackFlow.shipment.dtos.requests.CreateShipmentRequest;
-import com.TrackFlow.shipment.dtos.requests.UpdateStatusRequest;
-import com.TrackFlow.shipment.dtos.response.CustomerResponse;
-import com.TrackFlow.shipment.dtos.response.ShipmentResponse;
-import com.TrackFlow.shipment.entities.OutboxEvent;
+import com.TrackFlow.shipment.dtos.requests.QuoteRequest;
+import com.TrackFlow.shipment.dtos.response.AgentShipmentResponse;
+import com.TrackFlow.shipment.dtos.response.CustomerShipmentResponse;
+import com.TrackFlow.shipment.dtos.response.QuoteResponse;
 import com.TrackFlow.shipment.entities.Shipment;
-import com.TrackFlow.shipment.entities.ShipmentStatusHistory;
-import com.TrackFlow.shipment.entities.enums.ShipmentStatus;
-import com.TrackFlow.shipment.events.ShipmentCreatedEvent;
-import com.TrackFlow.shipment.events.ShipmentStatusChangedEvent;
-import com.TrackFlow.shipment.exceptions.exceptons.InvalidStatusTransitionException;
+import com.TrackFlow.shipment.entities.enums.DeliveryMode;
+import com.TrackFlow.shipment.exceptions.exceptons.InvalidShipmentException;
+import com.TrackFlow.shipment.exceptions.exceptons.ShipmentConflictException;
 import com.TrackFlow.shipment.exceptions.exceptons.ShipmentNotFoundException;
-import com.TrackFlow.shipment.repositories.OutboxEventRepository;
 import com.TrackFlow.shipment.repositories.ShipmentRepository;
+import com.TrackFlow.shipment.security.Agent;
+import com.TrackFlow.shipment.security.CurrentUser;
+import com.TrackFlow.shipment.services.implementations.ShipmentQuoter.Quote;
 import com.TrackFlow.shipment.services.interfaces.ShipmentService;
-import com.TrackFlow.shipment.clients.IdentityClient;
-import com.TrackFlow.shipment.services.interfaces.TrackingNumberGenerator;
-import feign.FeignException;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.resilience.annotation.Retryable;
-import tools.jackson.databind.json.JsonMapper;
-import org.springframework.security.access.AccessDeniedException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
-import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
-@Service
 @Slf4j
-@AllArgsConstructor
+@Service
+@RequiredArgsConstructor
 public class ShipmentServiceImpl implements ShipmentService {
+
+    private static final int MAX_CREATION_TRIES = 3;
+
+    private final CurrentUser currentUser;
+    private final ShipmentQuoter shipmentQuoter;
+    private final CustomerResolver customerResolver;
+    private final ShipmentFactory shipmentFactory;
+    private final ShipmentWriter shipmentWriter;
     private final ShipmentRepository shipmentRepository;
-    private final TrackingNumberGenerator trackingNumberGenerator;
-    private final IdentityClient identityClient;
-    private final OutboxEventRepository outboxEventRepository;
-    private final JsonMapper jsonMapper;
 
     @Override
-    @Transactional
-    @Retryable(includes = FeignException.ServiceUnavailable.class, maxRetries = 2, delay = 2000)
     @PreAuthorize("hasRole('AGENT')")
-    public ShipmentResponse addShipment(CreateShipmentRequest request){
-        log.info("Creating shipment");
+    public QuoteResponse quote(QuoteRequest request) {
+        Agent agent = currentUser.agentWithAgency();
+        Quote quote = shipmentQuoter.quote(
+                agent.agencyId(), request.destinationAgencyId(), request.deliveryMode(), request.weightKg());
+        return new QuoteResponse(quote.route().distanceKm(), quote.price(), quote.expectedDeliveryDate());
+    }
 
-        Shipment shipment = new Shipment();
-        shipment.setTrackingNumber(trackingNumberGenerator.generate());
-        shipment.setOriginAddress(request.originAddress());
-        shipment.setDestinationAddress(request.destinationAddress());
-        shipment.setPickupDate(request.pickupDate());
-        shipment.setWeightKg(BigDecimal.valueOf(request.weightKg()));
+    @Override
+    @PreAuthorize("hasRole('AGENT')")
+    public CreationResult create(CreateShipmentRequest request) {
+        Agent agent = currentUser.agentWithAgency();
+        return findFirstResult(request.requestId(), agent)
+                .orElseGet(() -> createNew(request, agent));
+    }
 
-        log.debug("Calling identity service to resolve customer");
-        CustomerResponse customerResponse = identityClient.getCustomerIdByIdNumber(request.customerDTO());
-        shipment.setCustomerId(customerResponse.customerId());
+    @Override
+    @PreAuthorize("hasRole('AGENT')")
+    public AgentShipmentResponse getForAgent(String trackingNumber) {
+        Shipment shipment = shipmentRepository.findByTrackingNumber(trackingNumber)
+                .orElseThrow(() -> new ShipmentNotFoundException(trackingNumber));
+        return AgentShipmentResponse.from(shipment, currentUser.agent());
+    }
 
-        ShipmentStatusHistory shipmentStatusHistory = createShipmentStatusHistory(shipment, null);
-        shipment.getShipmentStatusHistories().add(shipmentStatusHistory);
-        Shipment saved = shipmentRepository.save(shipment);
-
-        saveOutbox(saved.getTrackingNumber(), "SHIPMENT_CREATED", shipmentCreatedEvent(saved));
-
-        log.info("Shipment created: {}", saved.getTrackingNumber());
-        return toShipmentResponse(saved);
+    @Override
+    @PreAuthorize("hasRole('AGENT')")
+    public AgentShipmentResponse cancel(String trackingNumber) {
+        Agent agent = currentUser.agentWithAgency();
+        return AgentShipmentResponse.from(shipmentWriter.cancel(trackingNumber, agent), agent);
     }
 
     @Override
     @PreAuthorize("hasRole('CUSTOMER')")
-    public ShipmentResponse getShipmentByTrackingNumberForClient(String trackingNumber) {
-        log.info("Customer fetching shipment: {}", trackingNumber);
-        UUID customerId = currentCustomerId();
-        Shipment shipment = shipmentRepository.findByTrackingNumberAndCustomerId(trackingNumber, customerId)
-                .orElseThrow(() -> {
-                    log.warn("Shipment not found for customer: {}", trackingNumber);
-                    return new ShipmentNotFoundException("Shipment not found with tracking number: " + trackingNumber);
-                });
-        return toShipmentResponse(shipment);
+    public CustomerShipmentResponse getForCustomer(String trackingNumber) {
+        return shipmentRepository.findByTrackingNumberAndCustomerId(trackingNumber, currentUser.customerId())
+                .map(CustomerShipmentResponse::from)
+                .orElseThrow(() -> new ShipmentNotFoundException(trackingNumber));
     }
 
-    @Override
-    @PreAuthorize("hasRole('AGENT')")
-    public ShipmentResponse getShipmentByTrackingNumberForAgent(String trackingNumber) {
-        log.info("Agent fetching shipment: {}", trackingNumber);
-        Shipment shipment = shipmentRepository.findByTrackingNumber(trackingNumber)
-                .orElseThrow(() -> {
-                    log.warn("Shipment not found: {}", trackingNumber);
-                    return new ShipmentNotFoundException("Shipment not found with tracking number: " + trackingNumber);
-                });
-        return toShipmentResponse(shipment);
+    /** The network rules come before the identity service, so that a refused shipment never creates a customer. */
+    private CreationResult createNew(CreateShipmentRequest request, Agent agent) {
+        checkStreetAddress(request);
+        Quote quote = shipmentQuoter.quote(
+                agent.agencyId(), request.destinationAgencyId(), request.deliveryMode(), request.weightKg());
+        CustomerResponse sender = customerResolver.resolve(request.sender());
+        return save(request, quote, sender, agent);
     }
 
-    @Override
-    @Transactional
-    @PreAuthorize("hasRole('AGENT')")
-    public ShipmentResponse updateShipmentStatus(UpdateStatusRequest request) {
-        log.info("Updating status of shipment: {}", request.trackingNumber());
-
-        Shipment shipment = shipmentRepository.findByTrackingNumber(request.trackingNumber())
-                .orElseThrow(() -> {
-                    log.warn("Shipment not found: {}", request.trackingNumber());
-                    return new ShipmentNotFoundException("Shipment not found with tracking number: " + request.trackingNumber());
-                });
-
-        ShipmentStatus currentStatus = shipment.getStatus();
-        ShipmentStatus nextStatus = request.status();
-        if (!currentStatus.canTransitionTo(nextStatus)) {
-            log.warn("Invalid status transition for {}: {} -> {}", shipment.getTrackingNumber(), currentStatus, nextStatus);
-            throw new InvalidStatusTransitionException(
-                    "Invalid status transition: " + currentStatus + " -> " + nextStatus
-            );
+    private CreationResult save(CreateShipmentRequest request, Quote quote, CustomerResponse sender, Agent agent) {
+        for (int tryNumber = 1; ; tryNumber++) {
+            Shipment shipment = shipmentFactory.build(request, quote, sender, agent);
+            try {
+                Shipment saved = shipmentWriter.create(shipment, agent);
+                log.info("Shipment created: {}", saved.getTrackingNumber());
+                return new CreationResult(AgentShipmentResponse.from(saved, agent), true);
+            } catch (DataIntegrityViolationException e) {
+                // A simultaneous identical request was saved first
+                Optional<CreationResult> firstResult = findFirstResult(request.requestId(), agent);
+                if (firstResult.isPresent()) {
+                    return firstResult.get();
+                }
+                if (tryNumber == MAX_CREATION_TRIES || !shipmentRepository.existsById(shipment.getTrackingNumber())) {
+                    throw e;
+                }
+                log.warn("Tracking number already used: {}, trying a new one", shipment.getTrackingNumber());
+            }
         }
-
-        shipment.setStatus(nextStatus);
-        ShipmentStatusHistory shipmentStatusHistory = createShipmentStatusHistory(shipment, currentStatus);
-        shipment.getShipmentStatusHistories().add(shipmentStatusHistory);
-
-        saveOutbox(
-                shipment.getTrackingNumber(),
-                "SHIPMENT_STATUS_CHANGED",
-                shipmentStatusChangedEvent(shipment.getTrackingNumber(), shipment.getCustomerId(), currentStatus, nextStatus)
-        );
-        shipmentRepository.flush(); // runs @PreUpdate now, so the response has the new updatedAt
-
-        log.info("Shipment {} status changed: {} -> {}", shipment.getTrackingNumber(), currentStatus, nextStatus);
-        return toShipmentResponse(shipment);
     }
 
-    private void saveOutbox(String aggregateId, String eventType, Object event) {
-        OutboxEvent outbox = new OutboxEvent();
-        outbox.setAggregateType("Shipment");
-        outbox.setAggregateId(aggregateId);
-        outbox.setEventType(eventType);
-        outbox.setPayload(jsonMapper.writeValueAsString(event));
-        outboxEventRepository.save(outbox);
-        log.debug("Outbox event saved: {} for {}", eventType, aggregateId);
+    private Optional<CreationResult> findFirstResult(UUID requestId, Agent agent) {
+        return shipmentRepository.findByRequestId(requestId).map(shipment -> {
+            if (!shipment.getCreatedById().equals(agent.id())) {
+                throw new ShipmentConflictException("This requestId was already used by another agent");
+            }
+            log.info("Request already received, first shipment returned: {}", shipment.getTrackingNumber());
+            return new CreationResult(AgentShipmentResponse.from(shipment, agent), false);
+        });
     }
 
-    private ShipmentResponse toShipmentResponse(Shipment shipment) {
-        return new ShipmentResponse(
-                shipment.getTrackingNumber(),
-                shipment.getOriginAddress(),
-                shipment.getDestinationAddress(),
-                shipment.getPickupDate(),
-                shipment.getEstimatedDeliveryDate(),
-                shipment.getStatus(),
-                shipment.getWeightKg(),
-                shipment.getCreatedAt(),
-                shipment.getUpdatedAt(),
-                shipment.getCustomerId()
-        );
-    }
-
-    private ShipmentStatusHistory createShipmentStatusHistory(Shipment shipment, ShipmentStatus from) {
-        ShipmentStatusHistory shipmentStatusHistory = new ShipmentStatusHistory();
-        shipmentStatusHistory.setFromStatus(from);
-        shipmentStatusHistory.setShipment(shipment);
-        shipmentStatusHistory.setToStatus(shipment.getStatus());
-        return shipmentStatusHistory;
-    }
-
-    private UUID currentCustomerId() {
-        Jwt jwt = (Jwt) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        String claim = jwt.getClaimAsString("customerId");
-        if (claim == null) {
-            log.warn("Missing customerId claim in JWT");
-            throw new AccessDeniedException("Missing customerId claim");
+    private void checkStreetAddress(CreateShipmentRequest request) {
+        boolean home = request.deliveryMode() == DeliveryMode.HOME;
+        if (home && request.streetAddress() == null) {
+            throw new InvalidShipmentException("streetAddress is required when the delivery mode is HOME");
         }
-        return UUID.fromString(claim);
-    }
-
-    private ShipmentCreatedEvent shipmentCreatedEvent(Shipment shipment) {
-        return new ShipmentCreatedEvent(
-                UUID.randomUUID(),
-                shipment.getTrackingNumber(),
-                shipment.getCustomerId(),
-                shipment.getOriginAddress(),
-                shipment.getDestinationAddress(),
-                shipment.getPickupDate(),
-                shipment.getWeightKg(),
-                shipment.getStatus(),
-                Instant.now()
-        );
-    }
-
-    private ShipmentStatusChangedEvent shipmentStatusChangedEvent(
-            String trackingNumber,
-            UUID customerId,
-            ShipmentStatus previousStatus,
-            ShipmentStatus newStatus
-    ) {
-        return new ShipmentStatusChangedEvent(
-                UUID.randomUUID(),
-                trackingNumber,
-                customerId,
-                previousStatus,
-                newStatus,
-                Instant.now()
-        );
+        if (!home && request.streetAddress() != null) {
+            throw new InvalidShipmentException("streetAddress is not allowed when the delivery mode is AGENCY");
+        }
     }
 }

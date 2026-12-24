@@ -37,6 +37,7 @@ public class JwtService {
                 .subject(user.getEmail())
                 .claim("roles", List.of(user.getRole().name()))
                 .claim("name", user.getFirstName() + " " + user.getLastName())
+                .claim("userId", user.getId().toString())
                 .claim("customerId", customer == null ? null : customer.getId().toString())
                 .claim("agencyId", user.getAgencyId() == null ? null : user.getAgencyId().toString())
                 .claim("cityCode", user.getCityCode())

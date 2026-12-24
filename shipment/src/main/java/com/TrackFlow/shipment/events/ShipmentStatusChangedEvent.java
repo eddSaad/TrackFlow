@@ -11,6 +11,9 @@ public record ShipmentStatusChangedEvent(
         UUID customerId,
         ShipmentStatus previousStatus,
         ShipmentStatus newStatus,
+        String place,
+        String cityCode,
+        String changedByName,
         Instant occurredAt
 ) {
 }

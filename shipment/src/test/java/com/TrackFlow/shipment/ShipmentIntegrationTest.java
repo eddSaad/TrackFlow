@@ -1,0 +1,180 @@
+package com.TrackFlow.shipment;
+
+import com.TrackFlow.shipment.clients.IdentityClient;
+import com.TrackFlow.shipment.clients.NetworkClient;
+import com.TrackFlow.shipment.dtos.clients.AgencyResponse;
+import com.TrackFlow.shipment.dtos.clients.CustomerResponse;
+import com.TrackFlow.shipment.dtos.clients.DistanceResponse;
+import com.TrackFlow.shipment.events.OutboxRelay;
+import com.TrackFlow.shipment.repositories.OutboxEventRepository;
+import com.TrackFlow.shipment.repositories.ShipmentRepository;
+import com.TrackFlow.shipment.services.interfaces.TrackingNumberGenerator;
+import com.jayway.jsonpath.JsonPath;
+import feign.FeignException;
+import feign.Request;
+import feign.RequestTemplate;
+import feign.Response;
+import feign.RetryableException;
+import feign.Target;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Shared set-up: real security rules and real transactions on H2, on Wednesday 23 December 2026 at 14:00.
+ * Only the other services and the sending to Kafka are mocked.
+ * The tests are not transactional, so a commit or a rollback of the application is really seen.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Import(ShipmentIntegrationTest.ClockConfiguration.class)
+abstract class ShipmentIntegrationTest {
+
+    protected static final String AGENT_API = "/v1/api/shipment/agent";
+    protected static final UUID GUELIZ = UUID.randomUUID();
+    protected static final UUID MAARIF = UUID.randomUUID();
+    protected static final UUID CLOSED_AGENCY = UUID.randomUUID();
+    protected static final UUID CUSTOMER_ID = UUID.randomUUID();
+
+    protected static final JwtRequestPostProcessor SARA = agent("Sara Agent", GUELIZ);
+    protected static final JwtRequestPostProcessor AGENT_OF_MAARIF = agent("Nadia Other", MAARIF);
+
+    @TestConfiguration
+    static class ClockConfiguration {
+        @Bean
+        @Primary
+        Clock fixedClock() {
+            ZoneId zone = ZoneId.of("Africa/Casablanca");
+            return Clock.fixed(LocalDateTime.of(2026, 12, 23, 14, 0).atZone(zone).toInstant(), zone);
+        }
+    }
+
+    @Autowired
+    protected MockMvc mockMvc;
+    @Autowired
+    protected ShipmentRepository shipmentRepository;
+    @Autowired
+    protected OutboxEventRepository outboxEventRepository;
+    @Autowired
+    protected JdbcTemplate jdbcTemplate;
+    @MockitoSpyBean
+    protected TrackingNumberGenerator trackingNumberGenerator;
+    @MockitoBean
+    protected IdentityClient identityClient;
+    @MockitoBean
+    protected NetworkClient networkClient;
+    @MockitoBean
+    private OutboxRelay outboxRelay;
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
+
+    @BeforeEach
+    void prepareDatabaseAndServices() {
+        outboxEventRepository.deleteAll();
+        shipmentRepository.deleteAll();
+        when(networkClient.getAgency(GUELIZ)).thenReturn(new AgencyResponse(GUELIZ, "Agence Guéliz", "MAR", true));
+        when(networkClient.getAgency(MAARIF)).thenReturn(new AgencyResponse(MAARIF, "Agence Maârif", "CAS", true));
+        when(networkClient.getAgency(CLOSED_AGENCY))
+                .thenReturn(new AgencyResponse(CLOSED_AGENCY, "Agence fermée", "CAS", false));
+        when(networkClient.getDistance("MAR", "CAS")).thenReturn(new DistanceResponse(285));
+        when(networkClient.getDistance("MAR", "MAR")).thenReturn(new DistanceResponse(0));
+        when(identityClient.findOrCreateCustomer(any()))
+                .thenReturn(new CustomerResponse(CUSTOMER_ID, "Omar", "Client", "+212600000002"));
+    }
+
+    protected static JwtRequestPostProcessor agent(String name, UUID agencyId) {
+        UUID userId = UUID.randomUUID();
+        return jwt().authorities(new SimpleGrantedAuthority("ROLE_AGENT")).jwt(token -> {
+            token.claim("userId", userId.toString()).claim("name", name);
+            if (agencyId != null) {
+                token.claim("agencyId", agencyId.toString());
+            }
+        });
+    }
+
+    protected static JwtRequestPostProcessor customer(UUID customerId) {
+        return jwt().authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"))
+                .jwt(token -> token.claim("customerId", customerId.toString()));
+    }
+
+    protected static String creationBody(UUID requestId, UUID destinationAgencyId, String deliveryMode,
+                                         String streetAddress, String weightKg) {
+        return """
+                {"requestId":"%s",
+                 "sender":{"idType":"CIN","idNumber":"CL200001","firstName":"Omar","lastName":"Client",
+                           "phone":"+212600000002","email":"client@example.com"},
+                 "recipient":{"name":"Hind Recipient","phone":"0611111111","email":"hind@example.com"},
+                 "destinationAgencyId":"%s","deliveryMode":"%s","streetAddress":%s,"weightKg":%s}"""
+                .formatted(requestId, destinationAgencyId, deliveryMode,
+                        streetAddress == null ? null : '"' + streetAddress + '"', weightKg);
+    }
+
+    protected static String homeDeliveryBody(UUID requestId) {
+        return creationBody(requestId, MAARIF, "HOME", "12 rue des Tests", "12");
+    }
+
+    protected ResultActions postAs(JwtRequestPostProcessor user, String path, String body) throws Exception {
+        return mockMvc.perform(post(AGENT_API + path).with(user).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    protected ResultActions create(JwtRequestPostProcessor user, String body) throws Exception {
+        return postAs(user, "", body);
+    }
+
+    protected ResultActions readAs(JwtRequestPostProcessor user, String trackingNumber) throws Exception {
+        return mockMvc.perform(get(AGENT_API + "/" + trackingNumber).with(user));
+    }
+
+    /** A new shipment of Sara, from Guéliz to Maârif. */
+    protected String createdTrackingNumber() throws Exception {
+        return trackingNumber(create(SARA, homeDeliveryBody(UUID.randomUUID())).andExpect(status().isCreated()));
+    }
+
+    protected static String trackingNumber(ResultActions result) throws Exception {
+        return JsonPath.read(result.andReturn().getResponse().getContentAsString(), "$.trackingNumber");
+    }
+
+    protected static FeignException answer(int status, Class<?> client, String service) {
+        return FeignException.errorStatus("call",
+                Response.builder().status(status).request(request(client, service)).headers(Map.of()).build());
+    }
+
+    protected static FeignException noAnswer(Class<?> client, String service) {
+        return new RetryableException(-1, "timeout", Request.HttpMethod.GET, (Long) null, request(client, service));
+    }
+
+    private static Request request(Class<?> client, String service) {
+        RequestTemplate template = new RequestTemplate();
+        template.feignTarget(new Target.HardCodedTarget<>(client, service, "http://" + service));
+        return Request.create(Request.HttpMethod.GET, "/", Map.of(), null, template);
+    }
+}

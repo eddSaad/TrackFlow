@@ -3,6 +3,7 @@ package com.TrackFlow.tracking.entities;
 
 import com.TrackFlow.tracking.entities.enums.ShipmentStatus;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.Id;
@@ -14,7 +15,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Document(collection = "TrackingEvent")
-@Data @NoArgsConstructor @AllArgsConstructor
+@Data @Builder @NoArgsConstructor @AllArgsConstructor
 public class TrackingEvent {
 
     @Id
@@ -25,5 +26,9 @@ public class TrackingEvent {
     @Field(write = Field.Write.NON_NULL)
     private ShipmentStatus previousStatus;
     private ShipmentStatus newStatus;
+    /** Name of the agency. */
+    private String place;
+    private String cityCode;
+    private String changedByName;
     private Instant occurredAt;
 }

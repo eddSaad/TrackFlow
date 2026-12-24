@@ -1,6 +1,6 @@
 # TrackFlow
 
-Shipment tracking platform for a fictional logistics company. Agents register shipments and update their status, customers follow their own parcels, and every status change is recorded as an event and turned into a tracking timeline.
+Shipment tracking platform for a fictional logistics company. Agents register shipments, customers follow their own parcels, and every status change is recorded as an event and turned into a tracking timeline.
 
 The backend is split into independent Spring Boot microservices behind an API gateway. Services communicate through Kafka events and direct REST calls.
 
@@ -24,6 +24,8 @@ The backend is split into independent Spring Boot microservices behind an API ga
    └──────────────┘
 ```
 
+`identity` and `shipment` also call `network` with REST: `identity` to check where an employee works, `shipment` to check the agencies and measure the distance.
+
 | Service | Port | Role | Storage |
 |---|---|---|---|
 | `gateway` | 8083 | Single entry point: JWT validation, routing, circuit breakers, CORS, correlation ID | none |
@@ -39,32 +41,52 @@ Infrastructure for local development (`docker-compose.yaml`): Oracle Free, Kafka
 ## Features
 
 **Shipments** (`shipment`)
-- An agent creates a shipment for a customer identified by ID type (`CIN` / `PASSPORT`) and ID number. The customer is looked up in `identity`, or created if unknown (`find-or-create`).
-- Unique tracking number in the format `TF-<yyyyMMdd>-<8 hex characters>`. The call to `identity` is retried twice when it answers 503.
-- Estimated delivery date: creation date + 15 days (fixed).
+- An agent searches the customer by ID type (`CIN` / `PASSPORT`) and ID number, asks for a price, then creates the shipment. The origin is always the agency of the agent (`agencyId` claim).
+- The server sets the price, the date, the origin and the status. They are never read from the request.
+- `shipment` first checks both agencies and gets the distance from `network`, then finds or creates the sender in `identity`. A refused shipment never creates a customer. Each of these two steps is tried again twice when the service answers 503.
+- The names of the agencies and the sender are copied in the shipment, so reading a shipment needs no other service.
+- Each creation has a `requestId` chosen by the client. The same request sent again, even at the same moment, returns the first shipment (HTTP 200 instead of 201).
+- Unique tracking number in the format `TF-<yyyyMMdd>-<8 hex characters>`. When a number is already used, the creation tries a new one, 3 tries at most.
+- Price in MAD (`shipment.pricing.*` in `application.properties`):
+
+  | Part | Amount |
+  |---|---|
+  | Base, first 5 kg included | 25 |
+  | Distance | 10 per 300 km started, 0 for 0 km |
+  | Extra weight | 3 per kg started above 5 kg |
+  | Home delivery | 20 |
+
+  Example: 12 kg from Marrakech to Casablanca (285 km), delivered at home: 25 + 10 + 21 + 20 = 76 MAD.
+- Expected delivery date (`shipment.delivery.*`): 1 day of preparation, 1 day per 400 km started and 1 day for a home delivery. Sundays do not count. After 17:00 (Africa/Casablanca) or on a Sunday, the reception counts from the next day that is not a Sunday.
 - Status lifecycle enforced in the domain model; an invalid transition returns HTTP 409.
 
   ```
-  CREATED          → PICKED_UP, CANCELED
-  PICKED_UP        → IN_TRANSIT, FAILED
-  IN_TRANSIT       → OUT_FOR_DELIVERY, FAILED
-  OUT_FOR_DELIVERY → DELIVERED, FAILED
-  FAILED           → OUT_FOR_DELIVERY, RETURNED
+  CREATED (collected at home, later phase) → AT_ORIGIN_WAREHOUSE
+  RECEIVED_AT_AGENCY       → AT_ORIGIN_WAREHOUSE, CANCELED
+  AT_ORIGIN_WAREHOUSE      → IN_TRANSIT, OUT_FOR_DELIVERY, READY_TO_COLLECT, CANCELED
+  IN_TRANSIT               → AT_DESTINATION_WAREHOUSE
+  AT_DESTINATION_WAREHOUSE → OUT_FOR_DELIVERY, READY_TO_COLLECT, RETURNING
+  OUT_FOR_DELIVERY         → DELIVERED, DELIVERY_FAILED
+  DELIVERY_FAILED          → AT_DESTINATION_WAREHOUSE
+  READY_TO_COLLECT         → DELIVERED, RETURNING
+  RETURNING                → RETURNED
   ```
-- Every transition is stored in a status history table. Optimistic locking (`@Version`) on the shipment.
+- For now an agent can only create a shipment and cancel it. Only the agents of the origin agency can cancel; `allowedActions` in the response tells what the agent can do.
+- Every transition is stored in a status history table, with the place, the city and the employee. Optimistic locking (`@Version`) on the shipment.
 - Customers can only read their own shipments (the shipment is looked up by tracking number **and** the `customerId` claim of the JWT).
 
 **Events** (`shipment` → Kafka → `tracking`)
 - Topics: `shipment.created`, `shipment.status-changed`, keyed by tracking number (ordering per shipment).
 - Transactional outbox: the event is saved in the same transaction as the shipment, then a relay sends it to Kafka every 2 seconds. Producer: `acks=all`, idempotence enabled.
+- The events carry the status, the place, the city code and the name of the employee. They never contain the recipient, a phone, an email or an address.
 - `tracking` stores one `TrackingEvent` document per event, using the `eventId` as the document id. A replayed event raises a duplicate-key error and is ignored.
 - Failed consumption: retried 3 times with a 1 second back-off, then sent to the dead-letter topics `shipment.created.DLT` and `shipment.status-changed.DLT`.
-- Timeline endpoints return events ordered by time; customers only see the timeline of their own shipments.
+- Timeline endpoints return events ordered by time; customers only see the timeline of their own shipments, without the agency and the employee.
 
 **Identity** (`identity`)
 - Roles:
 
-  | Role | Works in | JWT claims, besides `sub`, `roles` and `name` |
+  | Role | Works in | JWT claims, besides `sub`, `roles`, `name` and `userId` |
   |---|---|---|
   | `ADMIN` | everywhere | |
   | `AGENT` | one agency | `agencyId`, `cityCode` (city of the agency) |
@@ -72,6 +94,7 @@ Infrastructure for local development (`docker-compose.yaml`): Oracle Free, Kafka
   | `DELIVERY_PERSON` | one city, with a `driverType`: `MOTORBIKE`, `VAN` or `INTERCITY` | `cityCode`, `driverType` |
   | `CUSTOMER` | | `customerId` |
   | `SERVICE` | calls between services only | |
+- Customers are identified by ID type and ID number, trimmed and in capitals. When the ID is known, `find-or-create` needs the same names (capitals, accents and extra spaces are ignored), else 409; then it saves the new phone, and the new email if one is given. The login email never changes.
 - Login with email and password, for accounts that are enabled **and** activated. Emails are trimmed and saved in lower case.
 - Staff accounts are created by an admin, without password. The agency or city is checked in `network`: when it is down, the answer is 503 and nothing is saved. The employee receives an invitation by email, then chooses a password with a code.
 - Password by email, for staff activation and forgotten passwords: 6-digit code valid 5 minutes and usable once, ended by 5 wrong tries. At most one code per minute and 5 per hour for each account. The answers never reveal whether an account exists.
@@ -116,10 +139,12 @@ All paths below are called through the gateway.
 | POST | `/v1/api/auth/registration/verify-code` | public | Check the 6-digit code |
 | POST | `/v1/api/auth/registration/resend-code` | public | Send a new code |
 | POST | `/v1/api/auth/registration/complete` | public | Create the user account |
-| POST | `/v1/api/customer/find-or-create` | `AGENT` | Find or create a customer by ID |
-| POST | `/v1/api/shipment/agent/add-shipment` | `AGENT` | Create a shipment |
-| GET | `/v1/api/shipment/agent/{trackingNumber}` | `AGENT` | Read any shipment |
-| PATCH | `/v1/api/shipment/agent/updateStatus` | `AGENT` | Change a shipment status |
+| POST | `/v1/api/customer/search` | `AGENT` | Find a customer by ID; 404 when unknown |
+| POST | `/v1/api/customer/find-or-create` | `AGENT` | Find or create a customer by ID; 409 when the ID belongs to another name |
+| POST | `/v1/api/shipment/agent/quote` | `AGENT` | Distance, price and expected delivery date; saves nothing |
+| POST | `/v1/api/shipment/agent` | `AGENT` | Create a shipment; the same `requestId` returns the first one |
+| GET | `/v1/api/shipment/agent/{trackingNumber}` | `AGENT` | Read any shipment, with the `allowedActions` of the agent |
+| POST | `/v1/api/shipment/agent/{trackingNumber}/cancel` | `AGENT` of the origin agency | Cancel a shipment before it leaves the origin warehouse |
 | GET | `/v1/api/shipment/client/{trackingNumber}` | `CUSTOMER` | Read one of your own shipments |
 | GET | `/v1/api/tracking/agent/shipment-historique/{trackingNumber}` | `AGENT` | Full timeline |
 | GET | `/v1/api/tracking/customer/shipment-historique/{trackingNumber}` | `CUSTOMER` | Timeline of your own shipment |
@@ -142,18 +167,18 @@ All paths below are called through the gateway.
 | Area | Implementation |
 |---|---|
 | Passwords | BCrypt |
-| Tokens | JWT signed with an HMAC key. Claims: `sub`, `roles`, `name`, the claims of the role (see Identity), expiry (default 1 hour) |
+| Tokens | JWT signed with an HMAC key. Claims: `sub`, `roles`, `name`, `userId`, the claims of the role (see Identity), expiry (default 1 hour) |
 | Defense in depth | The gateway validates the JWT, then each service validates it again as an OAuth2 resource server and enforces roles (URL rules + `@PreAuthorize`). Anything not explicitly allowed is denied at the gateway. |
-| Service-to-service | `identity` calls `notification` and `network` with a short-lived service token (`SERVICE` role). `shipment` forwards the caller's JWT to `identity`. |
+| Service-to-service | `identity` calls `notification` and `network` with a short-lived service token (`SERVICE` role). `shipment` forwards the caller's JWT to `identity` and `network`. |
 | Data isolation | Customer reads filter on the `customerId` claim (shipments and tracking). Another customer's tracking number returns 404. |
 | Codes by email | 6 digits, `SecureRandom`, hashed at rest, 5-minute expiry, usable once, 5 wrong tries at most. Emails are masked in the responses. |
 | Sessions | Stateless, CSRF disabled |
 | Errors | JSON error bodies through custom authentication-entry-point and access-denied handlers, plus a global exception handler per service |
-| Log hygiene | The gateway only accepts correlation IDs matching `[A-Za-z0-9_-]{1,64}` |
+| Log hygiene | No personal data in the logs, only ids, tracking numbers and statuses. The gateway only accepts correlation IDs matching `[A-Za-z0-9_-]{1,64}` |
 
 ## Getting started
 
-Prerequisites: Java 21, Docker and Docker Compose.
+Prerequisites: Java 21.0.13 or later (older versions still have Morocco at UTC+1, which gives wrong delivery dates), Docker and Docker Compose.
 
 1. Start the infrastructure:
 
@@ -202,7 +227,7 @@ Prerequisites: Java 21, Docker and Docker Compose.
    scripts/start-backend.sh identity network notification gateway
    ```
 
-   With all the services running, `scripts/smoke-test.sh` checks the main path: the admin creates an agent, the agent chooses a password with the code received in Mailpit, then creates a shipment.
+   With all the services running, `scripts/smoke-test.sh` checks the main path: the admin creates an agent, the agent chooses a password with the code received in Mailpit, searches a customer, asks for a price, creates a shipment, then cancels it.
 
 4. Stop it:
 
@@ -224,9 +249,9 @@ To run one service alone, use `./mvnw spring-boot:run` from its folder.
 ./mvnw test      # from each service folder
 ```
 
-- `identity`: staff, password, login, customer activation and JWT tests, on H2 with real transactions.
-- `shipment`: unit tests for the service and the request validation, plus integration tests for event publishing and retry.
-- `tracking`: controller, service and exception handler tests, plus a Kafka consumer integration test using Testcontainers (Kafka, MongoDB).
+- `identity`: customer, staff, password, login, customer activation and JWT tests, on H2 with real transactions.
+- `shipment`: price, date and status unit tests, plus API tests on H2 (quote, creation, cancel, access); the other services and Kafka are mocked.
+- `tracking`: controller, service and exception handler tests. `TrackingApplicationTests` needs the local MongoDB. The Kafka consumer test uses Testcontainers (Kafka, MongoDB) and runs only with `./mvnw test -Dtest=ShipmentEventConsumerIT`.
 - `network`: API, security, distance and starting data tests on H2.
 - `gateway`: application context test and route tests (`network`, `staff`).
 - `notification`: email tests.

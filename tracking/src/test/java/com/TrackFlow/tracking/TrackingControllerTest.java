@@ -1,7 +1,8 @@
 package com.TrackFlow.tracking;
 
 import com.TrackFlow.tracking.controllers.TrackingController;
-import com.TrackFlow.tracking.dtos.TrackingEventResponse;
+import com.TrackFlow.tracking.dtos.AgentTrackingEventResponse;
+import com.TrackFlow.tracking.dtos.CustomerTrackingEventResponse;
 import com.TrackFlow.tracking.entities.enums.ShipmentStatus;
 import com.TrackFlow.tracking.exceptions.customeExcepions.TrackingNotFoundException;
 import com.TrackFlow.tracking.security.CustomAccessDeniedHandler;
@@ -48,21 +49,20 @@ class TrackingControllerTest {
 
     private final UUID customerId = UUID.randomUUID();
 
-    private List<TrackingEventResponse> sample() {
-        return List.of(new TrackingEventResponse("TF1", null, ShipmentStatus.CREATED, Instant.now()));
-    }
-
     @Test
     void customer_withRoleAndClaim_returns200() throws Exception {
         when(trackingService.getShipmentHistorizesByTrackingNumberForCustomer("TF1", customerId))
-                .thenReturn(sample());
+                .thenReturn(List.of(new CustomerTrackingEventResponse(
+                        null, ShipmentStatus.RECEIVED_AT_AGENCY, "MAR", Instant.now())));
 
         mockMvc.perform(get(CUSTOMER_URL)
                         .with(jwt().jwt(j -> j.claim("customerId", customerId.toString()))
                                 .authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].trackingNumber").value("TF1"))
-                .andExpect(jsonPath("$[0].newStatus").value("CREATED"));
+                .andExpect(jsonPath("$[0].newStatus").value("RECEIVED_AT_AGENCY"))
+                .andExpect(jsonPath("$[0].cityCode").value("MAR"))
+                .andExpect(jsonPath("$[0].place").doesNotExist())
+                .andExpect(jsonPath("$[0].changedByName").doesNotExist());
     }
 
     @Test
@@ -110,12 +110,18 @@ class TrackingControllerTest {
 
     @Test
     void agent_withRole_returns200() throws Exception {
-        when(trackingService.getShipmentHistorizesByTrackingNumberForAgent("TF1")).thenReturn(sample());
+        when(trackingService.getShipmentHistorizesByTrackingNumberForAgent("TF1"))
+                .thenReturn(List.of(new AgentTrackingEventResponse(ShipmentStatus.RECEIVED_AT_AGENCY,
+                        ShipmentStatus.CANCELED, "Agence Guéliz", "MAR", "Sara Agent", Instant.now())));
 
         mockMvc.perform(get(AGENT_URL)
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_AGENT"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].trackingNumber").value("TF1"));
+                .andExpect(jsonPath("$[0].previousStatus").value("RECEIVED_AT_AGENCY"))
+                .andExpect(jsonPath("$[0].newStatus").value("CANCELED"))
+                .andExpect(jsonPath("$[0].place").value("Agence Guéliz"))
+                .andExpect(jsonPath("$[0].cityCode").value("MAR"))
+                .andExpect(jsonPath("$[0].changedByName").value("Sara Agent"));
     }
 
     @Test

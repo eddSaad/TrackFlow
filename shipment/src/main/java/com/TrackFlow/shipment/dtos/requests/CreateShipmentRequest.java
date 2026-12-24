@@ -1,16 +1,25 @@
 package com.TrackFlow.shipment.dtos.requests;
 
 import com.TrackFlow.shipment.dtos.entitiesDTO.CustomerDTO;
+import com.TrackFlow.shipment.entities.enums.DeliveryMode;
+import com.TrackFlow.shipment.validation.WeightKg;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
-import java.time.LocalDate;
+import java.math.BigDecimal;
+import java.util.UUID;
 
 public record CreateShipmentRequest(
-        @NotBlank @Size(max = 255) String originAddress,
-        @NotBlank @Size(max = 255) String destinationAddress,
-        @NotNull @FutureOrPresent LocalDate pickupDate,
-        @NotNull @Positive Double weightKg,
-        @NotNull @Valid CustomerDTO customerDTO
-        ) {
+        @NotNull UUID requestId,
+        @NotNull @Valid CustomerDTO sender,
+        @NotNull @Valid RecipientRequest recipient,
+        @NotNull UUID destinationAgencyId,
+        @NotNull DeliveryMode deliveryMode,
+        @Size(max = 255) String streetAddress,
+        @NotNull @WeightKg BigDecimal weightKg
+) {
+    public CreateShipmentRequest {
+        streetAddress = streetAddress == null || streetAddress.isBlank() ? null : streetAddress.trim();
+    }
 }

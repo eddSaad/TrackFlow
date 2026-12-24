@@ -1,7 +1,9 @@
 package com.TrackFlow.shipment.exceptions;
 
 import com.TrackFlow.shipment.dtos.exceptions.ExceptionDTO;
+import com.TrackFlow.shipment.exceptions.exceptons.InvalidShipmentException;
 import com.TrackFlow.shipment.exceptions.exceptons.InvalidStatusTransitionException;
+import com.TrackFlow.shipment.exceptions.exceptons.ShipmentConflictException;
 import com.TrackFlow.shipment.exceptions.exceptons.ShipmentNotFoundException;
 import feign.FeignException;
 import lombok.extern.slf4j.Slf4j;
@@ -10,8 +12,9 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authorization.AuthorizationDeniedException;
-import org.springframework.security.oauth2.jwt.JwtException;
+import org.springframework.util.StringUtils;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -19,7 +22,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-import org.springframework.security.access.AccessDeniedException;
 import java.time.Instant;
 import java.util.stream.Collectors;
 
@@ -60,9 +62,14 @@ public class GlobalExceptionHandler {
                 .body(new ExceptionDTO(Instant.now(), ex.getMessage()));
     }
 
+    @ExceptionHandler(InvalidShipmentException.class)
+    public ResponseEntity<ExceptionDTO> handleInvalidShipment(InvalidShipmentException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ExceptionDTO(Instant.now(), ex.getMessage()));
+    }
 
-    @ExceptionHandler(InvalidStatusTransitionException.class)
-    public ResponseEntity<ExceptionDTO> handleInvalidStatusTransition(InvalidStatusTransitionException ex){
+    @ExceptionHandler({InvalidStatusTransitionException.class, ShipmentConflictException.class})
+    public ResponseEntity<ExceptionDTO> handleConflict(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ExceptionDTO(Instant.now(), ex.getMessage()));
     }
@@ -73,18 +80,16 @@ public class GlobalExceptionHandler {
                 .body(new ExceptionDTO(Instant.now(), "Endpoint not found"));
     }
 
-
     @ExceptionHandler(AuthorizationDeniedException.class)
     public ResponseEntity<ExceptionDTO> handleAuthorizationDenied(AuthorizationDeniedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(new ExceptionDTO(Instant.now(), "Access denied"));
     }
 
-
-
+    // The exception is not logged because its message can contain the refused values
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ExceptionDTO> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
-        log.error("Database integrity violation", ex);
+        log.warn("Request refused by a database constraint");
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ExceptionDTO(Instant.now(), "Database constraint violation"));
     }
@@ -96,25 +101,27 @@ public class GlobalExceptionHandler {
                 .body(new ExceptionDTO(Instant.now(), "Shipment was modified by another user"));
     }
 
-
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ExceptionDTO> handleAccessDenied(AccessDeniedException ex){
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(new ExceptionDTO(Instant.now(), ex.getMessage()));
     }
+
     @ExceptionHandler(FeignException.class)
-    public ResponseEntity<ExceptionDTO> handleIdentityFailure(FeignException ex) {
-        log.warn("Identity service call failed with status {}", ex.status());
+    public ResponseEntity<ExceptionDTO> handleFeign(FeignException ex) {
+        String service = StringUtils.capitalize(ex.request().requestTemplate().feignTarget().name()) + " service";
+        log.warn("{} call failed with status {}", service, ex.status());
 
         // Feign reports a negative status when no HTTP response was received
         boolean unavailable = ex.status() < 0 || ex.status() == HttpStatus.SERVICE_UNAVAILABLE.value();
         if (unavailable) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body(new ExceptionDTO(Instant.now(), "Identity service unavailable"));
+                    .body(new ExceptionDTO(Instant.now(), service + " unavailable"));
         }
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
-                .body(new ExceptionDTO(Instant.now(), "Identity service call failed"));
+                .body(new ExceptionDTO(Instant.now(), service + " call failed"));
     }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ExceptionDTO> handleException(Exception ex) {
         log.error("Unhandled exception", ex);

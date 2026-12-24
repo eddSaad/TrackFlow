@@ -25,7 +25,6 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import feign.FeignException;
 import feign.RetryableException;
-import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.AccessDeniedException;
 import java.time.Instant;
 import java.util.stream.Collectors;
@@ -130,7 +129,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
-    public ResponseEntity<ExceptionDTO> handleNotFound(NoResourceFoundException ex) {
+    public ResponseEntity<ExceptionDTO> handleNoResourceFound(NoResourceFoundException ex) {
         return buildResponse(HttpStatus.NOT_FOUND, "Resource not found");
     }
 
@@ -169,12 +168,12 @@ public class GlobalExceptionHandler {
         return refuse(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
-    @ExceptionHandler(StaffNotFoundException.class)
-    public ResponseEntity<ExceptionDTO> handleStaffNotFound(StaffNotFoundException ex) {
+    @ExceptionHandler({StaffNotFoundException.class, CustomerNotFoundException.class})
+    public ResponseEntity<ExceptionDTO> handleNotFound(RuntimeException ex) {
         return refuse(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
-    @ExceptionHandler({StaffConflictException.class, EmailRequiredException.class})
+    @ExceptionHandler({StaffConflictException.class, EmailRequiredException.class, CustomerNameMismatchException.class})
     public ResponseEntity<ExceptionDTO> handleConflict(RuntimeException ex) {
         return refuse(HttpStatus.CONFLICT, ex.getMessage());
     }

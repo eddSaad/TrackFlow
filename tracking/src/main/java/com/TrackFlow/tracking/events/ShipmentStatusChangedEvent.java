@@ -1,6 +1,5 @@
 package com.TrackFlow.tracking.events;
 
-
 import com.TrackFlow.tracking.entities.enums.ShipmentStatus;
 
 import java.time.Instant;
@@ -12,6 +11,9 @@ public record ShipmentStatusChangedEvent(
         UUID customerId,
         ShipmentStatus previousStatus,
         ShipmentStatus newStatus,
+        String place,
+        String cityCode,
+        String changedByName,
         Instant occurredAt
 ) {
 }

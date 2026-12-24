@@ -28,6 +28,7 @@ class JwtServiceTest {
 
         assertThat(claims(user))
                 .containsEntry("roles", List.of("AGENT"))
+                .containsEntry("userId", user.getId().toString())
                 .containsEntry("name", "Sara Test")
                 .containsEntry("agencyId", agencyId.toString())
                 .containsEntry("cityCode", "MAR")
@@ -60,6 +61,7 @@ class JwtServiceTest {
 
     private User user(Role role) {
         User user = new User();
+        user.setId(UUID.randomUUID());
         user.setFirstName("Sara");
         user.setLastName("Test");
         user.setEmail("sara@example.com");
