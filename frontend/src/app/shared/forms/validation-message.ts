@@ -8,8 +8,10 @@ export interface ValidationMessage {
 const TRANSLATED_KINDS = [
   'required',
   'email',
-  'pastDate',
   'notPositive',
+  'tooHeavy',
+  'tooManyDecimals',
+  'ownAgency',
   'phone',
   'internationalPhone',
   'latinName',

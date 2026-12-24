@@ -5,6 +5,7 @@ import { toQuery } from '../http/query';
 import { Agency, AgencyFilter, AgencyUpdate, City, NewAgency, Region } from './network.models';
 
 const BASE_URL = '/v1/api/network';
+const AGENCIES_URL = `${BASE_URL}/agencies`;
 const ADMIN_AGENCIES_URL = `${BASE_URL}/admin/agencies`;
 
 @Injectable({ providedIn: 'root' })
@@ -19,6 +20,16 @@ export class NetworkApi {
     return this.http.get<City[]>(`${BASE_URL}/cities`);
   }
 
+  activeAgencies(city: string): Observable<Agency[]> {
+    return this.http.get<Agency[]>(AGENCIES_URL, { params: { city } });
+  }
+
+  /** Also finds a deactivated agency. */
+  agency(id: string): Observable<Agency> {
+    return this.http.get<Agency>(`${AGENCIES_URL}/${encodeURIComponent(id)}`);
+  }
+
+  /** Every agency, for the administrators. */
   agencies(filter: AgencyFilter = { city: '', active: null }): Observable<Agency[]> {
     return this.http.get<Agency[]>(ADMIN_AGENCIES_URL, { params: toQuery({ ...filter }) });
   }

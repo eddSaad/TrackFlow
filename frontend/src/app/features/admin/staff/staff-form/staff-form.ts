@@ -42,7 +42,7 @@ type Translate = (key: string) => string;
     TranslocoDirective,
   ],
   templateUrl: './staff-form.html',
-  styleUrl: '../../form.scss',
+  styleUrl: '../../../../shared/forms/form.scss',
 })
 export class StaffForm {
   private readonly staffApi = inject(StaffApi);

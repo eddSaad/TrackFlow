@@ -1,103 +1,21 @@
-<ng-container *transloco="let t; prefix: 'agent.create'">
-  <app-page-header [heading]="t('title')" />
+<ng-container *transloco="let t">
+  <app-page-header [heading]="t('agent.create.title')" />
   <main class="page">
-    @if (created(); as shipment) {
-      <app-shipment-created [shipment]="shipment" (createAnother)="createAnother()" />
+    @if (!agencyId()) {
+      <app-notice
+        icon="alert"
+        tone="warning"
+        [heading]="t('agent.noAgency.title')"
+        [text]="t('agent.noAgency.text')"
+      />
+    } @else if (result(); as created) {
+      <app-shipment-created
+        [result]="created"
+        [cities]="cities()"
+        (createAnother)="result.set(null)"
+      />
     } @else {
-      <form class="layout" [formRoot]="shipmentForm">
-        <div class="card layout__fields">
-          <section class="group" aria-labelledby="customer-title">
-            <div>
-              <h2 id="customer-title" class="card__title">{{ t('customer') }}</h2>
-              <p class="group__hint">{{ t('customerHint') }}</p>
-            </div>
-            <div class="group__grid">
-              <div class="field">
-                <label for="id-type">{{ t('idType') }}</label>
-                <select id="id-type" class="field__input" [formField]="shipmentForm.idType">
-                  @for (type of idTypes; track type) {
-                    <option [value]="type" *transloco="let common">
-                      {{ common('idTypes.' + type) }}
-                    </option>
-                  }
-                </select>
-              </div>
-              <app-text-field
-                inputId="id-number"
-                [label]="t('idNumber')"
-                [field]="shipmentForm.idNumber"
-              />
-              <app-text-field
-                inputId="first-name"
-                [label]="t('firstName')"
-                [field]="shipmentForm.firstName"
-              />
-              <app-text-field
-                inputId="last-name"
-                [label]="t('lastName')"
-                [field]="shipmentForm.lastName"
-              />
-              <app-text-field
-                inputId="phone"
-                type="tel"
-                [label]="t('phone')"
-                [hint]="t('phoneHint')"
-                [field]="shipmentForm.phone"
-              />
-              <app-text-field
-                inputId="email"
-                type="email"
-                [label]="t('email')"
-                [hint]="t('emailHint')"
-                [field]="shipmentForm.email"
-              />
-            </div>
-          </section>
-          <section class="group" aria-labelledby="parcel-title">
-            <h2 id="parcel-title" class="card__title">{{ t('parcel') }}</h2>
-            <div class="group__grid">
-              <app-text-field
-                inputId="origin"
-                [label]="t('origin')"
-                [field]="shipmentForm.originAddress"
-              />
-              <app-text-field
-                inputId="destination"
-                [label]="t('destination')"
-                [field]="shipmentForm.destinationAddress"
-              />
-              <app-text-field
-                inputId="pickup-date"
-                type="date"
-                [label]="t('pickupDate')"
-                [field]="shipmentForm.pickupDate"
-              />
-              <app-text-field
-                inputId="weight"
-                type="number"
-                [label]="t('weight')"
-                [field]="shipmentForm.weight"
-              />
-            </div>
-          </section>
-        </div>
-
-        <aside class="card layout__summary">
-          <app-shipment-summary [draft]="draft()" />
-          @if (error(); as apiError) {
-            <app-error-notice [error]="apiError" />
-          }
-          <button class="button" type="submit" [disabled]="shipmentForm().submitting()">
-            @if (shipmentForm().submitting()) {
-              <span class="spinner" aria-hidden="true"></span>
-              {{ t('submitting') }}
-            } @else {
-              {{ t('submit') }}
-            }
-          </button>
-          <p class="note">{{ t('note') }}</p>
-        </aside>
-      </form>
+      <app-shipment-form [network]="network" (created)="result.set($event)" />
     }
   </main>
 </ng-container>

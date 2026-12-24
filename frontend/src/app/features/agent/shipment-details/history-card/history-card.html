@@ -20,38 +20,52 @@
     }
     @case ('ready') {
       @if (newestFirst().length > 0) {
-        <table class="events">
-          <thead>
-            <tr>
-              <th scope="col">{{ t('agent.history.status') }}</th>
-              <th scope="col">{{ t('agent.history.previous') }}</th>
-              <th scope="col">{{ t('agent.history.date') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (event of newestFirst(); track event.occurredAt + event.newStatus) {
+        <div class="scroll" role="region" tabindex="0" [attr.aria-label]="t('agent.history.title')">
+          <table class="events">
+            <thead>
               <tr>
-                <th scope="row">{{ t('statuses.' + event.newStatus) }}</th>
-                <td class="events__previous">
-                  {{
-                    event.previousStatus
-                      ? t('statuses.' + event.previousStatus)
-                      : t('agent.history.first')
-                  }}
-                </td>
-                <td>{{ event.occurredAt | localDateTime: language() }}</td>
+                <th scope="col">{{ t('agent.facts.status') }}</th>
+                <th scope="col">{{ t('agent.history.place') }}</th>
+                <th scope="col">{{ t('agent.history.confirmedBy') }}</th>
+                <th scope="col">{{ t('agent.history.date') }}</th>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (event of newestFirst(); track event.occurredAt + event.newStatus) {
+                <tr>
+                  <th scope="row">{{ t('statuses.' + event.newStatus) }}</th>
+                  <td>
+                    {{
+                      t('agent.facts.place', {
+                        name: event.place,
+                        city: event.cityCode | cityName: cities() : language(),
+                      })
+                    }}
+                  </td>
+                  <td>
+                    <bdi>{{ event.changedByName }}</bdi>
+                  </td>
+                  <td>{{ event.occurredAt | localDateTime: language() }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       } @else {
         <app-notice
           class="message"
+          role="status"
           icon="box"
           tone="info"
           [heading]="t('agent.history.emptyTitle')"
-          [text]="t('agent.history.emptyText')"
-        />
+          [text]="t(waiting() ? 'agent.history.waitingText' : 'agent.history.emptyText')"
+        >
+          @if (!waiting()) {
+            <button class="button button--secondary" type="button" (click)="retry.emit()">
+              {{ t('agent.history.retry') }}
+            </button>
+          }
+        </app-notice>
       }
     }
   }

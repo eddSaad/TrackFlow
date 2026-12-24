@@ -9,7 +9,8 @@ import {
   GUELIZ,
   MAARIF,
 } from '../../../core/network/network.testing';
-import { AdminPageForTests } from '../admin-page.testing';
+import { PageForTests } from '../../../shared/testing/page.testing';
+import { openAdminPage } from '../admin-page.testing';
 
 const REGIONS = '/v1/api/network/regions';
 const CITIES = '/v1/api/network/cities';
@@ -19,10 +20,10 @@ const en = TRANSLATIONS.en.admin;
 const NAME = 'Guéliz, Marrakech';
 
 describe('AgenciesPage', () => {
-  let page: AdminPageForTests;
+  let page: PageForTests;
 
   beforeEach(async () => {
-    page = await AdminPageForTests.open('/admin/agencies');
+    page = await openAdminPage('/admin/agencies');
   });
 
   afterEach(() => page.backend.verify());

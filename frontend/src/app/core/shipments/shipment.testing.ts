@@ -1,19 +1,35 @@
-import { Shipment, ShipmentStatus, TrackingEvent } from './shipment.models';
+import { Quote, Shipment, ShipmentStatus, TrackingEvent } from './shipment.models';
 
-export const FAKE_NUMBER = 'TF-20261222-4B5D240A';
+export const FAKE_NUMBER = 'TF-20261224-4B5D240A';
 
-export function fakeShipment(status: ShipmentStatus = 'CREATED'): Shipment {
+export const FAKE_QUOTE: Quote = {
+  distanceKm: 285,
+  price: { base: 25, distance: 10, extraWeight: 21, homeDelivery: 20, total: 76 },
+  expectedDeliveryDate: '2026-12-28',
+};
+
+/** From Guéliz to Maârif. Only a shipment that is still at the agency can be canceled. */
+export function fakeShipment(
+  status: ShipmentStatus = 'RECEIVED_AT_AGENCY',
+  changes: Partial<Shipment> = {},
+): Shipment {
   return {
+    ...FAKE_QUOTE,
     trackingNumber: FAKE_NUMBER,
-    originAddress: 'Marrakech',
-    destinationAddress: 'Casablanca',
-    pickupDate: '2026-12-23',
-    estimatedDeliveryDate: '2027-01-06',
     status,
-    weightKg: 2.5,
-    createdAt: '2026-12-22T14:05:00Z',
-    updatedAt: '2026-12-22T14:05:00Z',
     customerId: 'customer-1',
+    senderName: 'Omar Client',
+    senderPhone: '+212600000002',
+    recipient: { name: 'Hind Recipient', phone: '+212600000003', email: 'hind@example.com' },
+    origin: { agencyId: 'agency-1', agencyName: 'Guéliz', cityCode: 'MAR' },
+    destination: { agencyId: 'agency-2', agencyName: 'Maârif', cityCode: 'CAS' },
+    deliveryMode: 'HOME',
+    streetAddress: '12 rue des Tests',
+    weightKg: 12,
+    createdAt: '2026-12-24T14:05:00Z',
+    updatedAt: '2026-12-24T14:05:00Z',
+    allowedActions: status === 'RECEIVED_AT_AGENCY' ? ['CANCEL'] : [],
+    ...changes,
   };
 }
 
@@ -21,6 +37,12 @@ export function fakeEvent(
   newStatus: ShipmentStatus,
   previousStatus: ShipmentStatus | null = null,
 ): TrackingEvent {
-  const occurredAt = previousStatus ? '2026-12-22T17:42:00Z' : '2026-12-22T14:05:00Z';
-  return { trackingNumber: FAKE_NUMBER, previousStatus, newStatus, occurredAt };
+  return {
+    previousStatus,
+    newStatus,
+    place: 'Guéliz',
+    cityCode: 'MAR',
+    changedByName: 'Sara Agent',
+    occurredAt: previousStatus ? '2026-12-24T17:42:00Z' : '2026-12-24T14:05:00Z',
+  };
 }

@@ -23,10 +23,10 @@ describe('StatusBadge', () => {
     expect(badge.querySelector('path')?.getAttribute('d')).toBeTruthy();
   });
 
-  it('has 8 statuses, with 8 different labels in each language', () => {
-    expect(SHIPMENT_STATUSES).toHaveLength(8);
+  it('has 12 statuses, with 12 different labels in each language', () => {
+    expect(SHIPMENT_STATUSES).toHaveLength(12);
     for (const language of LANGUAGES) {
-      expect(new Set(Object.values(TRANSLATIONS[language].statuses)).size).toBe(8);
+      expect(new Set(Object.values(TRANSLATIONS[language].statuses)).size).toBe(12);
     }
   });
 });

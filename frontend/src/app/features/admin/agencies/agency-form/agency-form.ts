@@ -29,7 +29,7 @@ import { agencyDraftSchema, toAgencyDraft, toAgencyUpdate } from './agency-draft
   selector: 'app-agency-form',
   imports: [Dialog, ErrorNotice, FormRoot, SelectField, TextField, TranslocoDirective],
   templateUrl: './agency-form.html',
-  styleUrl: '../../form.scss',
+  styleUrl: '../../../../shared/forms/form.scss',
 })
 export class AgencyForm {
   private readonly networkApi = inject(NetworkApi);

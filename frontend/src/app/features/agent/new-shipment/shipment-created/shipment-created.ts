@@ -1,6 +1,7 @@
 import {
   afterNextRender,
   Component,
+  computed,
   ElementRef,
   inject,
   input,
@@ -11,20 +12,33 @@ import {
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LanguageService } from '../../../../core/i18n/language.service';
-import { Shipment } from '../../../../core/shipments/shipment.models';
-import { LocalDayPipe } from '../../../../shared/format/locale-format.pipes';
+import { City } from '../../../../core/network/network.models';
+import { CreationResult } from '../../../../core/shipments/shipment.models';
+import { CityNamePipe } from '../../../../shared/format/city-name.pipe';
+import { LocalDayPipe, LocalNumberPipe } from '../../../../shared/format/locale-format.pipes';
 import { Icon } from '../../../../shared/ui/icon/icon';
+import { Notice } from '../../../../shared/ui/notice/notice';
 
 @Component({
   selector: 'app-shipment-created',
-  imports: [Icon, LocalDayPipe, RouterLink, TranslocoDirective],
+  imports: [
+    CityNamePipe,
+    Icon,
+    LocalDayPipe,
+    LocalNumberPipe,
+    Notice,
+    RouterLink,
+    TranslocoDirective,
+  ],
   templateUrl: './shipment-created.html',
-  styleUrl: './shipment-created.scss',
+  styleUrls: ['../../lines.scss', './shipment-created.scss'],
 })
 export class ShipmentCreated {
-  readonly shipment = input.required<Shipment>();
+  readonly result = input.required<CreationResult>();
+  readonly cities = input.required<readonly City[]>();
   readonly createAnother = output();
 
+  protected readonly shipment = computed(() => this.result().shipment);
   protected readonly language = inject(LanguageService).current;
   protected readonly copyResult = signal<'copied' | 'copyFailed' | null>(null);
 

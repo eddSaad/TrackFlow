@@ -11,6 +11,11 @@
   padding: 0 32px 28px;
 }
 
+// On a phone, the table scrolls and not the page.
+.scroll {
+  overflow-x: auto;
+}
+
 .events {
   inline-size: 100%;
   border-collapse: collapse;
@@ -31,19 +36,10 @@
     color: var(--color-muted);
     font-size: 15px;
     font-weight: 500;
-
-    &:nth-child(1),
-    &:nth-child(3) {
-      inline-size: 36%;
-    }
   }
 
   tbody th {
     font-weight: 600;
-  }
-
-  &__previous {
-    color: var(--color-muted);
   }
 }
 

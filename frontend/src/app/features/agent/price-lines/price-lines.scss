@@ -1,0 +1,22 @@
+dd {
+  white-space: nowrap;
+}
+
+.total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block-start: 16px;
+
+  .total__label {
+    color: inherit;
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .total__value {
+    font-size: 26px;
+    font-weight: 700;
+  }
+}

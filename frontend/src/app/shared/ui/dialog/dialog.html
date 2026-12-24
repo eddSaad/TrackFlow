@@ -19,7 +19,7 @@
         [disabled]="busy()"
         (click)="closed.emit()"
       >
-        {{ t('dialog.cancel') }}
+        {{ closeLabel() ?? t('dialog.cancel') }}
       </button>
       <ng-content select="[dialogAction]" />
     </div>

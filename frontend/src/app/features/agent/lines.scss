@@ -1,0 +1,23 @@
+/* A list of labels, each with its value at the other end of the line. */
+.lines {
+  margin: 0;
+
+  &__item {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding-block: 10px;
+    border-block-end: 1px solid var(--color-line);
+  }
+
+  dt {
+    color: var(--color-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    text-align: end;
+  }
+}

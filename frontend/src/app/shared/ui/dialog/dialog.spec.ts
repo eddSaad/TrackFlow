@@ -38,6 +38,17 @@ describe('Dialog', () => {
     expect(closed).toHaveBeenCalledTimes(2);
   });
 
+  it('can name the button that closes it', async () => {
+    const { fixture, element, closed } = await open();
+    fixture.componentRef.setInput('closeLabel', 'Go back');
+    await fixture.whenStable();
+
+    const button = element.querySelector('button')!;
+    expect(button.textContent?.trim()).toBe('Go back');
+    button.click();
+    expect(closed).toHaveBeenCalledTimes(1);
+  });
+
   it('stays open while a request runs', async () => {
     const { element, closed } = await open(true);
     const escape = new Event('cancel', { cancelable: true });

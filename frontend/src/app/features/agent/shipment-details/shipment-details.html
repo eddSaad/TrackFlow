@@ -2,6 +2,7 @@
   <app-page-header [heading]="t('agent.search.title')" />
   <main class="page details">
     <app-shipment-search [trackingNumber]="trackingNumber()" />
+    <app-success-message [message]="success()" />
 
     @if (loadError(); as error) {
       <section class="card message">
@@ -18,19 +19,31 @@
         <div class="columns__main">
           <section class="card">
             <div class="identity">
-              <h2 class="identity__number" dir="ltr">{{ current.trackingNumber }}</h2>
+              <h2 #heading class="identity__number" dir="ltr" tabindex="-1">
+                {{ current.trackingNumber }}
+              </h2>
               <app-status-badge [status]="current.status" />
             </div>
-            <app-status-update
-              [shipment]="current"
-              (updated)="showUpdate($event)"
-              (reload)="reload()"
-            />
+            <app-shipment-actions [shipment]="current" (cancelRequested)="startCanceling()" />
           </section>
-          <app-history-card class="card" [state]="history.state()" (retry)="loadHistory()" />
+          <app-history-card
+            class="card"
+            [state]="history.state()"
+            [waiting]="history.waiting()"
+            [cities]="cities()"
+            (retry)="loadHistory()"
+          />
         </div>
-        <app-parcel-card class="card columns__side" [shipment]="current" />
+        <app-details-card class="card columns__side" [shipment]="current" [cities]="cities()" />
       </div>
+      @if (canceling()) {
+        <app-cancel-dialog
+          [trackingNumber]="current.trackingNumber"
+          (canceled)="showCanceled($event)"
+          (outdated)="reload()"
+          (closed)="canceling.set(false)"
+        />
+      }
     } @else {
       <p role="status">{{ t('agent.details.loading') }}</p>
     }

@@ -1,0 +1,48 @@
+<ng-container *transloco="let t">
+  <h2 class="card__title">{{ t('agent.price.title') }}</h2>
+  <div class="route">
+    @if (origin(); as from) {
+      <span class="route__end">
+        <strong>{{ from.cityCode | cityName: cities() : language() }}</strong>
+        <bdi>{{ from.name }}</bdi>
+      </span>
+    } @else {
+      <span>{{ t('agent.facts.from') }}</span>
+    }
+    <app-icon class="route__arrow" name="arrow" />
+    @if (destination(); as to) {
+      <span class="route__end">
+        <strong>{{ to.cityCode | cityName: cities() : language() }}</strong>
+        <bdi>{{ to.name }}</bdi>
+      </span>
+    } @else {
+      <span>{{ t('agent.facts.to') }}</span>
+    }
+  </div>
+
+  @if (error(); as apiError) {
+    <app-error-notice [error]="apiError" [specific]="specificErrors">
+      <button class="button button--secondary" type="button" (click)="quote().reload()">
+        {{ t('agent.create.retry') }}
+      </button>
+    </app-error-notice>
+  }
+  <div class="result" role="status">
+    @if (current(); as value) {
+      <app-price-lines [price]="value.price" [distanceKm]="value.distanceKm" />
+      <div class="date">
+        <app-icon name="calendar" [size]="21" />
+        <div>
+          <span class="date__label">{{ t('agent.facts.expected') }}</span>
+          <strong class="date__day">
+            {{ value.expectedDeliveryDate | localDay: language() : 'long' }}
+          </strong>
+        </div>
+      </div>
+    } @else if (quote().isLoading()) {
+      <p class="message">{{ t('agent.price.loading') }}</p>
+    } @else if (!error()) {
+      <p class="message">{{ t('agent.price.empty') }}</p>
+    }
+  </div>
+</ng-container>

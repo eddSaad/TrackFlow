@@ -1,0 +1,93 @@
+<ng-container *transloco="let t">
+  @let current = shipment();
+  <h2 class="card__title">{{ t('agent.details.title') }}</h2>
+  <dl class="facts">
+    <div class="facts__item">
+      <app-icon name="user" [size]="21" />
+      <div>
+        <dt>{{ t('agent.facts.sender') }}</dt>
+        <dd>
+          <bdi>{{ current.senderName }}</bdi>
+          <div class="facts__more">
+            <span dir="ltr">{{ current.senderPhone }}</span>
+          </div>
+        </dd>
+      </div>
+    </div>
+    <div class="facts__item">
+      <app-icon name="user" [size]="21" />
+      <div>
+        <dt>{{ t('agent.facts.recipient') }}</dt>
+        <dd>
+          <bdi>{{ current.recipient.name }}</bdi>
+          <div class="facts__more">
+            <span dir="ltr">{{ current.recipient.phone }}</span>
+          </div>
+          @if (current.recipient.email; as email) {
+            <div class="facts__more">
+              <span dir="ltr">{{ email }}</span>
+            </div>
+          }
+        </dd>
+      </div>
+    </div>
+    <div class="facts__item">
+      <app-icon name="pin" [size]="21" />
+      <div>
+        <dt>{{ t('agent.facts.from') }}</dt>
+        <dd>
+          {{
+            t('agent.facts.place', {
+              name: current.origin.agencyName,
+              city: current.origin.cityCode | cityName: cities() : language(),
+            })
+          }}
+        </dd>
+      </div>
+    </div>
+    <div class="facts__item">
+      <app-icon name="pin" [size]="21" />
+      <div>
+        <dt>{{ t('agent.facts.to') }}</dt>
+        <dd>
+          {{
+            t('agent.facts.place', {
+              name: current.destination.agencyName,
+              city: current.destination.cityCode | cityName: cities() : language(),
+            })
+          }}
+        </dd>
+      </div>
+    </div>
+    <div class="facts__item">
+      <app-icon name="truck" [size]="21" />
+      <div>
+        <dt>{{ t('agent.facts.lastStep') }}</dt>
+        <dd>
+          {{ t('deliveryModes.' + current.deliveryMode + '.label') }}
+          @if (current.streetAddress; as street) {
+            <div class="facts__more">
+              <bdi>{{ street }}</bdi>
+            </div>
+          }
+        </dd>
+      </div>
+    </div>
+    <div class="facts__item">
+      <app-icon name="calendar" [size]="21" />
+      <div>
+        <dt>{{ t('agent.facts.expected') }}</dt>
+        <dd>{{ current.expectedDeliveryDate | localDay: language() : 'long' }}</dd>
+      </div>
+    </div>
+    <div class="facts__item">
+      <app-icon name="weight" [size]="21" />
+      <div>
+        <dt>{{ t('agent.facts.weight') }}</dt>
+        <dd>{{ t('units.kg', { value: current.weightKg | localNumber: language() }) }}</dd>
+      </div>
+    </div>
+  </dl>
+  <h3 class="price">{{ t('agent.facts.price') }}</h3>
+  <app-price-lines [price]="current.price" [distanceKm]="current.distanceKm" />
+</ng-container>

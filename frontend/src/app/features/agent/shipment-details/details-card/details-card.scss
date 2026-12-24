@@ -1,6 +1,6 @@
 :host {
   display: block;
-  padding: 24px 28px 10px;
+  padding: 24px 28px;
 }
 
 .facts {
@@ -30,4 +30,19 @@
     font-weight: 600;
     overflow-wrap: anywhere;
   }
+
+  &__more {
+    color: var(--color-muted);
+    font-size: 15px;
+    font-weight: 400;
+  }
+}
+
+.price {
+  margin: 0;
+  padding-block: 16px 4px;
+  border-block-start: 1px solid var(--color-line);
+  color: var(--color-muted);
+  font-size: 15px;
+  font-weight: 400;
 }

@@ -59,26 +59,33 @@
   },
   "brandShort": "TrackFlow",
   "statuses": {
-    "CREATED": "Créé",
-    "PICKED_UP": "Collecté",
+    "CREATED": "Collecté à domicile",
+    "RECEIVED_AT_AGENCY": "Reçu à l’agence",
+    "AT_ORIGIN_WAREHOUSE": "À l’entrepôt de départ",
     "IN_TRANSIT": "En transit",
+    "AT_DESTINATION_WAREHOUSE": "À l’entrepôt d’arrivée",
     "OUT_FOR_DELIVERY": "En cours de livraison",
+    "DELIVERY_FAILED": "Échec de livraison",
+    "READY_TO_COLLECT": "Prêt à retirer",
     "DELIVERED": "Livré",
-    "FAILED": "Échec de livraison",
-    "CANCELED": "Annulé",
-    "RETURNED": "Retourné"
+    "RETURNING": "En retour",
+    "RETURNED": "Retourné",
+    "CANCELED": "Annulé"
   },
-  "statusHints": {
-    "PICKED_UP": "Le colis a été collecté chez l’expéditeur.",
-    "IN_TRANSIT": "Le colis est en route.",
-    "OUT_FOR_DELIVERY": "Le colis est parti avec un livreur.",
-    "DELIVERED": "Le client a reçu le colis. Définitif.",
-    "FAILED": "Le colis n’a pas pu être livré.",
-    "CANCELED": "L’expédition est arrêtée. Définitif.",
-    "RETURNED": "Renvoyé à l’expéditeur. Définitif."
+  "deliveryModes": {
+    "AGENCY": {
+      "label": "Retrait à l’agence",
+      "text": "Gratuit, gardé 15 jours"
+    },
+    "HOME": {
+      "label": "Livraison à domicile",
+      "text": "+20 MAD"
+    }
   },
   "units": {
-    "kg": "{{value}} kg"
+    "kg": "{{value}} kg",
+    "km": "{{value}} km",
+    "mad": "{{value}} MAD"
   },
   "idTypes": {
     "CIN": "CIN",
@@ -88,7 +95,6 @@
     "required": "Remplissez ce champ.",
     "maxLength": "Utilisez {{max}} caractères au maximum.",
     "email": "Saisissez un e-mail valide, par exemple nom@exemple.com.",
-    "pastDate": "Choisissez aujourd’hui ou une date ultérieure.",
     "notPositive": "Saisissez un poids supérieur à 0.",
     "invalid": "Saisissez une valeur valide.",
     "phone": "Saisissez 8 à 15 chiffres, par exemple +212600000000.",
@@ -96,19 +102,26 @@
     "latinName": "Utilisez au moins une lettre latine ou un chiffre : le code de l’agence est créé à partir du nom.",
     "code": "Saisissez les 6 chiffres reçus par e-mail.",
     "passwordTooShort": "Utilisez 8 caractères ou plus.",
-    "passwordTooLong": "Ce mot de passe est trop long. Utilisez moins de caractères : les lettres accentuées, les lettres arabes et les emojis comptent davantage."
+    "passwordTooLong": "Ce mot de passe est trop long. Utilisez moins de caractères : les lettres accentuées, les lettres arabes et les emojis comptent davantage.",
+    "tooHeavy": "Saisissez un poids de 100 kg au maximum.",
+    "tooManyDecimals": "Utilisez 2 décimales au maximum.",
+    "ownAgency": "Ce colis est déjà dans cette agence. Choisissez une autre agence ou la livraison à domicile."
   },
   "apiErrors": {
     "invalid": {
       "title": "Vérifiez les informations",
       "text": "Certaines informations ont été refusées. Corrigez-les et réessayez."
     },
+    "forbidden": {
+      "title": "Vous ne pouvez pas faire cela",
+      "text": "Votre compte ne le permet pas. Demandez à un administrateur."
+    },
     "notFound": {
       "title": "Nous n’avons pas trouvé ce colis",
       "text": "Vérifiez le numéro et relancez la recherche."
     },
     "conflict": {
-      "title": "Le statut a déjà changé",
+      "title": "Le statut a changé",
       "text": "Quelqu’un a modifié cette expédition avant vous. Rechargez-la pour voir le dernier statut."
     },
     "unavailable": {
@@ -126,77 +139,133 @@
       "newShipment": "Nouvelle expédition",
       "findShipment": "Rechercher un colis"
     },
+    "noAgency": {
+      "title": "Aucune agence n’est associée à votre compte.",
+      "text": "Demandez à un administrateur, puis reconnectez-vous."
+    },
     "search": {
       "title": "Rechercher un colis",
       "label": "Numéro de suivi",
       "submit": "Rechercher",
-      "help": "Saisissez un numéro de suivi pour voir l’expédition et changer son statut."
+      "help": "Saisissez un numéro de suivi pour voir l’expédition et son historique."
+    },
+    "facts": {
+      "status": "Statut",
+      "sender": "Expéditeur",
+      "recipient": "Destinataire",
+      "from": "Départ",
+      "to": "Destination",
+      "lastStep": "Dernière étape",
+      "expected": "Livraison prévue",
+      "weight": "Poids",
+      "distance": "Distance",
+      "price": "Prix",
+      "place": "{{name}}, {{city}}"
     },
     "create": {
       "title": "Nouvelle expédition",
-      "customer": "Client",
-      "customerHint": "Si cette pièce d’identité est déjà connue, le client existant est utilisé.",
+      "sender": "Expéditeur",
+      "senderHint": "Saisissez d’abord la pièce d’identité. Un client déjà connu se remplit automatiquement.",
       "idType": "Type de pièce",
       "idNumber": "Numéro de pièce",
+      "find": "Rechercher le client",
+      "findFirst": "Recherchez le client avant de créer l’expédition.",
+      "known": {
+        "title": "{{name}} est déjà client.",
+        "text": "Vous pouvez corriger le téléphone et l’e-mail."
+      },
+      "new": {
+        "title": "Nouveau client.",
+        "text": "Recopiez le nom de la pièce d’identité."
+      },
       "firstName": "Prénom",
       "lastName": "Nom",
       "phone": "Téléphone",
-      "phoneHint": "Exemple : +212600000000",
       "email": "E-mail (facultatif)",
       "emailHint": "Nécessaire pour activer un compte en ligne",
-      "parcel": "Colis",
-      "origin": "Départ",
+      "savedEmailHint": "Si vous le laissez vide, l’e-mail enregistré est conservé.",
+      "recipient": "Destinataire",
+      "recipientHint": "La personne qui reçoit le colis. Aucun compte n’est nécessaire.",
+      "fullName": "Nom complet",
       "destination": "Destination",
-      "pickupDate": "Date de collecte",
+      "region": "Région",
+      "city": "Ville",
+      "agency": "Agence",
+      "choose": "Choisir",
+      "loading": "Chargement…",
+      "noAgencyInCity": "Cette ville n’a aucune agence active.",
+      "streetAddress": "Adresse",
+      "streetHint": "Après 3 échecs de livraison, le colis va à l’agence ci-dessus.",
+      "parcel": "Colis",
       "weight": "Poids (kg)",
+      "weightHint": "Jusqu’à 100 kg",
       "submit": "Créer l’expédition",
       "submitting": "Création en cours…",
-      "note": "Le numéro de suivi et la date de livraison sont générés à la création."
+      "retry": "Réessayer",
+      "otherName": {
+        "title": "Cette pièce d’identité appartient à un client qui porte un autre nom.",
+        "text": "Recherchez à nouveau le client."
+      },
+      "unknownResult": {
+        "title": "Nous ne savons pas si l’expédition a été enregistrée.",
+        "text": "Envoyez-la à nouveau : elle ne sera pas créée deux fois."
+      }
     },
-    "summary": {
-      "title": "Récapitulatif",
-      "customer": "Client",
-      "id": "Pièce d’identité",
-      "pickup": "Collecte",
-      "weight": "Poids",
-      "empty": "—"
+    "price": {
+      "title": "Prix et date",
+      "empty": "Choisissez l’agence et saisissez le poids pour voir le prix.",
+      "loading": "Calcul du prix…",
+      "base": "Base, 5 premiers kg inclus",
+      "distance": "Distance, {{km}}",
+      "extraWeight": "Poids supplémentaire",
+      "homeDelivery": "Livraison à domicile",
+      "total": "Total",
+      "agencyClosed": {
+        "title": "Votre agence est désactivée.",
+        "text": "Demandez à un administrateur."
+      }
     },
     "created": {
       "title": "Expédition créée",
-      "give": "Donnez ce numéro de suivi au client",
-      "route": "De {{origin}} à {{destination}}, livraison prévue le {{date}}",
+      "alreadyRegistered": {
+        "title": "Cette expédition était déjà enregistrée.",
+        "text": "Vérifiez les détails ci-dessous."
+      },
+      "number": "Écrivez ce numéro sur le colis et donnez-le à l’expéditeur",
+      "open": "Ouvrir l’expédition",
+      "another": "Nouvelle expédition",
       "copy": "Copier le numéro",
       "copied": "Numéro copié.",
-      "copyFailed": "Le numéro n’a pas pu être copié. Sélectionnez-le et copiez-le vous-même.",
-      "open": "Ouvrir l’expédition",
-      "another": "Créer une autre expédition"
+      "copyFailed": "Le numéro n’a pas pu être copié. Sélectionnez-le et copiez-le vous-même."
     },
     "details": {
       "loading": "Chargement de l’expédition…",
-      "updateStatus": "Changer le statut",
-      "nextStatus": "Statut suivant",
-      "choose": "Choisissez un statut",
-      "confirm": "Confirmer : {{status}}",
-      "saving": "Enregistrement…",
-      "final": "Ce statut est définitif. L’expédition ne peut plus changer.",
-      "savedTitle": "Statut mis à jour.",
-      "savedText": "L’historique l’affiche dans quelques secondes.",
       "reload": "Recharger l’expédition",
       "retry": "Réessayer",
-      "parcel": "Détails du colis",
-      "origin": "Départ",
-      "destination": "Destination",
-      "expected": "Livraison prévue",
-      "weight": "Poids"
+      "title": "Détails",
+      "canCancel": "L’expéditeur peut encore annuler cette expédition.",
+      "final": "Ce statut est définitif.",
+      "nothingToDo": "Il n’y a rien à faire dans votre agence pour le moment. Vous pouvez suivre le colis ici."
+    },
+    "cancel": {
+      "action": "Annuler l’expédition",
+      "title": "Annuler cette expédition ?",
+      "text": "Le colis reste dans votre agence jusqu’à ce que l’expéditeur le reprenne avec une pièce d’identité. Cette action est définitive.",
+      "back": "Retour",
+      "done": "L’expédition a été annulée. L’historique l’affiche dans quelques secondes.",
+      "forbidden": {
+        "title": "Vous ne pouvez pas annuler cette expédition.",
+        "text": "Seule l’agence de départ peut annuler cette expédition."
+      }
     },
     "history": {
       "title": "Historique",
       "loading": "Chargement de l’historique…",
-      "status": "Statut",
-      "previous": "Précédent",
+      "place": "Lieu",
+      "confirmedBy": "Confirmé par",
       "date": "Date",
-      "first": "Premier événement",
       "emptyTitle": "Aucun événement pour le moment",
+      "waitingText": "Le premier événement arrive dans quelques secondes.",
       "emptyText": "Le premier événement apparaît quelques secondes après la création de l’expédition.",
       "failedTitle": "Le suivi est indisponible",
       "failedText": "L’expédition n’est pas affectée. Réessayez dans quelques minutes.",

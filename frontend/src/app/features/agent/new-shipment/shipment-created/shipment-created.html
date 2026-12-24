@@ -1,35 +1,82 @@
-<section class="card created" *transloco="let t; prefix: 'agent.created'">
+<section class="card created" *transloco="let t">
   <div class="created__header" role="status">
     <span class="created__icon"><app-icon name="check" [size]="28" /></span>
-    <h2 #heading class="created__title" tabindex="-1">{{ t('title') }}</h2>
+    <h2 #heading class="created__title" tabindex="-1">{{ t('agent.created.title') }}</h2>
   </div>
+  @if (result().alreadyRegistered) {
+    <app-notice
+      role="status"
+      icon="alert"
+      tone="info"
+      [heading]="t('agent.created.alreadyRegistered.title')"
+      [text]="t('agent.created.alreadyRegistered.text')"
+    />
+  }
   <div class="ticket">
-    <span>{{ t('give') }}</span>
+    <span>{{ t('agent.created.number') }}</span>
     <strong class="ticket__number" dir="ltr">{{ shipment().trackingNumber }}</strong>
-    <span>
-      {{
-        t('route', {
-          origin: shipment().originAddress,
-          destination: shipment().destinationAddress,
-          date: shipment().estimatedDeliveryDate | localDay: language(),
-        })
-      }}
-    </span>
+    <button class="button button--secondary" type="button" (click)="copyNumber()">
+      {{ t('agent.created.copy') }}
+    </button>
+    <p class="ticket__copy" role="status">
+      @if (copyResult(); as copy) {
+        {{ t('agent.created.' + copy) }}
+      }
+    </p>
   </div>
+  <dl class="lines">
+    <div class="lines__item">
+      <dt>{{ t('agent.facts.status') }}</dt>
+      <dd>{{ t('statuses.' + shipment().status) }}</dd>
+    </div>
+    <div class="lines__item">
+      <dt>{{ t('agent.facts.sender') }}</dt>
+      <dd>
+        <bdi>{{ shipment().senderName }}</bdi>
+      </dd>
+    </div>
+    <div class="lines__item">
+      <dt>{{ t('agent.facts.recipient') }}</dt>
+      <dd>
+        <bdi>{{ shipment().recipient.name }}</bdi><br /><span dir="ltr">{{
+          shipment().recipient.phone
+        }}</span>
+      </dd>
+    </div>
+    <div class="lines__item">
+      <dt>{{ t('agent.facts.to') }}</dt>
+      <dd>
+        {{
+          t('agent.facts.place', {
+            name: shipment().destination.agencyName,
+            city: shipment().destination.cityCode | cityName: cities() : language(),
+          })
+        }}
+      </dd>
+    </div>
+    <div class="lines__item">
+      <dt>{{ t('agent.facts.lastStep') }}</dt>
+      <dd>{{ t('deliveryModes.' + shipment().deliveryMode + '.label') }}</dd>
+    </div>
+    <div class="lines__item">
+      <dt>{{ t('agent.facts.weight') }}</dt>
+      <dd>{{ t('units.kg', { value: shipment().weightKg | localNumber: language() }) }}</dd>
+    </div>
+    <div class="lines__item">
+      <dt>{{ t('agent.price.total') }}</dt>
+      <dd>{{ t('units.mad', { value: shipment().price.total | localNumber: language() }) }}</dd>
+    </div>
+    <div class="lines__item">
+      <dt>{{ t('agent.facts.expected') }}</dt>
+      <dd>{{ shipment().expectedDeliveryDate | localDay: language() : 'long' }}</dd>
+    </div>
+  </dl>
   <div class="actions">
     <a class="button" [routerLink]="['/agent/shipments', shipment().trackingNumber]">
-      {{ t('open') }}
+      {{ t('agent.created.open') }}
     </a>
-    <button class="button button--secondary" type="button" (click)="copyNumber()">
-      {{ t('copy') }}
-    </button>
     <button class="button button--secondary" type="button" (click)="createAnother.emit()">
-      {{ t('another') }}
+      {{ t('agent.created.another') }}
     </button>
   </div>
-  <p class="created__copy" role="status">
-    @if (copyResult(); as result) {
-      {{ t(result) }}
-    }
-  </p>
 </section>

@@ -10,6 +10,7 @@ describe('SessionStore', () => {
   function expectNoSession(store: SessionStore): void {
     expect(store.user()).toBeNull();
     expect(store.role()).toBeNull();
+    expect(store.agencyId()).toBeNull();
     expect(store.token()).toBeNull();
     expect(store.isActive()).toBe(false);
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
@@ -42,6 +43,22 @@ describe('SessionStore', () => {
 
     expect(store.name()).toBeNull();
     expect(store.user()).toBe(FAKE_EMAIL);
+  });
+
+  it('reads the agency of an agent', () => {
+    const store = TestBed.inject(SessionStore);
+
+    store.start(fakeToken({ agencyId: 'agency-1' }));
+
+    expect(store.agencyId()).toBe('agency-1');
+  });
+
+  it('has no agency when the claim is missing', () => {
+    const store = TestBed.inject(SessionStore);
+
+    expect(store.start(fakeToken())).toBe(true);
+
+    expect(store.agencyId()).toBeNull();
   });
 
   it('accepts the role DISPATCHER', () => {

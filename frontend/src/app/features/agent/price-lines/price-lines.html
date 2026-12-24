@@ -1,0 +1,25 @@
+<dl class="lines" *transloco="let t">
+  <div class="lines__item">
+    <dt>{{ t('agent.price.base') }}</dt>
+    <dd>{{ t('units.mad', { value: price().base | localNumber: language() }) }}</dd>
+  </div>
+  <div class="lines__item">
+    @let km = t('units.km', { value: distanceKm() | localNumber: language() });
+    <dt>{{ t('agent.price.distance', { km }) }}</dt>
+    <dd>{{ t('units.mad', { value: price().distance | localNumber: language() }) }}</dd>
+  </div>
+  <div class="lines__item">
+    <dt>{{ t('agent.price.extraWeight') }}</dt>
+    <dd>{{ t('units.mad', { value: price().extraWeight | localNumber: language() }) }}</dd>
+  </div>
+  <div class="lines__item">
+    <dt>{{ t('agent.price.homeDelivery') }}</dt>
+    <dd>{{ t('units.mad', { value: price().homeDelivery | localNumber: language() }) }}</dd>
+  </div>
+  <div class="total">
+    <dt class="total__label">{{ t('agent.price.total') }}</dt>
+    <dd class="total__value">
+      {{ t('units.mad', { value: price().total | localNumber: language() }) }}
+    </dd>
+  </div>
+</dl>

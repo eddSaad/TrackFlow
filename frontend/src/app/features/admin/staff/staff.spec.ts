@@ -3,7 +3,8 @@ import { Router } from '@angular/router';
 import { TRANSLATIONS } from '../../../core/i18n/translations.testing';
 import { CLOSED_AGENCY, FAKE_CITIES, GUELIZ, MAARIF } from '../../../core/network/network.testing';
 import { fakeMember, fakePage } from '../../../core/staff/staff.testing';
-import { AdminPageForTests } from '../admin-page.testing';
+import { PageForTests } from '../../../shared/testing/page.testing';
+import { openAdminPage } from '../admin-page.testing';
 
 const CITIES = '/v1/api/network/cities';
 const AGENCIES = '/v1/api/network/admin/agencies';
@@ -16,13 +17,13 @@ const INVITED = fakeMember({ id: 'staff-2', firstName: 'Imane', activated: false
 const DEACTIVATED = fakeMember({ id: 'staff-3', firstName: 'Amine', active: false });
 
 describe('StaffListPage', () => {
-  let page: AdminPageForTests;
+  let page: PageForTests;
 
   afterEach(() => page.backend.verify());
 
   /** Opens the page and returns the query sent for the staff. */
   async function open(url = '/admin/staff', result = fakePage([SARA])): Promise<string> {
-    page = await AdminPageForTests.open(url);
+    page = await openAdminPage(url);
     await page.answer('GET', CITIES, FAKE_CITIES);
     await page.answer('GET', AGENCIES, [GUELIZ, MAARIF, CLOSED_AGENCY]);
     return answerStaff(result);
@@ -85,7 +86,7 @@ describe('StaffListPage', () => {
     });
 
     it('says when nothing matches, and tries again after an error', async () => {
-      page = await AdminPageForTests.open('/admin/staff');
+      page = await openAdminPage('/admin/staff');
       expect(page.element.textContent).toContain(en.list.loading);
       await page.answer('GET', CITIES, FAKE_CITIES);
       await page.answer('GET', AGENCIES, []);

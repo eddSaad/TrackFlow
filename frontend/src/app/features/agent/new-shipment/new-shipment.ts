@@ -1,64 +1,36 @@
-import { Component, inject, signal } from '@angular/core';
-import { form, FormField, FormRoot } from '@angular/forms/signals';
+import { Component, computed, inject, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { firstValueFrom } from 'rxjs';
-import { ApiError, toApiError } from '../../../core/http/api-error';
-import { ShipmentApi } from '../../../core/shipments/shipment-api';
-import { ID_TYPES, Shipment } from '../../../core/shipments/shipment.models';
-import { ErrorNotice } from '../../../shared/ui/notice/error-notice';
+import { forkJoin } from 'rxjs';
+import { SessionStore } from '../../../core/auth/session-store';
+import { valueOf } from '../../../core/http/resource';
+import { NetworkApi } from '../../../core/network/network-api';
+import { CreationResult } from '../../../core/shipments/shipment.models';
+import { Notice } from '../../../shared/ui/notice/notice';
 import { PageHeader } from '../../../shared/ui/page-header/page-header';
-import { TextField } from '../../../shared/ui/text-field/text-field';
 import { ShipmentCreated } from './shipment-created/shipment-created';
-import { EMPTY_DRAFT, shipmentDraftSchema, toNewShipment } from './shipment-draft';
-import { ShipmentSummary } from './shipment-summary/shipment-summary';
+import { ShipmentForm } from './shipment-form/shipment-form';
 
+/** The form, then its result. Each new form is a new component, so it starts empty. */
 @Component({
   selector: 'app-new-shipment',
-  imports: [
-    ErrorNotice,
-    FormField,
-    FormRoot,
-    PageHeader,
-    ShipmentCreated,
-    ShipmentSummary,
-    TextField,
-    TranslocoDirective,
-  ],
+  imports: [Notice, PageHeader, ShipmentCreated, ShipmentForm, TranslocoDirective],
   templateUrl: './new-shipment.html',
-  styleUrl: './new-shipment.scss',
 })
 export class NewShipmentPage {
-  private readonly shipmentApi = inject(ShipmentApi);
+  private readonly networkApi = inject(NetworkApi);
 
-  protected readonly idTypes = ID_TYPES;
-  protected readonly created = signal<Shipment | null>(null);
-  protected readonly error = signal<ApiError | null>(null);
+  protected readonly agencyId = inject(SessionStore).agencyId;
+  protected readonly result = signal<CreationResult | null>(null);
 
-  protected readonly draft = signal(EMPTY_DRAFT);
-  protected readonly shipmentForm = form(this.draft, shipmentDraftSchema, {
-    submission: {
-      action: () => this.create(),
-      onInvalid: (field) => field().errorSummary()[0]?.fieldTree().focusBoundControl(),
-    },
+  protected readonly network = rxResource({
+    params: () => this.agencyId() ?? undefined,
+    stream: ({ params }) =>
+      forkJoin({
+        regions: this.networkApi.regions(),
+        cities: this.networkApi.cities(),
+        origin: this.networkApi.agency(params),
+      }),
   });
-
-  protected createAnother(): void {
-    this.shipmentForm().reset(EMPTY_DRAFT);
-    this.created.set(null);
-  }
-
-  private async create(): Promise<void> {
-    this.error.set(null);
-    try {
-      this.created.set(await firstValueFrom(this.shipmentApi.create(toNewShipment(this.draft()))));
-    } catch (error) {
-      this.error.set(toCreationError(error));
-    }
-  }
-}
-
-// "Parcel not found" and "status already changed" make no sense for a shipment that does not exist.
-function toCreationError(error: unknown): ApiError {
-  const apiError = toApiError(error);
-  return apiError === 'invalid' || apiError === 'unavailable' ? apiError : 'unexpected';
+  protected readonly cities = computed(() => valueOf(this.network)?.cities ?? []);
 }

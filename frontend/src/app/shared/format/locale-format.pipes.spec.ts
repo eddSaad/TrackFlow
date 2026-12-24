@@ -15,6 +15,13 @@ describe('format pipes', () => {
     expect(pipe.transform('2027-01-06', 'ar')).toBe(expected('ar-MA'));
   });
 
+  it('writes a day with its weekday', () => {
+    expect(new LocalDayPipe().transform('2026-12-28', 'en', 'long')).toBe(
+      'Monday, 28 December 2026',
+    );
+    expect(new LocalDayPipe().transform('2026-12-28', 'fr', 'long')).toBe('lundi 28 décembre 2026');
+  });
+
   it('does not fail on a date that cannot be read', () => {
     expect(new LocalDayPipe().transform('275760-12-31', 'en')).toBe('275760-12-31');
   });

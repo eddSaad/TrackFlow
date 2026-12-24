@@ -28,18 +28,13 @@
     font-weight: 600;
     line-height: 1.3;
   }
-
-  &__copy {
-    min-block-size: 24px;
-    margin: 0;
-  }
 }
 
 .ticket {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 8px;
   padding: 22px 24px;
   border-radius: var(--radius-card);
   background: var(--color-background);
@@ -51,6 +46,11 @@
     font-size: 28px;
     font-weight: 600;
     overflow-wrap: anywhere;
+  }
+
+  &__copy {
+    min-block-size: 24px;
+    margin: 0;
   }
 }
 
@@ -66,6 +66,6 @@
   }
 
   .ticket__number {
-    font-size: 21px;
+    font-size: 19px;
   }
 }

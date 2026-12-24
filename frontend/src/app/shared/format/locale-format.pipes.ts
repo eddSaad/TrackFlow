@@ -8,12 +8,13 @@ const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: '
 /** Formats a calendar day such as "2026-12-23". Read as UTC, so that no time zone can shift it. */
 @Pipe({ name: 'localDay' })
 export class LocalDayPipe implements PipeTransform {
-  transform(day: string, language: Language): string {
+  transform(day: string, language: Language, weekday?: 'long'): string {
     const date = new Date(day);
     if (Number.isNaN(date.getTime())) {
       return day; // still being typed, or too far in the future
     }
-    return new Intl.DateTimeFormat(LOCALES[language], { ...DAY, timeZone: 'UTC' }).format(date);
+    const options: Intl.DateTimeFormatOptions = { ...DAY, weekday, timeZone: 'UTC' };
+    return new Intl.DateTimeFormat(LOCALES[language], options).format(date);
   }
 }
 

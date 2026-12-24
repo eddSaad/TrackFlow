@@ -6,6 +6,7 @@ import { Notice, NoticeTone } from './notice';
 
 const DISPLAY: Record<ApiError, { icon: IconName; tone: NoticeTone }> = {
   invalid: { icon: 'alert', tone: 'warning' },
+  forbidden: { icon: 'alert', tone: 'warning' },
   notFound: { icon: 'search', tone: 'neutral' },
   conflict: { icon: 'back', tone: 'warning' },
   unavailable: { icon: 'alert', tone: 'warning' },

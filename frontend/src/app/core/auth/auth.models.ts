@@ -33,5 +33,7 @@ export interface Session {
   /** Null for a token without the claim. */
   name: string | null;
   role: Role;
+  /** Agency of an agent. Null for the other roles, and for an agent without an agency. */
+  agencyId: string | null;
   expiresAt: number;
 }

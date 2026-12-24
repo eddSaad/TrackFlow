@@ -1,0 +1,18 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px 32px 28px;
+  background: var(--color-surface);
+}
+
+.hint {
+  margin: 2px 0 0;
+  color: var(--color-muted);
+}
+
+@media (width < 600px) {
+  :host {
+    padding: 20px 16px 24px;
+  }
+}

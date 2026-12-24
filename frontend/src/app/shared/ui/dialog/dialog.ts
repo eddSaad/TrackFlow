@@ -13,7 +13,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 
 /**
  * Modal dialog, open for as long as it is in the page.
- * The content marked with `dialogAction` goes next to the Cancel button, `dialogError` above them.
+ * The content marked with `dialogAction` goes next to the button that closes it, `dialogError` above them.
  */
 @Component({
   selector: 'app-dialog',
@@ -28,6 +28,8 @@ export class Dialog {
   readonly heading = input.required<string>();
   /** While a request runs, the dialog cannot be closed: its result would be lost. */
   readonly busy = input(false);
+  /** Text of the button that closes the dialog, when "Cancel" is not clear enough. */
+  readonly closeLabel = input<string>();
   readonly closed = output();
 
   constructor() {

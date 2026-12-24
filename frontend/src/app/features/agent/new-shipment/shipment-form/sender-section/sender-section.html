@@ -1,0 +1,99 @@
+<ng-container *transloco="let t">
+  @let form = sender();
+  @let draft = form().value();
+  @let notSearched = form.customer().touched() && form.customer().invalid();
+  <app-form-section [heading]="t('agent.create.sender')" [hint]="t('agent.create.senderHint')">
+    <div
+      class="id"
+      role="group"
+      [attr.aria-label]="t('agent.create.find')"
+      [attr.aria-describedby]="notSearched ? 'customer-error' : null"
+    >
+      <app-select-field
+        class="id__type"
+        inputId="id-type"
+        [label]="t('agent.create.idType')"
+        [options]="idTypeOptions(t)"
+        [field]="form.idType"
+        (change)="forgetCustomer()"
+      />
+      <app-text-field
+        class="id__number"
+        inputId="id-number"
+        ltr
+        [label]="t('agent.create.idNumber')"
+        [field]="form.idNumber"
+        (input)="forgetCustomer()"
+        (keydown.enter)="$event.preventDefault(); search()"
+      />
+      <button
+        class="button button--secondary"
+        type="button"
+        [disabled]="searching()"
+        (click)="search()"
+      >
+        @if (searching()) {
+          <span class="spinner" aria-hidden="true"></span>
+        }
+        {{ t('agent.create.find') }}
+      </button>
+    </div>
+    @if (notSearched) {
+      <p id="customer-error" class="field__error" role="alert">
+        {{ t('agent.create.findFirst') }}
+      </p>
+    }
+    @if (error(); as apiError) {
+      <app-error-notice [error]="apiError" />
+    }
+    <div class="result" role="status">
+      @if (draft.customer === 'known') {
+        @let name = draft.firstName + ' ' + draft.lastName;
+        <app-notice
+          icon="check"
+          tone="success"
+          [heading]="t('agent.create.known.title', { name })"
+          [text]="t('agent.create.known.text')"
+        />
+      } @else if (draft.customer === 'new') {
+        <app-notice
+          icon="user"
+          tone="info"
+          [heading]="t('agent.create.new.title')"
+          [text]="t('agent.create.new.text')"
+        />
+      }
+    </div>
+    @if (draft.customer === 'new') {
+      <div class="pair">
+        <app-text-field
+          inputId="first-name"
+          [label]="t('agent.create.firstName')"
+          [field]="form.firstName"
+        />
+        <app-text-field
+          inputId="last-name"
+          [label]="t('agent.create.lastName')"
+          [field]="form.lastName"
+        />
+      </div>
+    }
+    @if (draft.customer) {
+      <div class="pair">
+        <app-text-field
+          inputId="sender-phone"
+          type="tel"
+          [label]="t('agent.create.phone')"
+          [field]="form.phone"
+        />
+        <app-text-field
+          inputId="sender-email"
+          type="email"
+          [label]="t('agent.create.email')"
+          [hint]="t(hasSavedEmail() ? 'agent.create.savedEmailHint' : 'agent.create.emailHint')"
+          [field]="form.email"
+        />
+      </div>
+    }
+  </app-form-section>
+</ng-container>

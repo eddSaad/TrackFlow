@@ -1,7 +1,7 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpStatusCode } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
-import { NewShipment, Shipment, ShipmentStatus } from './shipment.models';
+import { map, Observable } from 'rxjs';
+import { CreationResult, NewShipment, Quote, QuoteRequest, Shipment } from './shipment.models';
 
 const BASE_URL = '/v1/api/shipment/agent';
 
@@ -9,15 +9,29 @@ const BASE_URL = '/v1/api/shipment/agent';
 export class ShipmentApi {
   private readonly http = inject(HttpClient);
 
-  create(shipment: NewShipment): Observable<Shipment> {
-    return this.http.post<Shipment>(`${BASE_URL}/add-shipment`, shipment);
+  /** Saves nothing. */
+  quote(request: QuoteRequest): Observable<Quote> {
+    return this.http.post<Quote>(`${BASE_URL}/quote`, request);
+  }
+
+  create(shipment: NewShipment): Observable<CreationResult> {
+    return this.http.post<Shipment>(BASE_URL, shipment, { observe: 'response' }).pipe(
+      map(({ body, status }) => ({
+        shipment: body!,
+        alreadyRegistered: status === HttpStatusCode.Ok,
+      })),
+    );
   }
 
   find(trackingNumber: string): Observable<Shipment> {
-    return this.http.get<Shipment>(`${BASE_URL}/${encodeURIComponent(trackingNumber)}`);
+    return this.http.get<Shipment>(shipmentUrl(trackingNumber));
   }
 
-  updateStatus(trackingNumber: string, status: ShipmentStatus): Observable<Shipment> {
-    return this.http.patch<Shipment>(`${BASE_URL}/updateStatus`, { trackingNumber, status });
+  cancel(trackingNumber: string): Observable<Shipment> {
+    return this.http.post<Shipment>(`${shipmentUrl(trackingNumber)}/cancel`, null);
   }
+}
+
+function shipmentUrl(trackingNumber: string): string {
+  return `${BASE_URL}/${encodeURIComponent(trackingNumber)}`;
 }

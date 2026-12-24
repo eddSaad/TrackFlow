@@ -1,217 +1,587 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { TRANSLATIONS, translationsForTests } from '../../../core/i18n/translations.testing';
-import { FAKE_NUMBER, fakeShipment } from '../../../core/shipments/shipment.testing';
+import { TestRequest } from '@angular/common/http/testing';
+import { fakeToken } from '../../../core/auth/fake-token.testing';
+import { TRANSLATIONS } from '../../../core/i18n/translations.testing';
+import { FAKE_CITIES, FAKE_REGIONS, GUELIZ, MAARIF } from '../../../core/network/network.testing';
+import { NewShipment, Shipment } from '../../../core/shipments/shipment.models';
+import { FAKE_NUMBER, FAKE_QUOTE, fakeShipment } from '../../../core/shipments/shipment.testing';
+import { PageForTests } from '../../../shared/testing/page.testing';
 import { NewShipmentPage } from './new-shipment';
 
-const URL = '/v1/api/shipment/agent/add-shipment';
-const en = TRANSLATIONS.en;
+const URL = '/agent/shipments/new';
+const NETWORK = '/v1/api/network';
+const SEARCH = '/v1/api/customer/search';
+const CREATE = '/v1/api/shipment/agent';
+const QUOTE = `${CREATE}/quote`;
+const QUOTE_DELAY_MS = 400;
 
-const VALID: Record<string, string> = {
-  'id-number': 'CL200001',
-  'first-name': 'Omar',
-  'last-name': 'Client',
+const en = TRANSLATIONS.en;
+const text = en.agent.create;
+const OMAR = {
+  id: 'customer-1',
+  firstName: 'Omar',
+  lastName: 'Client',
   phone: '+212600000002',
-  email: 'client@example.com',
-  origin: 'Marrakech',
-  destination: 'Casablanca',
-  'pickup-date': '2026-12-23',
-  weight: '2.5',
+  email: 'omar@example.com',
 };
+const RECIPIENT = { 'recipient-name': ' Hind Recipient ', 'recipient-phone': '0611111111' };
 
 describe('NewShipmentPage', () => {
-  let fixture: ComponentFixture<NewShipmentPage>;
-  let page: HTMLElement;
-  let backend: HttpTestingController;
+  let page: PageForTests;
 
-  beforeEach(async () => {
-    // Half past midnight in local time: in Morocco, the UTC day is still 22 December.
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 23, 0, 30) });
-    TestBed.configureTestingModule({
-      imports: [NewShipmentPage, translationsForTests()],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
-    });
-    fixture = TestBed.createComponent(NewShipmentPage);
-    page = fixture.nativeElement as HTMLElement;
-    backend = TestBed.inject(HttpTestingController);
-    await fixture.whenStable();
+  beforeEach(() => {
+    // Only the delay of the quote uses setInterval: Angular keeps its real timers.
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    sessionStorage.clear();
   });
 
   afterEach(() => {
-    backend.verify();
+    page.backend.verify();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
-  function field(id: string): HTMLInputElement {
-    return page.querySelector<HTMLInputElement>(`#${id}`)!;
+  async function openAs(agencyId?: string): Promise<void> {
+    sessionStorage.setItem('trackflow.token', fakeToken({ agencyId }));
+    page = await PageForTests.open(URL, [{ path: URL.slice(1), component: NewShipmentPage }]);
   }
 
-  function fill(values: Record<string, string>): void {
-    for (const [id, value] of Object.entries(values)) {
-      field(id).value = value;
-      field(id).dispatchEvent(new Event('input'));
+  async function open(): Promise<void> {
+    await openAs(GUELIZ.id);
+    page.request('GET', `${NETWORK}/regions`).flush(FAKE_REGIONS);
+    page.request('GET', `${NETWORK}/cities`).flush(FAKE_CITIES);
+    await page.answer('GET', `${NETWORK}/agencies/${GUELIZ.id}`, GUELIZ);
+  }
+
+  async function searchCustomer(idNumber = 'CL200001'): Promise<void> {
+    await page.fill({ 'id-number': idNumber });
+    await page.click(text.find);
+  }
+
+  async function findOmar(customer: object = OMAR): Promise<void> {
+    await searchCustomer();
+    await page.answer('POST', SEARCH, customer);
+  }
+
+  async function chooseAgency(agency = MAARIF): Promise<void> {
+    const city = FAKE_CITIES.find(({ code }) => code === agency.cityCode)!;
+    await page.fill({ region: city.regionCode, city: city.code });
+    const request = await page.answer('GET', `${NETWORK}/agencies`, [agency]);
+    expect(request.request.params.get('city')).toBe(city.code);
+    await page.fill({ agency: agency.id });
+  }
+
+  async function waitForQuote(): Promise<TestRequest> {
+    vi.advanceTimersByTime(QUOTE_DELAY_MS);
+    await page.settle();
+    return page.request('POST', QUOTE);
+  }
+
+  async function waitForNoQuote(): Promise<void> {
+    vi.advanceTimersByTime(QUOTE_DELAY_MS * 2);
+    await page.settle();
+    page.backend.expectNone(QUOTE);
+  }
+
+  async function answerQuote(): Promise<void> {
+    (await waitForQuote()).flush(FAKE_QUOTE);
+    await page.settle();
+  }
+
+  /** A complete form, with its price. */
+  async function fillAll(mode: 'AGENCY' | 'HOME' = 'AGENCY'): Promise<void> {
+    await findOmar();
+    await page.fill(RECIPIENT);
+    await chooseAgency();
+    await page.choose(mode);
+    if (mode === 'HOME') {
+      await page.fill({ 'street-address': ' 12 rue des Tests ' });
     }
+    await page.fill({ weight: '12' });
+    await answerQuote();
   }
 
-  function submitButton(): HTMLButtonElement {
-    return page.querySelector<HTMLButtonElement>('button[type=submit]')!;
-  }
+  const submitButton = () => page.element.querySelector<HTMLButtonElement>('[type=submit]')!;
+  const has = (id: string) => page.element.querySelector(`#${id}`) !== null;
+  const error = (id: string) => page.element.querySelector(`#${id}-error`)?.textContent;
+  const panel = () => page.element.querySelector('app-price-panel')!.textContent;
+  const senderResult = () => page.element.querySelector('app-sender-section .result')?.textContent;
 
-  async function submit(values: Record<string, string>): Promise<void> {
-    fill(values);
+  async function submit(): Promise<void> {
     submitButton().click();
-    await fixture.whenStable();
+    await page.settle();
   }
 
-  async function settle(): Promise<void> {
-    await new Promise((resolve) => setTimeout(resolve));
-    await fixture.whenStable();
+  async function answerCreation(status = 201, shipment: Shipment = fakeShipment()) {
+    const request = page.request('POST', CREATE);
+    request.flush(shipment, { status, statusText: 'Answer' });
+    await page.settle();
+    return request.request.body as NewShipment;
   }
 
-  const required = en.validation.required;
-  const max = (length: number) => en.validation.maxLength.replace('{{max}}', String(length));
+  describe('agent without an agency', () => {
+    it('sees why, and no request is sent', async () => {
+      await openAs();
 
-  it.each([
-    ['origin', '', required],
-    ['origin', '   ', required],
-    ['origin', 'a'.repeat(256), max(255)],
-    ['destination', '', required],
-    ['destination', 'a'.repeat(256), max(255)],
-    ['pickup-date', '', required],
-    ['pickup-date', '2026-12-22', en.validation.pastDate],
-    ['weight', '', required],
-    ['weight', '0', en.validation.notPositive],
-    ['pickup-date', '20266-12-23', en.validation.invalid],
-    ['weight', '-1', en.validation.notPositive],
-    ['id-number', '', required],
-    ['id-number', 'a'.repeat(31), max(30)],
-    ['first-name', '', required],
-    ['first-name', 'a'.repeat(101), max(100)],
-    ['last-name', '', required],
-    ['last-name', 'a'.repeat(101), max(100)],
-    ['phone', '', required],
-    ['phone', '1'.repeat(21), max(20)],
-    ['email', 'not-an-email', en.validation.email],
-    ['email', `a@${'b.'.repeat(126)}com`, max(255)],
-  ])('refuses %s = "%s"', async (id, value, message) => {
-    await submit({ ...VALID, [id]: value });
-
-    const error = page.querySelector(`#${id}-error`);
-    expect(error?.textContent).toBe(message);
-    expect(field(id).getAttribute('aria-describedby')).toContain(`${id}-error`);
-    expect(page.querySelectorAll('.field__error')).toHaveLength(1);
-    backend.expectNone(URL);
+      expect(page.element.textContent).toContain(en.agent.noAgency.title);
+      expect(page.element.textContent).toContain(en.agent.noAgency.text);
+      expect(page.element.querySelector('form')).toBeNull();
+    });
   });
 
-  it('accepts the longest values and today in local time', async () => {
-    await submit({
-      ...VALID,
-      origin: 'a'.repeat(255),
-      destination: 'a'.repeat(255),
-      'id-number': 'a'.repeat(30),
-      'first-name': 'a'.repeat(100),
-      'last-name': 'a'.repeat(100),
-      phone: '1'.repeat(20),
-      weight: '0.1',
+  describe('sender', () => {
+    beforeEach(open);
+
+    it('sends the ID in the body, and fills in a known customer', async () => {
+      await page.fill({ 'id-type': 'PASSPORT' });
+      await searchCustomer(' CL200001 ');
+      const { request } = await page.answer('POST', SEARCH, OMAR);
+
+      expect(request.body).toEqual({ idType: 'PASSPORT', idNumber: 'CL200001' });
+      expect(senderResult()).toContain('Omar Client is already a customer.');
+      expect(has('first-name')).toBe(false);
+      expect(page.value('sender-phone')).toBe(OMAR.phone);
+      expect(page.value('sender-email')).toBe(OMAR.email);
+      expect(page.element.textContent).toContain(text.savedEmailHint);
     });
 
-    backend.expectOne(URL).flush(fakeShipment());
-  });
+    it('does not promise to keep an email when none is saved', async () => {
+      await findOmar({ ...OMAR, email: null });
 
-  it('sends the body that the backend expects', async () => {
-    field('id-type').value = 'PASSPORT';
-    field('id-type').dispatchEvent(new Event('input'));
-    await submit(VALID);
+      expect(page.value('sender-email')).toBe('');
+      expect(page.element.textContent).not.toContain(text.savedEmailHint);
+    });
 
-    const { request } = backend.expectOne(URL);
-    expect(request.method).toBe('POST');
-    expect(request.body).toEqual({
-      originAddress: 'Marrakech',
-      destinationAddress: 'Casablanca',
-      pickupDate: '2026-12-23',
-      weightKg: 2.5,
-      customerDTO: {
-        idType: 'PASSPORT',
-        idNumber: 'CL200001',
-        firstName: 'Omar',
-        lastName: 'Client',
-        phone: '+212600000002',
-        email: 'client@example.com',
+    it('on a 404, asks for a new customer', async () => {
+      await searchCustomer();
+      await page.fail('POST', SEARCH, 404);
+
+      expect(senderResult()).toContain(text.new.title);
+      for (const id of ['first-name', 'last-name', 'sender-phone', 'sender-email']) {
+        expect(page.value(id)).toBe('');
+      }
+      expect(page.alert).toBeUndefined();
+    });
+
+    it('keeps the typed name when a new customer is searched twice', async () => {
+      await searchCustomer();
+      await page.fail('POST', SEARCH, 404);
+      await page.fill({ 'first-name': 'Nora' });
+
+      await page.click(text.find);
+      await page.fail('POST', SEARCH, 404);
+
+      expect(page.value('first-name')).toBe('Nora');
+    });
+
+    it('on an error, shows it and can search again', async () => {
+      await searchCustomer();
+      await page.fail('POST', SEARCH, 503);
+      expect(page.alert).toContain(en.apiErrors.unavailable.title);
+      expect(has('sender-phone')).toBe(false);
+
+      await page.click(text.find);
+      await page.answer('POST', SEARCH, OMAR);
+      expect(page.alert).toBeUndefined();
+      expect(has('sender-phone')).toBe(true);
+    });
+
+    it('searches with Enter, without sending the form', async () => {
+      await page.fill({ 'id-number': 'CL200001' });
+      const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+      page.element.querySelector('#id-number')!.dispatchEvent(enter);
+      await page.settle();
+
+      expect(enter.defaultPrevented).toBe(true);
+      await page.answer('POST', SEARCH, OMAR);
+    });
+
+    it('does not search without an ID', async () => {
+      await page.click(text.find);
+
+      expect(error('id-number')).toBe(en.validation.required);
+    });
+
+    it.each([{ 'id-number': 'CL200002' }, { 'id-type': 'PASSPORT' }] as Record<string, string>[])(
+      'forgets the customer when the ID changes: %o',
+      async (change) => {
+        await findOmar();
+        await page.fill(change);
+
+        expect(senderResult()?.trim()).toBe('');
+        expect(has('sender-phone')).toBe(false);
       },
-    });
-  });
-
-  it('sends null for an empty email', async () => {
-    await submit({ ...VALID, email: '' });
-
-    const body = backend.expectOne(URL).request.body as { customerDTO: { email: unknown } };
-    expect(body.customerDTO.email).toBeNull();
-  });
-
-  it('sends one request on a double click', async () => {
-    fill(VALID);
-    submitButton().click();
-    submitButton().click();
-    await fixture.whenStable();
-
-    expect(submitButton().disabled).toBe(true);
-    backend.expectOne(URL).flush(fakeShipment());
-  });
-
-  it('updates the summary while typing', async () => {
-    fill({ origin: 'Rabat', 'first-name': 'Sara', 'pickup-date': '2026-12-24', weight: '3' });
-    await fixture.whenStable();
-
-    const summary = page.querySelector('app-shipment-summary')!.textContent;
-    for (const text of ['Rabat', 'Sara', '24 December 2026', '3 kg']) {
-      expect(summary).toContain(text);
-    }
-  });
-
-  it.each([
-    [400, en.apiErrors.invalid.title],
-    [409, en.apiErrors.unexpected.title],
-    [500, en.apiErrors.unexpected.title],
-    [503, en.apiErrors.unavailable.title],
-  ])('on a %i, shows a message and keeps what was typed', async (status, title) => {
-    await submit(VALID);
-    backend.expectOne(URL).flush({ message: 'backend text' }, { status, statusText: 'Error' });
-    await settle();
-
-    const alert = page.querySelector('[role=alert]');
-    expect(alert?.textContent).toContain(title);
-    expect(page.textContent).not.toContain('backend text');
-    for (const [id, value] of Object.entries(VALID)) {
-      expect(field(id).value).toBe(value);
-    }
-    expect(submitButton().disabled).toBe(false);
-  });
-
-  it('shows the tracking number, copies it, then starts again with an empty form', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
-    await submit(VALID);
-    backend.expectOne(URL).flush(fakeShipment());
-    await settle();
-
-    const created = page.querySelector('app-shipment-created')!;
-    expect(created.textContent).toContain(FAKE_NUMBER);
-    expect(created.querySelector('a')?.getAttribute('href')).toBe(
-      `/agent/shipments/${FAKE_NUMBER}`,
     );
 
-    const [copy, another] = created.querySelectorAll('button');
-    copy.click();
-    await settle();
-    expect(writeText).toHaveBeenCalledWith(FAKE_NUMBER);
-    expect(created.textContent).toContain(en.agent.created.copied);
-    vi.unstubAllGlobals();
+    it('ignores a late answer for an older ID', async () => {
+      await searchCustomer('CL200001');
+      const late = page.request('POST', SEARCH);
+      await page.fill({ 'id-number': 'CL200002' });
 
-    another.click();
-    await fixture.whenStable();
-    expect(Object.keys(VALID).every((id) => field(id).value === '')).toBe(true);
-    expect(page.querySelector('.field__error')).toBeNull();
+      expect(late.cancelled).toBe(true);
+      expect(has('sender-phone')).toBe(false);
+      expect(page.buttons(text.find)[0].disabled).toBe(false);
+    });
+  });
+
+  describe('destination', () => {
+    beforeEach(open);
+
+    it('offers the cities of the region, and clears the fields after a change', async () => {
+      await chooseAgency();
+      expect(page.options('agency')).toEqual([text.choose, 'Maârif']);
+
+      await page.fill({ region: 'MS' });
+
+      expect(page.options('city')).toEqual([text.choose, 'Marrakech', 'Safi']);
+      expect(page.value('city')).toBe('');
+      expect(page.value('agency')).toBe('');
+      expect(page.options('agency')).toEqual([text.choose]);
+    });
+
+    it('says when a city has no active agency', async () => {
+      await page.fill({ region: 'MS', city: 'SAF' });
+      await page.answer('GET', `${NETWORK}/agencies`, []);
+
+      expect(page.element.querySelector('#agency-hint')?.textContent).toBe(text.noAgencyInCity);
+    });
+
+    it('can load the agencies again after an error', async () => {
+      await page.fill({ region: 'MS', city: 'SAF' });
+      await page.fail('GET', `${NETWORK}/agencies`, 503);
+      expect(page.alert).toContain(en.apiErrors.unavailable.title);
+
+      await page.click(text.retry);
+      await page.answer('GET', `${NETWORK}/agencies`, [GUELIZ]);
+      expect(page.alert).toBeUndefined();
+    });
+
+    it('refuses to collect at the agency of the agent, but delivers from it', async () => {
+      await page.fill({ weight: '12' });
+      await chooseAgency(GUELIZ);
+      page.element.querySelector('#agency')!.dispatchEvent(new Event('blur'));
+      await page.settle();
+      expect(error('agency')).toBe(en.validation.ownAgency);
+      await waitForNoQuote();
+
+      await page.choose('HOME');
+      expect(error('agency')).toBeUndefined();
+      expect((await waitForQuote()).request.body).toEqual({
+        destinationAgencyId: GUELIZ.id,
+        deliveryMode: 'HOME',
+        weightKg: 12,
+      });
+    });
+  });
+
+  it('can load the places again after an error', async () => {
+    await openAs(GUELIZ.id);
+    page.request('GET', `${NETWORK}/regions`).flush(FAKE_REGIONS);
+    page.request('GET', `${NETWORK}/cities`).flush(FAKE_CITIES);
+    await page.fail('GET', `${NETWORK}/agencies/${GUELIZ.id}`, 503);
+    expect(has('region')).toBe(false);
+
+    await page.click(text.retry);
+    page.request('GET', `${NETWORK}/regions`).flush(FAKE_REGIONS);
+    page.request('GET', `${NETWORK}/cities`).flush(FAKE_CITIES);
+    await page.answer('GET', `${NETWORK}/agencies/${GUELIZ.id}`, GUELIZ);
+    expect(has('region')).toBe(true);
+    expect(panel()).toContain('Marrakech');
+    expect(panel()).toContain('Guéliz');
+  });
+
+  describe('weight', () => {
+    beforeEach(async () => {
+      await open();
+      await chooseAgency();
+    });
+
+    it.each([
+      ['', en.validation.required],
+      ['0', en.validation.notPositive],
+      ['-1', en.validation.notPositive],
+      ['100.01', en.validation.tooHeavy],
+      ['5.123', en.validation.tooManyDecimals],
+    ])('refuses "%s"', async (weight, message) => {
+      await page.fill({ weight });
+      page.element.querySelector('#weight')!.dispatchEvent(new Event('blur'));
+      await page.settle();
+
+      expect(error('weight')).toBe(message);
+      await waitForNoQuote();
+    });
+
+    it.each(['0.01', '5.25', '100'])('accepts "%s"', async (weight) => {
+      await page.fill({ weight });
+
+      const { request } = await waitForQuote();
+      expect((request.body as NewShipment).weightKg).toBe(Number(weight));
+    });
+  });
+
+  describe('price', () => {
+    beforeEach(async () => {
+      await open();
+      await chooseAgency();
+      await page.fill({ weight: '12' });
+    });
+
+    it('asks after a delay, and shows each part of the answer', async () => {
+      vi.advanceTimersByTime(QUOTE_DELAY_MS - 1);
+      page.backend.expectNone(QUOTE);
+      expect(panel()).toContain(en.agent.price.loading);
+
+      await answerQuote();
+
+      const shown = panel();
+      for (const part of ['25 MAD', '10 MAD', '21 MAD', '20 MAD', '76 MAD', '285 km']) {
+        expect(shown).toContain(part);
+      }
+      expect(shown).toContain('Monday, 28 December 2026');
+      expect(shown).toContain('Casablanca');
+    });
+
+    it('sends one request for quick changes', async () => {
+      await page.fill({ weight: '13' });
+      await page.fill({ weight: '14' });
+
+      const { request } = await waitForQuote();
+      expect((request.body as NewShipment).weightKg).toBe(14);
+    });
+
+    it('cancels the old request, and removes the old price at once', async () => {
+      await answerQuote();
+      await page.fill({ weight: '13' });
+      expect(panel()).not.toContain('76 MAD');
+      expect(submitButton().disabled).toBe(true);
+
+      const old = await waitForQuote();
+      await page.fill({ weight: '14' });
+      expect(old.cancelled).toBe(true);
+      await answerQuote();
+      expect(submitButton().disabled).toBe(false);
+    });
+
+    it('keeps the price when another field changes', async () => {
+      await answerQuote();
+      await page.fill(RECIPIENT);
+
+      expect(panel()).toContain('76 MAD');
+      await waitForNoQuote();
+    });
+
+    it('shows an error, and can try again', async () => {
+      (await waitForQuote()).flush(null, { status: 503, statusText: 'Error' });
+      await page.settle();
+      expect(page.alert).toContain(en.apiErrors.unavailable.title);
+      expect(submitButton().disabled).toBe(true);
+
+      await page.click(text.retry);
+      await answerQuote();
+      expect(page.alert).toBeUndefined();
+      expect(panel()).toContain('76 MAD');
+    });
+
+    it('on a 409, says that the agency is deactivated', async () => {
+      (await waitForQuote()).flush(null, { status: 409, statusText: 'Error' });
+      await page.settle();
+
+      expect(page.alert).toContain(en.agent.price.agencyClosed.title);
+      expect(page.alert).toContain(en.agent.price.agencyClosed.text);
+    });
+  });
+
+  describe('sending', () => {
+    beforeEach(open);
+
+    it('needs a price', async () => {
+      expect(submitButton().disabled).toBe(true);
+      page.element.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await page.settle();
+      page.backend.expectNone(CREATE);
+    });
+
+    it('needs a customer that was searched', async () => {
+      await fillAll();
+      await page.fill({ 'id-number': 'CL200002' });
+      await submit();
+
+      expect(page.alert).toContain(text.findFirst);
+      page.backend.expectNone(CREATE);
+    });
+
+    it('shows the errors next to the fields', async () => {
+      await fillAll();
+      await page.fill({
+        'recipient-name': 'a'.repeat(201),
+        'recipient-phone': '06 11 11 11 11',
+        'recipient-email': 'not-an-email',
+      });
+      await submit();
+
+      expect(error('recipient-name')).toBe(en.validation.maxLength.replace('{{max}}', '200'));
+      expect(error('recipient-phone')).toBe(en.validation.phone);
+      expect(error('recipient-email')).toBe(en.validation.email);
+      page.backend.expectNone(CREATE);
+    });
+
+    it('sends the exact body for a collection at the agency', async () => {
+      await fillAll('HOME');
+      await page.choose('AGENCY');
+      await answerQuote();
+      await page.fill({ 'sender-email': '' });
+      await submit();
+
+      expect(await answerCreation()).toEqual({
+        requestId: expect.stringMatching(/^[0-9a-f-]{36}$/) as string,
+        sender: {
+          idType: 'CIN',
+          idNumber: 'CL200001',
+          firstName: 'Omar',
+          lastName: 'Client',
+          phone: '+212600000002',
+          email: null,
+        },
+        recipient: { name: 'Hind Recipient', phone: '0611111111', email: null },
+        destinationAgencyId: MAARIF.id,
+        deliveryMode: 'AGENCY',
+        streetAddress: null,
+        weightKg: 12,
+      });
+    });
+
+    it('sends the address and the emails for a home delivery', async () => {
+      await fillAll('HOME');
+      await page.fill({ 'recipient-email': ' hind@example.com ' });
+      await submit();
+
+      expect(await answerCreation()).toMatchObject({
+        deliveryMode: 'HOME',
+        streetAddress: '12 rue des Tests',
+        sender: { email: 'omar@example.com' },
+        recipient: { email: 'hind@example.com' },
+      });
+    });
+
+    it('needs an address for a home delivery', async () => {
+      await fillAll('HOME');
+      await page.fill({ 'street-address': '  ' });
+      await submit();
+
+      expect(error('street-address')).toBe(en.validation.required);
+    });
+
+    it('sends one request on a double click', async () => {
+      await fillAll();
+      submitButton().click();
+      submitButton().click();
+      await page.settle();
+
+      expect(submitButton().disabled).toBe(true);
+      await answerCreation();
+    });
+
+    it.each([
+      [400, en.apiErrors.invalid],
+      [409, text.otherName],
+      [500, en.apiErrors.unexpected],
+      [503, text.unknownResult],
+      [504, text.unknownResult],
+    ])('on a %i, shows a message and keeps what was typed', async (status, message) => {
+      await fillAll('HOME');
+      await submit();
+      await page.fail('POST', CREATE, status);
+
+      expect(page.alert).toContain(message.title);
+      expect(page.alert).toContain(message.text);
+      expect(page.value('id-number')).toBe('CL200001');
+      expect(page.value('recipient-phone')).toBe('0611111111');
+      expect(page.value('street-address')).toBe(' 12 rue des Tests ');
+      expect(submitButton().disabled).toBe(false);
+    });
+
+    it('without an answer, says that the result is not known', async () => {
+      await fillAll();
+      await submit();
+      page.request('POST', CREATE).error(new ProgressEvent('error'));
+      await page.settle();
+
+      expect(page.alert).toContain(text.unknownResult.title);
+    });
+
+    it('keeps the requestId after a 503, and takes a new one for a new shipment', async () => {
+      await fillAll();
+      await submit();
+      const first = await failWith503();
+      await submit();
+      const second = await answerCreation(200);
+      expect(second.requestId).toBe(first.requestId);
+
+      await page.click(en.agent.created.another);
+      expect(page.value('id-number')).toBe('');
+      expect(page.value('weight')).toBe('');
+      expect(has('sender-phone')).toBe(false);
+
+      await fillAll();
+      await submit();
+      expect((await answerCreation()).requestId).not.toBe(first.requestId);
+    });
+
+    async function failWith503(): Promise<NewShipment> {
+      const request = page.request('POST', CREATE);
+      request.flush(null, { status: 503, statusText: 'Error' });
+      await page.settle();
+      return request.request.body as NewShipment;
+    }
+  });
+
+  describe('result', () => {
+    beforeEach(async () => {
+      await open();
+      await fillAll();
+      await submit();
+    });
+
+    const created = () => page.element.querySelector('app-shipment-created')!;
+
+    it('shows the values of the answer, not of the form', async () => {
+      await answerCreation(201, fakeShipment('RECEIVED_AT_AGENCY', { senderName: 'Other Name' }));
+
+      for (const value of [
+        FAKE_NUMBER,
+        en.statuses.RECEIVED_AT_AGENCY,
+        'Other Name',
+        'Hind Recipient',
+        '+212600000003',
+        'Maârif, Casablanca',
+        en.deliveryModes.HOME.label,
+        '12 kg',
+        '76 MAD',
+        'Monday, 28 December 2026',
+      ]) {
+        expect(created().textContent).toContain(value);
+      }
+      expect(created().textContent).not.toContain(en.agent.created.alreadyRegistered.title);
+      expect(created().querySelector('a')?.getAttribute('href')).toBe(
+        `/agent/shipments/${FAKE_NUMBER}`,
+      );
+    });
+
+    it('on a 200, says that the shipment was already registered', async () => {
+      await answerCreation(200);
+
+      expect(created().textContent).toContain(en.agent.created.alreadyRegistered.title);
+      expect(created().textContent).toContain(en.agent.created.alreadyRegistered.text);
+    });
+
+    it('copies the number', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+      await answerCreation();
+
+      await page.click(en.agent.created.copy);
+
+      expect(writeText).toHaveBeenCalledWith(FAKE_NUMBER);
+      expect(created().textContent).toContain(en.agent.created.copied);
+    });
   });
 });

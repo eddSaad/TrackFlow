@@ -1,0 +1,63 @@
+<ng-container *transloco="let t">
+  @let form = destination();
+  @let draft = form().value();
+  <app-form-section [heading]="t('agent.create.destination')">
+    @if (networkError(); as apiError) {
+      <app-error-notice [error]="apiError">
+        <button class="button button--secondary" type="button" (click)="network().reload()">
+          {{ t('agent.create.retry') }}
+        </button>
+      </app-error-notice>
+    } @else if (network().isLoading()) {
+      <p class="loading" role="status">{{ t('agent.create.loading') }}</p>
+    } @else {
+      <div class="pair">
+        <app-select-field
+          inputId="region"
+          [label]="t('agent.create.region')"
+          [placeholder]="t('agent.create.choose')"
+          [options]="regionOptions()"
+          [field]="form.regionCode"
+          (change)="forgetCity()"
+        />
+        <app-select-field
+          inputId="city"
+          [label]="t('agent.create.city')"
+          [placeholder]="t('agent.create.choose')"
+          [options]="cityOptions()"
+          [field]="form.cityCode"
+          (change)="forgetAgency()"
+        />
+        <app-select-field
+          inputId="agency"
+          [label]="t('agent.create.agency')"
+          [placeholder]="t(agencies().isLoading() ? 'agent.create.loading' : 'agent.create.choose')"
+          [hint]="hasNoAgency() ? t('agent.create.noAgencyInCity') : undefined"
+          [options]="agencyOptions()"
+          [field]="form.agencyId"
+        />
+      </div>
+      @if (agenciesError(); as apiError) {
+        <app-error-notice [error]="apiError">
+          <button class="button button--secondary" type="button" (click)="agencies().reload()">
+            {{ t('agent.create.retry') }}
+          </button>
+        </app-error-notice>
+      }
+    }
+    <app-choice-field
+      inputId="delivery-mode"
+      [label]="t('agent.facts.lastStep')"
+      [choices]="deliveryModeChoices(t)"
+      [field]="form.deliveryMode"
+    />
+    @if (draft.deliveryMode === 'HOME') {
+      <app-text-field
+        inputId="street-address"
+        [label]="t('agent.create.streetAddress')"
+        [hint]="t('agent.create.streetHint')"
+        [field]="form.streetAddress"
+      />
+    }
+  </app-form-section>
+</ng-container>

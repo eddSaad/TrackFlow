@@ -11,6 +11,7 @@ export class SessionStore {
   readonly user = computed(() => this.session()?.email ?? null);
   readonly name = computed(() => this.session()?.name ?? null);
   readonly role = computed(() => this.session()?.role ?? null);
+  readonly agencyId = computed(() => this.session()?.agencyId ?? null);
   readonly token = computed(() => this.session()?.token ?? null);
 
   constructor() {

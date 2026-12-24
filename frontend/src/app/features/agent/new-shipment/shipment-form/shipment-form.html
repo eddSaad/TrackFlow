@@ -1,0 +1,70 @@
+<form class="layout" *transloco="let t" [formRoot]="shipmentForm">
+  <div class="card layout__fields">
+    <app-sender-section [sender]="shipmentForm.sender" />
+    <app-form-section
+      [heading]="t('agent.create.recipient')"
+      [hint]="t('agent.create.recipientHint')"
+    >
+      <div class="pair">
+        <app-text-field
+          inputId="recipient-name"
+          [label]="t('agent.create.fullName')"
+          [field]="shipmentForm.recipient.name"
+        />
+        <app-text-field
+          inputId="recipient-phone"
+          type="tel"
+          [label]="t('agent.create.phone')"
+          [field]="shipmentForm.recipient.phone"
+        />
+        <app-text-field
+          inputId="recipient-email"
+          type="email"
+          [label]="t('agent.create.email')"
+          [field]="shipmentForm.recipient.email"
+        />
+      </div>
+    </app-form-section>
+    <app-destination-section
+      [destination]="shipmentForm.destination"
+      [network]="network()"
+      [agencies]="agencies"
+    />
+    <app-form-section [heading]="t('agent.create.parcel')">
+      <div class="pair">
+        <app-text-field
+          inputId="weight"
+          type="number"
+          [label]="t('agent.create.weight')"
+          [hint]="t('agent.create.weightHint')"
+          [field]="shipmentForm.weight"
+        />
+      </div>
+    </app-form-section>
+  </div>
+
+  <aside class="card layout__summary">
+    <app-price-panel
+      [origin]="places()?.origin"
+      [destination]="destination()"
+      [cities]="places()?.cities ?? []"
+      [quote]="quote"
+    />
+    @if (error(); as apiError) {
+      <app-error-notice [error]="apiError" [specific]="specificErrors" />
+    }
+    <button
+      class="button submit"
+      type="submit"
+      [class.submit--waiting]="!hasPrice()"
+      [disabled]="!hasPrice() || shipmentForm().submitting()"
+    >
+      @if (shipmentForm().submitting()) {
+        <span class="spinner" aria-hidden="true"></span>
+        {{ t('agent.create.submitting') }}
+      } @else {
+        {{ t('agent.create.submit') }}
+      }
+    </button>
+  </aside>
+</form>

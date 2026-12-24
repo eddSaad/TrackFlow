@@ -1,0 +1,19 @@
+.id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 18px 12px;
+
+  &__type {
+    flex: 1 1 180px;
+  }
+
+  &__number {
+    flex: 1 1 150px;
+  }
+}
+
+// Out of the layout, so that it adds no gap. Hidden, it would no longer be a live region.
+.result:empty {
+  position: absolute;
+}
