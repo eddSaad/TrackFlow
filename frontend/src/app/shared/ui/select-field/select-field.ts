@@ -6,6 +6,7 @@ import { FieldMessages } from '../../forms/field-messages';
 export interface SelectOption {
   value: string;
   label: string;
+  disabled?: boolean;
 }
 
 @Component({

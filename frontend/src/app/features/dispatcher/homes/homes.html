@@ -1,0 +1,46 @@
+<ng-container *transloco="let t; prefix: 'dispatcher.homes'">
+  <app-work-page
+    [heading]="t('title', { city: city() })"
+    [lists]="lists"
+    [loaded]="homes() !== undefined"
+  >
+    @if (homes(); as current) {
+      <section class="card">
+        <app-tabs #tabs [label]="t('tabs')" [(selected)]="selected">
+          <app-tab value="toGive" [details]="current.toGive.length | counted: 'parcels'">
+            {{ t('toGive.tab') }}
+          </app-tab>
+          <app-tab value="given" [details]="current.given.length | counted: 'parcels'">
+            {{ t('given.tab') }}
+          </app-tab>
+          <app-tab value="out" [details]="current.out.length | counted: 'parcels'">
+            {{ t('out.tab') }}
+          </app-tab>
+        </app-tabs>
+        <app-homes-to-give
+          appTabPanel="toGive"
+          inputId="driver-to-give"
+          [tabs]="tabs"
+          [parcels]="current.toGive"
+          [drivers]="drivers"
+        />
+        <app-homes-to-give
+          appTabPanel="given"
+          inputId="driver-given"
+          withDriver
+          [tabs]="tabs"
+          [parcels]="current.given"
+          [drivers]="drivers"
+        />
+        <div class="split__main" appTabPanel="out" [tabs]="tabs">
+          @if (current.out.length > 0) {
+            <p class="help">{{ t('out.help') }}</p>
+            <app-home-table withDriver [parcels]="current.out" />
+          } @else {
+            <p class="help">{{ t('out.empty') }}</p>
+          }
+        </div>
+      </section>
+    }
+  </app-work-page>
+</ng-container>

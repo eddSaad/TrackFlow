@@ -1,3 +1,5 @@
+import { DeliveryTry, FailureReason } from './delivery.models';
+
 export const SHIPMENT_STATUSES = [
   'CREATED',
   'RECEIVED_AT_AGENCY',
@@ -67,6 +69,10 @@ export interface Shipment extends Quote {
   deliveryMode: DeliveryMode;
   /** Null when the recipient collects the parcel at the agency. */
   streetAddress: string | null;
+  /** The last driver did not find the address: the dispatcher must correct it. */
+  addressToCorrect: boolean;
+  /** A home delivery that the recipient will finally collect at the agency. */
+  goesToAgency: boolean;
   weightKg: number;
   /** Null until the parcel is ready to collect. */
   lastDayToCollect: string | null;
@@ -75,6 +81,8 @@ export interface Shipment extends Quote {
   createdAt: string;
   updatedAt: string;
   allowedActions: AgentAction[];
+  /** Tries of a home delivery, oldest first. */
+  tries: DeliveryTry[];
 }
 
 export interface NewShipment extends QuoteRequest {
@@ -98,16 +106,18 @@ export interface CreationResult {
   alreadyRegistered: boolean;
 }
 
-export type PlaceType = 'AGENCY' | 'WAREHOUSE' | 'ROAD';
+export type PlaceType = 'AGENCY' | 'WAREHOUSE' | 'ROAD' | 'HOME';
 
 export interface TrackingEvent {
   previousStatus: ShipmentStatus | null;
   newStatus: ShipmentStatus;
   placeType: PlaceType;
-  /** Name of the agency. Null for a warehouse or the road. */
+  /** Name of the agency. Null for the other places. */
   place: string | null;
   /** For the road, the city where the parcel goes. */
   cityCode: string;
   changedByName: string;
+  /** Null unless a home delivery failed. */
+  failureReason: FailureReason | null;
   occurredAt: string;
 }

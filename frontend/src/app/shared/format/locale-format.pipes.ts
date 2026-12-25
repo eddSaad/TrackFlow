@@ -1,9 +1,11 @@
 import { Pipe, PipeTransform } from '@angular/core';
 import { Language } from '../../core/i18n/language.service';
+import { networkDay } from '../../core/time/network-time';
 
 const LOCALES: Record<Language, string> = { en: 'en-GB', fr: 'fr-FR', ar: 'ar-MA' };
 
 const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' };
+const DAY_AND_TIME: Intl.DateTimeFormatOptions = { ...DAY, hour: '2-digit', minute: '2-digit' };
 
 /** Formats a calendar day such as "2026-12-23". Read as UTC, so that no time zone can shift it. */
 @Pipe({ name: 'localDay' })
@@ -18,16 +20,34 @@ export class LocalDayPipe implements PipeTransform {
   }
 }
 
+/** The same day without its year, for a day that is near. */
+@Pipe({ name: 'shortDay' })
+export class ShortDayPipe implements PipeTransform {
+  transform(day: string, language: Language): string {
+    const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', timeZone: 'UTC' };
+    return new Intl.DateTimeFormat(LOCALES[language], options).format(new Date(day));
+  }
+}
+
 /** Formats a moment, in the time zone of the user. */
 @Pipe({ name: 'localDateTime' })
 export class LocalDateTimePipe implements PipeTransform {
   transform(instant: string, language: Language): string {
-    const format = new Intl.DateTimeFormat(LOCALES[language], {
-      ...DAY,
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    const format = new Intl.DateTimeFormat(LOCALES[language], DAY_AND_TIME);
     return format.format(new Date(instant));
+  }
+}
+
+/** Time of a round such as "2026-12-25T12:00:00", with its day when it is not today. Already in the time of the agencies. */
+@Pipe({ name: 'roundTime' })
+export class RoundTimePipe implements PipeTransform {
+  transform(scheduledAt: string, language: Language): string {
+    const [day, time] = scheduledAt.split('T');
+    if (day === networkDay()) {
+      return time.slice(0, 5);
+    }
+    const format = new Intl.DateTimeFormat(LOCALES[language], { ...DAY_AND_TIME, timeZone: 'UTC' });
+    return format.format(new Date(`${scheduledAt}Z`));
   }
 }
 

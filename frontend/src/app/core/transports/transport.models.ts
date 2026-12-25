@@ -83,6 +83,8 @@ export interface Arrival {
   state: TransportState;
   startCityCode: string;
   departure: string;
+  /** Time of a round, in the time of the agencies: "2026-12-25T12:00:00". Null for a trip. */
+  scheduledAt: string | null;
   driver: TransportDriver;
   parcels: ArrivingParcel[];
 }

@@ -1,14 +1,6 @@
-import { Route, Routes } from '@angular/router';
-import { Role, ROLE_HOME } from './core/auth/auth.models';
+import { Routes } from '@angular/router';
+import { ROLE_HOME } from './core/auth/auth.models';
 import { loggedInGuard, redirectToHome, roleGuard } from './core/auth/auth.guards';
-
-function homeRoute(role: Role): Route {
-  return {
-    path: ROLE_HOME[role].slice(1),
-    canActivate: [loggedInGuard, roleGuard(role)],
-    loadComponent: () => import('./features/home/home').then((m) => m.Home),
-  };
-}
 
 export const routes: Routes = [
   {
@@ -40,8 +32,16 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./features/dispatcher/dispatcher.routes').then((m) => m.dispatcherRoutes),
   },
-  homeRoute('CUSTOMER'),
-  homeRoute('DELIVERY_PERSON'),
+  {
+    path: ROLE_HOME.DELIVERY_PERSON.slice(1),
+    canActivate: [loggedInGuard, roleGuard('DELIVERY_PERSON')],
+    loadChildren: () => import('./features/driver/driver.routes').then((m) => m.driverRoutes),
+  },
+  {
+    path: ROLE_HOME.CUSTOMER.slice(1),
+    canActivate: [loggedInGuard, roleGuard('CUSTOMER')],
+    loadComponent: () => import('./features/home/home').then((m) => m.Home),
+  },
   { path: '', pathMatch: 'full', redirectTo: redirectToHome },
   { path: '**', redirectTo: '' },
 ];

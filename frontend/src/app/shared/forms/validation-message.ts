@@ -10,6 +10,7 @@ const TRANSLATED_KINDS = [
   'email',
   'notPositive',
   'tooHeavy',
+  'tooHeavyForDriver',
   'tooManyDecimals',
   'ownAgency',
   'phone',

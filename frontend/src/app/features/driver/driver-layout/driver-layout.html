@@ -1,0 +1,37 @@
+<ng-container *transloco="let t">
+  <div class="bar">
+    <div class="bar__content">
+      <div class="bar__driver">
+        @let name = session.name();
+        <strong class="bar__name" [attr.dir]="name ? 'auto' : 'ltr'">
+          {{ name ?? session.user() }}
+        </strong>
+        @if (session.driverType(); as type) {
+          <span class="bar__type">{{ t('driverTypes.' + type + '.label') }}</span>
+        }
+      </div>
+      <button class="bar__button" type="button" (click)="logOut()">
+        <app-icon name="logout" />
+        {{ t('workspace.logout') }}
+      </button>
+    </div>
+  </div>
+  <div class="content">
+    <router-outlet />
+  </div>
+  @if (hasLinks()) {
+    <nav class="links" [attr.aria-label]="t('driver.menu.label')">
+      @for (link of links; track link.url) {
+        <a
+          class="links__item"
+          routerLinkActive
+          ariaCurrentWhenActive="page"
+          [routerLink]="link.url"
+        >
+          <app-icon [name]="link.icon" [size]="22" />
+          {{ t(link.label) }}
+        </a>
+      }
+    </nav>
+  }
+</ng-container>

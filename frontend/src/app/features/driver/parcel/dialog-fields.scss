@@ -1,0 +1,15 @@
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.next {
+  margin: 0;
+  font-weight: 500;
+
+  // Out of the layout, so that it adds no gap. Hidden, it would no longer be a live region.
+  &:empty {
+    position: absolute;
+  }
+}

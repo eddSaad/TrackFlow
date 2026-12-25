@@ -30,6 +30,7 @@ import { HistoryCard } from './history-card/history-card';
 import { ShipmentActions } from './shipment-actions/shipment-actions';
 import { ConfirmedAction, SHIPMENT_ACTIONS } from './shipment-action';
 import { ShipmentHistory } from './shipment-history';
+import { TriesCard } from './tries-card/tries-card';
 
 @Component({
   selector: 'app-shipment-details',
@@ -45,6 +46,7 @@ import { ShipmentHistory } from './shipment-history';
     StatusBadge,
     SuccessMessage,
     TranslocoDirective,
+    TriesCard,
   ],
   providers: [ShipmentHistory],
   templateUrl: './shipment-details.html',

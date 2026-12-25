@@ -19,6 +19,10 @@ export const dispatcherRoutes: Routes = [
         path: 'trips',
         loadComponent: () => import('./trips/trips').then((m) => m.TripsPage),
       },
+      {
+        path: 'homes',
+        loadComponent: () => import('./homes/homes').then((m) => m.HomesPage),
+      },
     ],
   },
 ];

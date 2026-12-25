@@ -19,7 +19,7 @@
 
   @if (error(); as apiError) {
     <section class="card message">
-      <app-error-notice [error]="apiError">
+      <app-error-notice [error]="apiError" [specific]="specificErrors()">
         <button class="button button--secondary" type="button" (click)="reload()">
           {{ t('retry') }}
         </button>

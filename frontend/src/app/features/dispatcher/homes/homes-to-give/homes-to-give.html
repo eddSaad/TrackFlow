@@ -1,0 +1,78 @@
+<ng-container *transloco="let t">
+  @let list = withDriver() ? 'given' : 'toGive';
+  @if (parcels().length > 0) {
+    <div class="split">
+      <div class="split__main">
+        <p class="help">{{ t('dispatcher.homes.' + list + '.help') }}</p>
+        <app-tick-all class="tick-all" [selection]="selection" />
+        <app-home-table
+          [parcels]="parcels()"
+          [selection]="selection"
+          [withDriver]="withDriver()"
+          (correct)="page.clearMessage(); correcting.set($event)"
+        />
+      </div>
+      <form class="split__side" [formRoot]="giveForm">
+        @let count = selection.ticked().length;
+        <dl class="lines">
+          <div class="lines__item">
+            <dt>{{ t('dispatcher.homes.parcels') }}</dt>
+            <dd>{{ count | localNumber: language() }}</dd>
+          </div>
+          <div class="lines__item">
+            <dt>{{ t('dispatcher.homes.heaviest') }}</dt>
+            <dd>
+              {{ count ? t('units.kg', { value: heaviest() | localNumber: language() }) : '–' }}
+            </dd>
+          </div>
+        </dl>
+        <app-driver-select
+          withType
+          [inputId]="inputId()"
+          [label]="t('dispatcher.driver.home')"
+          [field]="giveForm.driverId"
+          [drivers]="drivers()"
+          [disabledTypes]="tooSmall()"
+        />
+        <div class="explanation" role="status">
+          @for (type of tooSmall(); track type) {
+            <p class="too-heavy">
+              {{
+                t('dispatcher.homes.tooHeavy.' + type, {
+                  max: t('units.kg', { value: maxWeight[type] | localNumber: language() }),
+                  weight: t('units.kg', { value: heaviest() | localNumber: language() }),
+                })
+              }}
+            </p>
+          }
+        </div>
+        @if (selection.missing()) {
+          <p class="field__error" role="alert">{{ t('dispatcher.homes.tickOne') }}</p>
+        }
+        @if (change.failure(); as failure) {
+          <app-change-failure-notice
+            [failure]="failure"
+            [specific]="specificErrors"
+            (reload)="change.failure.set(null); page.reload()"
+          />
+        }
+        @if (hasDrivers()) {
+          <button class="button" type="submit" [disabled]="change.busy()">
+            {{
+              count
+                ? t('dispatcher.homes.give', { parcels: (count | counted: 'parcels') })
+                : t('dispatcher.homes.giveNone')
+            }}
+          </button>
+        }
+      </form>
+    </div>
+  } @else {
+    <div class="split__main">
+      <p class="help">{{ t('dispatcher.homes.' + list + '.empty') }}</p>
+    </div>
+  }
+  @if (correcting(); as parcel) {
+    <app-correct-address [parcel]="parcel" (closed)="correcting.set(null)" />
+  }
+</ng-container>

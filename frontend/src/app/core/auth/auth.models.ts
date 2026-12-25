@@ -1,3 +1,5 @@
+import { DriverType } from '../staff/staff.models';
+
 export const ROLES = ['ADMIN', 'AGENT', 'CUSTOMER', 'DISPATCHER', 'DELIVERY_PERSON'] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -37,5 +39,7 @@ export interface Session {
   agencyId: string | null;
   /** City where an employee works. Null for the other users. */
   cityCode: string | null;
+  /** Null for the other roles, and for a token older than the claim. */
+  driverType: DriverType | null;
   expiresAt: number;
 }

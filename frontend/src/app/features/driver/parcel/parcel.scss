@@ -1,0 +1,53 @@
+:host {
+  display: contents;
+}
+
+.parcel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px;
+
+  &__number {
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  &__street {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  &__city {
+    margin: 0;
+    font-size: 18px;
+  }
+}
+
+.lines {
+  align-self: stretch;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-self: stretch;
+
+  .button {
+    padding-inline: 8px;
+    text-align: center;
+  }
+
+  &--large .button {
+    min-block-size: 60px;
+    font-size: 17px;
+    line-height: 1.25;
+  }
+}

@@ -26,7 +26,7 @@ import { CallForm } from './call-form';
   selector: 'app-calls-card',
   imports: [CallForm, LocalDateTimePipe, Notice, SuccessMessage, TranslocoDirective],
   templateUrl: './calls-card.html',
-  styleUrls: ['../../../../shared/ui/table/table.scss', './calls-card.scss'],
+  styleUrls: ['../../../../shared/ui/table/table.scss', '../table-card.scss'],
 })
 export class CallsCard {
   private readonly shipmentApi = inject(ShipmentApi);

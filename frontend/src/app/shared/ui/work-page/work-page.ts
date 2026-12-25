@@ -13,7 +13,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { apiErrorOf } from '../../../core/http/resource';
 import { focusLater } from '../../focus-later';
 import { Icon } from '../icon/icon';
-import { ErrorNotice } from '../notice/error-notice';
+import { ErrorNotice, SpecificErrors } from '../notice/error-notice';
 import { PageHeader } from '../page-header/page-header';
 import { Message, SuccessMessage } from '../success-message/success-message';
 
@@ -35,6 +35,7 @@ export class WorkPage {
   readonly lists = input.required<ResourceRef<unknown>>();
   /** True as soon as there are lists to show, even old ones. */
   readonly loaded = input.required<boolean>();
+  readonly specificErrors = input<SpecificErrors>({});
 
   protected readonly success = signal<Message | null>(null);
   protected readonly error = computed(() => apiErrorOf(this.lists()));

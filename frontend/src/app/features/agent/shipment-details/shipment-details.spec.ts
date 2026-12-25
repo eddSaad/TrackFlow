@@ -6,6 +6,7 @@ import { LanguageService } from '../../../core/i18n/language.service';
 import { TRANSLATIONS, translationsForTests } from '../../../core/i18n/translations.testing';
 import { FAKE_CITIES } from '../../../core/network/network.testing';
 import { Shipment, ShipmentStatus, TrackingEvent } from '../../../core/shipments/shipment.models';
+import { DeliveryTry } from '../../../core/shipments/delivery.models';
 import { Call } from '../../../core/shipments/call.models';
 import {
   FAKE_NUMBER,
@@ -13,6 +14,7 @@ import {
   fakeEvent,
   fakeShipment,
 } from '../../../core/shipments/shipment.testing';
+import { textOf } from '../../../shared/testing/page.testing';
 import { installDialogForTests } from '../../../shared/ui/dialog/dialog.testing';
 import { ShipmentDetails } from './shipment-details';
 
@@ -23,6 +25,15 @@ const CITIES_URL = '/v1/api/network/cities';
 const HISTORY_URL = `/v1/api/tracking/agent/shipment-historique/${FAKE_NUMBER}`;
 const en = TRANSLATIONS.en;
 const RECEIVED = fakeEvent('RECEIVED_AT_AGENCY');
+const ABSENT: DeliveryTry = {
+  driverName: 'Mounir Moto',
+  takenAt: '2026-12-24T09:00:00Z',
+  finishedAt: '2026-12-24T10:00:00Z',
+  result: 'FAILED',
+  reason: 'ABSENT',
+  receivedBy: null,
+  receivedByName: null,
+};
 const CANCELED = fakeEvent('CANCELED', 'RECEIVED_AT_AGENCY');
 
 describe('ShipmentDetails', () => {
@@ -298,6 +309,88 @@ describe('ShipmentDetails', () => {
 
       expect(actions()).toContain(en.agent.next.homeDelivery);
     });
+
+    it.each<[ShipmentStatus, Partial<Shipment>, string]>([
+      ['OUT_FOR_DELIVERY', {}, en.agent.next.OUT_FOR_DELIVERY],
+      ['DELIVERY_FAILED', { tries: [ABSENT] }, en.agent.next.failed.tryAgain],
+      ['DELIVERY_FAILED', { addressToCorrect: true }, en.agent.next.failed.addressToCorrect],
+      ['DELIVERY_FAILED', { goesToAgency: true }, 'Then it goes to the agency Maârif, Casablanca'],
+      [
+        'DELIVERY_FAILED',
+        { tries: [{ ...ABSENT, reason: 'REFUSED' }] },
+        en.agent.next.failed.backToSender,
+      ],
+      ['AT_DESTINATION_WAREHOUSE', { tries: [ABSENT] }, en.agent.next.tryAgain],
+      ['AT_DESTINATION_WAREHOUSE', { addressToCorrect: true }, en.agent.next.addressToCorrect],
+      [
+        'AT_DESTINATION_WAREHOUSE',
+        { tries: [ABSENT], goesToAgency: true },
+        'Next: a van brings the parcel to the agency Maârif, Casablanca, where',
+      ],
+      ['AT_DESTINATION_WAREHOUSE', { deliveryMode: 'AGENCY' }, 'to the agency Maârif, Casablanca.'],
+    ])('explains what happens next: %s %o', async (status, changes, text) => {
+      await answerShipment(status, changes);
+      await answerHistory([fakeEvent(status)]);
+
+      expect(actions()).toContain(text);
+    });
+  });
+
+  describe('home deliveries', () => {
+    const card = () => page.querySelector('app-tries-card');
+    const cells = () =>
+      [...card()!.querySelectorAll('tbody tr')].map((row) =>
+        [...row.querySelectorAll('th, td')].map(textOf),
+      );
+
+    it('has no card without a try', async () => {
+      await open('AT_DESTINATION_WAREHOUSE', [fakeEvent('AT_DESTINATION_WAREHOUSE')]);
+
+      expect(card()).toBeNull();
+    });
+
+    it('shows each try, the newest first', async () => {
+      const day = { takenAt: '2026-12-25T09:00:00Z', finishedAt: '2026-12-25T10:00:00Z' };
+      const delivered = { ...ABSENT, ...day, result: 'DELIVERED', reason: null } as const;
+      await answerShipment('DELIVERED', {
+        tries: [ABSENT, { ...delivered, receivedBy: 'OTHER', receivedByName: 'Salma Neighbour' }],
+      });
+      await answerHistory([fakeEvent('DELIVERED')]);
+
+      const [newest, oldest] = cells();
+      expect(newest.slice(0, 4)).toEqual([
+        en.statuses.DELIVERED,
+        '–',
+        'Salma Neighbour',
+        'Mounir Moto',
+      ]);
+      expect(newest[4]).toContain('25 December 2026');
+      expect(oldest.slice(0, 4)).toEqual([
+        en.statuses.DELIVERY_FAILED,
+        en.failureReasons.ABSENT,
+        '–',
+        'Mounir Moto',
+      ]);
+      expect(oldest[4]).toContain('24 December 2026');
+    });
+
+    it('shows a parcel taken by its recipient', async () => {
+      await answerShipment('DELIVERED', {
+        tries: [{ ...ABSENT, result: 'DELIVERED', reason: null, receivedBy: 'RECIPIENT' }],
+      });
+      await answerHistory([fakeEvent('DELIVERED')]);
+
+      expect(cells()[0][2]).toBe(en.agent.tries.recipient);
+    });
+
+    it('shows a try that is not finished', async () => {
+      await answerShipment('OUT_FOR_DELIVERY', {
+        tries: [{ ...ABSENT, finishedAt: null, result: null, reason: null }],
+      });
+      await answerHistory([fakeEvent('OUT_FOR_DELIVERY')]);
+
+      expect(cells()[0].slice(0, 3)).toEqual([en.statuses.OUT_FOR_DELIVERY, '–', '–']);
+    });
   });
 
   describe('calls', () => {
@@ -451,6 +544,23 @@ describe('ShipmentDetails', () => {
         'Marrakech warehouse',
         'Guéliz, Marrakech',
       ]);
+    });
+
+    it('shows the place and the reason of a failed home delivery', async () => {
+      await open('DELIVERY_FAILED', [
+        {
+          ...fakeEvent('DELIVERY_FAILED'),
+          placeType: 'HOME',
+          place: null,
+          failureReason: 'WRONG_ADDRESS',
+        },
+      ]);
+
+      const cells = [...history().querySelectorAll('tbody tr > *')].map((cell) =>
+        cell.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+      expect(cells[0]).toBe(`${en.statuses.DELIVERY_FAILED} ${en.failureReasons.WRONG_ADDRESS}`);
+      expect(cells[1]).toBe('At the recipient’s home, Marrakech');
     });
 
     it('changes its dates with the language', async () => {

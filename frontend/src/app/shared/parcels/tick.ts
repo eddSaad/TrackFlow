@@ -1,6 +1,6 @@
 import { booleanAttribute, Component, input, output } from '@angular/core';
 
-/** A box to tick, large enough for a finger. */
+/** A box to tick, large enough for a finger. Its content, if any, ticks it too. */
 @Component({
   selector: 'app-tick',
   template: `
@@ -16,6 +16,7 @@ import { booleanAttribute, Component, input, output } from '@angular/core';
       @if (!textHidden()) {
         <span>{{ label() }}</span>
       }
+      <ng-content />
     </label>
   `,
   styles: `

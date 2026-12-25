@@ -12,7 +12,6 @@
   <tbody>
     @for (parcel of parcels(); track parcel.trackingNumber) {
       @let number = parcel.trackingNumber;
-      @let next = parcel.nextStep;
       <tr>
         <td class="table__tick">
           <app-tick
@@ -32,12 +31,7 @@
           {{ t('units.kg', { value: parcel.weightKg | localNumber: language() }) }}
         </td>
         <td [attr.data-label]="t('dispatcher.arrivals.putWith')">
-          {{
-            t('dispatcher.arrivals.next.' + next.type, {
-              city: cities.of(next.cityCode ?? ''),
-              agency: next.agencyName,
-            })
-          }}
+          <app-put-with [next]="parcel.nextStep" />
         </td>
         <td [attr.data-label]="t('parcels.columns.state')">
           <app-missing-badge [missing]="parcel.missing" />

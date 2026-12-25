@@ -104,6 +104,7 @@
     "passwordTooShort": "Utilisez 8 caractères ou plus.",
     "passwordTooLong": "Ce mot de passe est trop long. Utilisez moins de caractères : les lettres accentuées, les lettres arabes et les emojis comptent davantage.",
     "tooHeavy": "Saisissez un poids de 100 kg au maximum.",
+    "tooHeavyForDriver": "Ce chauffeur ne peut pas prendre le colis le plus lourd. Choisissez un autre chauffeur.",
     "tooManyDecimals": "Utilisez 2 décimales au maximum.",
     "ownAgency": "Ce colis est déjà dans cette agence. Choisissez une autre agence ou la livraison à domicile."
   },
@@ -270,7 +271,8 @@
       "places": {
         "AGENCY": "{{name}}, {{city}}",
         "WAREHOUSE": "Entrepôt, {{city}}",
-        "ROAD": "En route vers {{city}}"
+        "ROAD": "En route vers {{city}}",
+        "HOME": "Au domicile du destinataire, {{city}}"
       }
     },
     "desk": {
@@ -364,8 +366,10 @@
       "IN_TRANSIT": "Le colis est en route vers {{destination}}.",
       "AT_DESTINATION_WAREHOUSE": "Ensuite : une camionnette apporte le colis à l’agence {{destination}}.",
       "homeDelivery": "Ensuite : un livreur apporte le colis au domicile du destinataire.",
+      "tryAgain": "Ensuite : un livreur essaie de nouveau la livraison à domicile.",
+      "addressToCorrect": "Le livreur n’a pas trouvé l’adresse. Le répartiteur la corrige avant le prochain essai.",
+      "homeToAgency": "Il n’y a plus de livraison à domicile. Ensuite : une camionnette apporte le colis à l’agence {{destination}}, où le destinataire peut le retirer pendant 15 jours.",
       "OUT_FOR_DELIVERY": "Un livreur apporte le colis au destinataire.",
-      "DELIVERY_FAILED": "Le destinataire n’a pas reçu le colis. L’entrepôt décide de la suite.",
       "READY_TO_COLLECT": "Le destinataire peut retirer le colis à l’agence {{destination}} jusqu’au {{lastDay}}. Il n’y a rien à faire dans votre agence.",
       "collectHere": "Le destinataire peut retirer le colis ici avec une pièce d’identité jusqu’au {{lastDay}}.",
       "timeOver": "Le dernier jour pour retirer le colis était le {{lastDay}}. Renvoyez-le, ou remettez-le si le destinataire est là.",
@@ -374,7 +378,13 @@
       "RETURNED": "L’expéditeur peut reprendre le colis à l’agence {{origin}}.",
       "CANCELED": "L’expédition est annulée. L’expéditeur reprend le colis à l’agence {{origin}}.",
       "giveBack": "Le colis est ici. L’expéditeur peut le reprendre avec une pièce d’identité.",
-      "givenBack": "L’expéditeur a repris le colis le {{givenBack}}. Il n’y a plus rien à faire."
+      "givenBack": "L’expéditeur a repris le colis le {{givenBack}}. Il n’y a plus rien à faire.",
+      "failed": {
+        "tryAgain": "Le livreur rapporte le colis à l’entrepôt. Ensuite, un livreur essaie de nouveau la livraison à domicile.",
+        "addressToCorrect": "Le livreur rapporte le colis à l’entrepôt. Le répartiteur corrige l’adresse avant le prochain essai.",
+        "homeToAgency": "Le livreur rapporte le colis à l’entrepôt. Ensuite, il part à l’agence {{destination}}, où le destinataire peut le retirer pendant 15 jours.",
+        "backToSender": "Le destinataire a refusé le colis. Le livreur le rapporte à l’entrepôt, puis il retourne à l’expéditeur."
+      }
     },
     "calls": {
       "title": "Appels au destinataire",
@@ -402,6 +412,15 @@
         "title": "Vous ne pouvez pas ajouter d’appel.",
         "text": "Seule l’agence où se trouve le colis peut en ajouter un."
       }
+    },
+    "tries": {
+      "title": "Livraisons à domicile",
+      "result": "Résultat",
+      "reason": "Motif",
+      "receivedBy": "Reçu par",
+      "recipient": "Le destinataire",
+      "driver": "Livreur",
+      "date": "Date"
     }
   },
   "dialog": {
@@ -597,6 +616,14 @@
       "few": "{{count}} appels",
       "many": "{{count}} appels",
       "other": "{{count}} appels"
+    },
+    "failedTries": {
+      "zero": "{{count}} essais échoués",
+      "one": "{{count}} essai échoué",
+      "two": "{{count}} essais échoués",
+      "few": "{{count}} essais échoués",
+      "many": "{{count}} essais échoués",
+      "other": "{{count}} essais échoués"
     }
   },
   "parcels": {
@@ -610,6 +637,10 @@
     "refused": {
       "title": "Des colis ont été refusés",
       "text": "Rien n’a été enregistré. Quelqu’un a déplacé ces colis avant vous. Actualisez la liste, puis réessayez."
+    },
+    "conflict": {
+      "title": "Rien n’a été enregistré",
+      "text": "Quelqu’un a modifié ces colis au même moment. Actualisez la liste, puis réessayez."
     },
     "reasons": {
       "DELIVERY": "Livraison",
@@ -628,7 +659,10 @@
       "collectionReason": "Motif",
       "state": "État",
       "daysLeft": "Temps restant",
-      "calls": "Appels"
+      "calls": "Appels",
+      "expected": "Livraison prévue",
+      "failedTries": "Essais échoués",
+      "driver": "Chauffeur"
     }
   },
   "dispatcher": {
@@ -636,13 +670,16 @@
       "label": "Répartiteur",
       "rounds": "Tournées des agences",
       "arrivals": "Réception des colis",
-      "trips": "Trajets du soir"
+      "trips": "Trajets du soir",
+      "homes": "Livraisons à domicile"
     },
     "totalWeight": "Poids total",
     "driver": {
       "van": "Chauffeur de camionnette",
       "intercity": "Chauffeur interurbain",
+      "home": "Chauffeur à moto ou de camionnette",
       "choose": "Choisissez un chauffeur",
+      "withType": "{{name}} ({{type}})",
       "loading": "Chargement des chauffeurs…",
       "retry": "Réessayer",
       "none": {
@@ -692,7 +729,7 @@
       "tabs": "Transports à confirmer",
       "round": "Tournée de {{time}}",
       "trip": "Trajet depuis {{city}}",
-      "empty": "Aucun véhicule n’est en route et aucun colis ne manque.",
+      "empty": "Aucun véhicule n’est en route, aucun colis ne manque et aucun échec de livraison n’est à rapporter.",
       "missingOnly": "{{driver}} est de retour. Ces colis manquent encore : cochez ceux que vous avez retrouvés.",
       "noParcel": "Le chauffeur n’a aucun colis pour l’entrepôt.",
       "scan": {
@@ -738,6 +775,12 @@
         "nothingExpected": "Aucun colis n’est attendu de ce chauffeur.",
         "action": "Confirmer le retour",
         "back": "Retour"
+      },
+      "returns": {
+        "tab": "Échecs de livraison",
+        "help": "Cochez les colis que {{driver}} vous donne. Les autres ne sont pas manquants : ils restent dans cette liste, avec {{driver}}.",
+        "done": "Vous avez confirmé {{parcels}} de {{driver}}.",
+        "doneSome": "Vous avez confirmé {{parcels}} de {{driver}}. Les autres restent avec {{driver}}."
       }
     },
     "trips": {
@@ -766,6 +809,181 @@
         "text": "Ensuite, personne ne peut plus annuler ces colis.",
         "back": "Retour"
       }
+    },
+    "homes": {
+      "title": "Livraisons à domicile : {{city}}",
+      "tabs": "Livraisons à domicile",
+      "toGive": {
+        "tab": "À donner",
+        "help": "Cochez les colis, puis choisissez leur chauffeur.",
+        "empty": "Aucun colis n’attend un chauffeur."
+      },
+      "given": {
+        "tab": "Donnés",
+        "help": "Vous pouvez encore donner ces colis à un autre chauffeur. C’est possible jusqu’à ce que le chauffeur prenne le colis.",
+        "empty": "Aucun colis donné n’attend son chauffeur."
+      },
+      "out": {
+        "tab": "En cours de livraison",
+        "help": "Les chauffeurs ont ces colis. Il n’y a rien à faire ici.",
+        "empty": "Aucun colis n’est en cours de livraison."
+      },
+      "expected": {
+        "late": "En retard : {{day}}",
+        "today": "Prévu aujourd’hui",
+        "later": "Prévu le {{day}}"
+      },
+      "parcels": "Nombre de colis",
+      "heaviest": "Colis le plus lourd",
+      "tooHeavy": {
+        "MOTORBIKE": "Vous ne pouvez pas choisir un chauffeur à moto : une moto prend des colis de {{max}} au maximum, et le plus lourd pèse {{weight}}.",
+        "VAN": "Vous ne pouvez pas choisir un chauffeur de camionnette : une camionnette prend des colis de {{max}} au maximum, et le plus lourd pèse {{weight}}."
+      },
+      "give": "Donner {{parcels}}",
+      "giveNone": "Donner les colis",
+      "tickOne": "Cochez au moins un colis.",
+      "done": "Vous avez donné {{parcels}} à {{driver}}.",
+      "address": {
+        "toCorrect": "Adresse à corriger",
+        "open": "Corriger l’adresse",
+        "openOf": "Corriger l’adresse de {{number}}",
+        "help": "Appelez le destinataire, puis saisissez la bonne adresse. Elle doit être dans la même ville : {{city}}.",
+        "phone": "Téléphone du destinataire",
+        "old": "Ancienne adresse",
+        "new": "Nouvelle adresse",
+        "save": "Enregistrer l’adresse",
+        "done": "L’adresse de {{number}} est corrigée. Vous pouvez donner le colis à un chauffeur.",
+        "gone": {
+          "title": "Cette adresse n’est plus à corriger",
+          "text": "Quelqu’un l’a corrigée avant vous. Actualisez la liste."
+        }
+      }
+    }
+  },
+  "failureReasons": {
+    "ABSENT": "Personne au domicile",
+    "NO_PHONE_ANSWER": "Pas de réponse au téléphone",
+    "WRONG_ADDRESS": "Mauvaise adresse",
+    "PREFERS_AGENCY": "Préfère retirer à l’agence",
+    "REFUSED": "Refuse le colis",
+    "NOT_ATTEMPTED": "Pas eu le temps d’y aller"
+  },
+  "driver": {
+    "menu": {
+      "label": "Chauffeur",
+      "round": "Tournée",
+      "deliveries": "Livraisons à domicile"
+    },
+    "noType": {
+      "heading": "Chauffeur",
+      "title": "Reconnectez-vous",
+      "text": "Nous ne savons pas quel véhicule vous conduisez. Déconnectez-vous, puis reconnectez-vous pour voir votre travail.",
+      "action": "Se déconnecter et se reconnecter"
+    },
+    "noAnswer": {
+      "load": {
+        "title": "Pas de réponse",
+        "text": "Il n’y a pas de réseau, ou le service est indisponible. Réessayez dans un instant."
+      },
+      "change": {
+        "title": "Pas de réponse",
+        "text": "Il n’y a pas de réseau, ou le service est indisponible. Vos choix sont toujours là : réessayez dans un instant."
+      }
+    },
+    "noTransport": {
+      "title": "Pas encore de départ",
+      "text": "Le répartiteur ne vous a pas encore envoyé. Vos colis apparaîtront ici à ce moment-là."
+    },
+    "tries": {
+      "1": "1er essai",
+      "2": "2e essai",
+      "3": "3e et dernier essai"
+    },
+    "deliveries": {
+      "title": "Mes livraisons",
+      "tabs": "Livraisons à domicile",
+      "toTake": {
+        "tab": "À prendre",
+        "help": "Cochez les colis que vous mettez sur votre véhicule.",
+        "empty": "Aucun colis à prendre. C’est le répartiteur qui vous les donne.",
+        "tick": "Cocher {{number}}, {{street}}",
+        "action": "J’ai {{parcels}}",
+        "actionNone": "J’ai les colis",
+        "tickOne": "Cochez au moins un colis.",
+        "done": "Vous avez {{parcels}} de plus à livrer."
+      },
+      "toDeliver": {
+        "tab": "À livrer",
+        "empty": "Aucun colis à livrer."
+      },
+      "toBringBack": {
+        "tab": "À rapporter",
+        "help": "Rapportez ces colis à l’entrepôt. Le répartiteur confirme chacun d’eux.",
+        "empty": "Aucun colis à rapporter.",
+        "next": {
+          "TRY_AGAIN": "Ensuite : nouvel essai",
+          "AGENCY": "Ensuite : à l’agence pendant 15 jours",
+          "SENDER": "Ensuite : retour à l’expéditeur"
+        }
+      }
+    },
+    "parcel": {
+      "title": "Colis à livrer",
+      "list": "Mes livraisons",
+      "recipient": "Destinataire",
+      "phone": "Téléphone",
+      "weight": "Poids",
+      "call": "Appeler",
+      "map": "Carte",
+      "gone": {
+        "title": "Vous ne pouvez pas livrer ce colis maintenant",
+        "text": "Il n’est pas sur votre véhicule, ou il est déjà traité. Regardez votre liste."
+      }
+    },
+    "delivered": {
+      "open": "Colis livré",
+      "receivedBy": "Qui a pris le colis ?",
+      "receivers": {
+        "RECIPIENT": "{{person}}, destinataire du colis",
+        "OTHER": "Une autre personne à cette adresse"
+      },
+      "name": "Nom de cette personne",
+      "confirm": "Confirmer la livraison",
+      "done": "Le colis {{number}} est livré."
+    },
+    "failed": {
+      "open": "Échec de livraison",
+      "reason": "Que s’est-il passé ?",
+      "confirm": "Enregistrer l’échec",
+      "next": {
+        "tryAgain": "Rapportez le colis à l’entrepôt. Nous réessaierons.",
+        "notCounted": "Rapportez le colis à l’entrepôt. Nous réessaierons : cela ne compte pas comme un essai.",
+        "correctAddress": "Rapportez le colis à l’entrepôt. Le répartiteur corrige l’adresse, puis nous réessayons.",
+        "agency": "Rapportez le colis à l’entrepôt. Il part ensuite à l’agence, où le destinataire peut le retirer pendant 15 jours.",
+        "sender": "Rapportez le colis à l’entrepôt. Il retourne ensuite à l’expéditeur."
+      },
+      "done": {
+        "TRY_AGAIN": "Enregistré. Rapportez {{number}} à l’entrepôt : nous réessaierons.",
+        "AGENCY": "Enregistré. Rapportez {{number}} à l’entrepôt : il part à l’agence pour 15 jours.",
+        "SENDER": "Enregistré. Rapportez {{number}} à l’entrepôt : il retourne à l’expéditeur."
+      }
+    },
+    "round": {
+      "title": "Tournée",
+      "titleOf": "Tournée de {{time}}",
+      "help": "Vous ne cochez rien : l’agence coche les colis que vous laissez et que vous prenez.",
+      "empty": "Aucun colis dans cette tournée.",
+      "groups": {
+        "toLeave": "À laisser : {{parcels}}",
+        "left": "Déjà laissés : {{parcels}}",
+        "toPickUp": "À prendre : {{parcels}}",
+        "taken": "Pris sur place : {{parcels}}"
+      }
+    },
+    "trip": {
+      "title": "Trajet",
+      "titleOf": "Trajet vers {{city}}",
+      "help": "Là-bas, le répartiteur confirme chaque colis."
     }
   }
 }

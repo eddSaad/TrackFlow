@@ -2,29 +2,37 @@
   <app-work-page
     [heading]="t('title', { city: city() })"
     [lists]="lists"
-    [loaded]="arrivals() !== undefined"
+    [loaded]="work() !== undefined"
   >
-    @if (arrivals(); as list) {
-      @if (list.length > 0) {
+    @if (work(); as current) {
+      @if (selected()) {
         <section class="card">
           <app-tabs #tabs [label]="t('tabs')" [(selected)]="selected">
-            @for (arrival of list; track arrival.id) {
+            @for (arrival of current.arrivals; track arrival.id) {
               <app-tab [value]="arrival.id" [details]="arrival.driver.name">
-                @if (arrival.type === 'TRIP') {
-                  {{ t('trip', { city: cities.of(arrival.startCityCode) }) }}
+                @if (arrival.scheduledAt; as scheduledAt) {
+                  {{ t('round', { time: (scheduledAt | roundTime: language()) }) }}
                 } @else {
-                  {{
-                    t('round', {
-                      time: roundTime(arrival) ?? (arrival.departure | localDateTime: language()),
-                    })
-                  }}
+                  {{ t('trip', { city: cities.of(arrival.startCityCode) }) }}
                 }
                 · {{ arrival.parcels.length | counted: 'parcels' }}
               </app-tab>
             }
+            @for (returns of current.returns; track returns.driver.id) {
+              <app-tab [value]="returnsTab(returns)" [details]="returns.driver.name">
+                {{ t('returns.tab') }} · {{ returns.parcels.length | counted: 'parcels' }}
+              </app-tab>
+            }
           </app-tabs>
-          @for (arrival of list; track arrival.id) {
+          @for (arrival of current.arrivals; track arrival.id) {
             <app-arrival-check [appTabPanel]="arrival.id" [tabs]="tabs" [arrival]="arrival" />
+          }
+          @for (returns of current.returns; track returns.driver.id) {
+            <app-return-check
+              [appTabPanel]="returnsTab(returns)"
+              [tabs]="tabs"
+              [returns]="returns"
+            />
           }
         </section>
       } @else {

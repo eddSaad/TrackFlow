@@ -33,7 +33,12 @@
             <tbody>
               @for (event of newestFirst(); track event.occurredAt + event.newStatus) {
                 <tr>
-                  <th scope="row">{{ t('statuses.' + event.newStatus) }}</th>
+                  <th scope="row">
+                    {{ t('statuses.' + event.newStatus) }}
+                    @if (event.failureReason; as reason) {
+                      <div class="events__reason">{{ t('failureReasons.' + reason) }}</div>
+                    }
+                  </th>
                   <td>
                     {{
                       t('agent.history.places.' + event.placeType, {

@@ -26,12 +26,15 @@ export function fakeShipment(
     destination: { agencyId: 'agency-2', agencyName: 'Maârif', cityCode: 'CAS' },
     deliveryMode: 'HOME',
     streetAddress: '12 rue des Tests',
+    addressToCorrect: false,
+    goesToAgency: false,
     weightKg: 12,
     lastDayToCollect: null,
     givenBackAt: null,
     createdAt: '2026-12-24T14:05:00Z',
     updatedAt: '2026-12-24T14:05:00Z',
     allowedActions: status === 'RECEIVED_AT_AGENCY' ? ['CANCEL'] : [],
+    tries: [],
     ...changes,
   };
 }
@@ -47,6 +50,7 @@ export function fakeEvent(
     place: 'Guéliz',
     cityCode: 'MAR',
     changedByName: 'Sara Agent',
+    failureReason: null,
     occurredAt: previousStatus ? '2026-12-24T17:42:00Z' : '2026-12-24T14:05:00Z',
   };
 }

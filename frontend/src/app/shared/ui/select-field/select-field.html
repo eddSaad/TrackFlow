@@ -11,7 +11,9 @@
       <option value="">{{ text }}</option>
     }
     @for (option of options(); track option.value) {
-      <option [value]="option.value">{{ option.label }}</option>
+      <option [value]="option.value" [disabled]="option.disabled ?? false">
+        {{ option.label }}
+      </option>
     }
   </select>
   <app-field-messages [inputId]="inputId()" [hint]="hint()" [error]="error()" />

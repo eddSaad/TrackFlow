@@ -1,0 +1,72 @@
+<ng-container *transloco="let t">
+  @let current = returns();
+  <p class="block help">
+    {{ t('dispatcher.arrivals.returns.help', { driver: current.driver.name }) }}
+  </p>
+  <div class="block tools">
+    <app-parcel-scan [inputId]="'scan-returns-' + current.driver.id" [selection]="selection" />
+    <app-tick-all [selection]="selection" />
+  </div>
+  <table class="table">
+    <thead>
+      <tr>
+        <td></td>
+        <th scope="col">{{ t('parcels.columns.parcel') }}</th>
+        <th scope="col">{{ t('parcels.columns.reason') }}</th>
+        <th scope="col">{{ t('parcels.columns.failedTries') }}</th>
+        <th scope="col">{{ t('parcels.columns.weight') }}</th>
+        <th scope="col">{{ t('dispatcher.arrivals.putWith') }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (parcel of current.parcels; track parcel.trackingNumber) {
+        @let number = parcel.trackingNumber;
+        <tr>
+          <td class="table__tick">
+            <app-tick
+              textHidden
+              [label]="t('parcels.tick', { number })"
+              [ticked]="selection.isTicked(number)"
+              (tickedChange)="selection.tick([number], $event)"
+            />
+          </td>
+          <th scope="row">
+            <span class="table__code" dir="ltr">{{ number }}</span>
+          </th>
+          <td [attr.data-label]="t('parcels.columns.reason')">
+            {{ t('failureReasons.' + parcel.reason) }}
+          </td>
+          <td [attr.data-label]="t('parcels.columns.failedTries')">
+            {{ parcel.failedTries | localNumber: language() }}
+          </td>
+          <td [attr.data-label]="t('parcels.columns.weight')">
+            {{ t('units.kg', { value: parcel.weightKg | localNumber: language() }) }}
+          </td>
+          <td [attr.data-label]="t('dispatcher.arrivals.putWith')">
+            <app-put-with [next]="parcel.nextStep" />
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <div class="block action">
+    <button class="button" type="button" [disabled]="change.busy()" (click)="confirm()">
+      @let count = selection.ticked().length;
+      {{
+        count
+          ? t('dispatcher.arrivals.confirm', { parcels: (count | counted: 'parcels') })
+          : t('dispatcher.arrivals.confirmNone')
+      }}
+    </button>
+    @if (selection.missing()) {
+      <p class="field__error" role="alert">{{ t('dispatcher.arrivals.tickOne') }}</p>
+    }
+    @if (change.failure(); as failure) {
+      <app-change-failure-notice
+        [failure]="failure"
+        [specific]="specificErrors"
+        (reload)="change.failure.set(null); page.reload()"
+      />
+    }
+  </div>
+</ng-container>

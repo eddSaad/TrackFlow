@@ -1,0 +1,23 @@
+:host {
+  display: block;
+}
+
+.tick-all {
+  display: block;
+  padding: 0 20px 8px;
+}
+
+.too-heavy {
+  margin: 0;
+}
+
+// Out of the layout, so that it adds no gap. Hidden, it would no longer be a live region.
+.explanation:empty {
+  position: absolute;
+}
+
+@media (width < 600px) {
+  .tick-all {
+    padding-inline: 16px;
+  }
+}

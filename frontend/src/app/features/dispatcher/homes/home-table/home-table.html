@@ -1,0 +1,75 @@
+<table class="table" *transloco="let t">
+  @let ticks = selection();
+  <thead>
+    <tr>
+      @if (ticks) {
+        <td></td>
+      }
+      <th scope="col">{{ t('parcels.columns.parcel') }}</th>
+      <th scope="col">{{ t('parcels.columns.recipient') }}</th>
+      <th scope="col">{{ t('parcels.columns.expected') }}</th>
+      @if (withDriver()) {
+        <th scope="col">{{ t('parcels.columns.driver') }}</th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (parcel of lateFirst(); track parcel.trackingNumber) {
+      @let number = parcel.trackingNumber;
+      <tr>
+        @if (ticks) {
+          <td class="table__tick">
+            @if (ticks.has(number)) {
+              <app-tick
+                textHidden
+                [label]="t('parcels.tick', { number })"
+                [ticked]="ticks.isTicked(number)"
+                (tickedChange)="ticks.tick([number], $event)"
+              />
+            }
+          </td>
+        }
+        <th scope="row">
+          <span class="table__code" dir="ltr">{{ number }}</span>
+          <span class="table__details">
+            {{ t('units.kg', { value: parcel.weightKg | localNumber: language() }) }}
+          </span>
+        </th>
+        <td [attr.data-label]="t('parcels.columns.recipient')">
+          <bdi>{{ parcel.recipient.name }}</bdi>
+          <span class="table__details">
+            <span class="phone" dir="ltr">{{ parcel.recipient.phone }}</span>
+          </span>
+          <div class="address">
+            <bdi>{{ parcel.streetAddress }}</bdi>
+            @if (parcel.addressToCorrect) {
+              <app-badge tone="warning">{{ t('dispatcher.homes.address.toCorrect') }}</app-badge>
+              <button
+                class="button button--secondary"
+                type="button"
+                [attr.aria-label]="t('dispatcher.homes.address.openOf', { number })"
+                (click)="correct.emit(parcel)"
+              >
+                {{ t('dispatcher.homes.address.open') }}
+              </button>
+            }
+          </div>
+        </td>
+        <td [attr.data-label]="t('parcels.columns.expected')">
+          <app-expected-badge [day]="parcel.expectedDeliveryDate" />
+          @if (parcel.failedTries > 0) {
+            <span class="table__details">{{ parcel.failedTries | counted: 'failedTries' }}</span>
+          }
+          @if (parcel.lastFailureReason; as reason) {
+            <span class="table__details">{{ t('failureReasons.' + reason) }}</span>
+          }
+        </td>
+        @if (withDriver()) {
+          <td class="driver" [attr.data-label]="t('parcels.columns.driver')">
+            <bdi>{{ parcel.driver?.name }}</bdi>
+          </td>
+        }
+      </tr>
+    }
+  </tbody>
+</table>

@@ -1,6 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { injectLogOut } from '../../../core/auth/log-out';
 import { SessionStore } from '../../../core/auth/session-store';
 import { Icon } from '../icon/icon';
 import { IconName } from '../icon/icons';
@@ -24,6 +25,7 @@ export interface WorkspaceLink {
 export class WorkspaceLayout {
   private readonly router = inject(Router);
   protected readonly session = inject(SessionStore);
+  protected readonly logOut = injectLogOut();
 
   readonly links = input.required<readonly WorkspaceLink[]>();
   /** Translation key of the name of the menu, for screen readers. */
@@ -32,9 +34,4 @@ export class WorkspaceLayout {
   protected readonly currentUrl = computed(
     () => this.router.lastSuccessfulNavigation()?.finalUrl?.toString() ?? '',
   );
-
-  protected logOut(): void {
-    this.session.clear();
-    void this.router.navigateByUrl('/login');
-  }
 }

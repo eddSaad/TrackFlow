@@ -1,6 +1,6 @@
 import { Component, input, signal } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { ParcelSelection } from '../../../../shared/parcels/parcel-selection';
+import { ParcelSelection } from '../../../shared/parcels/parcel-selection';
 
 /** Ticks a parcel by its number. A scanner types the number, then Enter, so the focus never leaves the field. */
 @Component({

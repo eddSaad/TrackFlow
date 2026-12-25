@@ -6,6 +6,7 @@ import { Shipment } from '../../../../core/shipments/shipment.models';
 import { CityNamePipe } from '../../../../shared/format/city-name.pipe';
 import { LocalDateTimePipe, LocalDayPipe } from '../../../../shared/format/locale-format.pipes';
 import { ConfirmedAction, confirmedActions, SHIPMENT_ACTIONS } from '../shipment-action';
+import { nextStepOf } from './next-step';
 
 /** What happens next to the parcel, and what the agent can do with it. */
 @Component({
@@ -23,23 +24,5 @@ export class ShipmentActions {
 
   protected readonly settings = SHIPMENT_ACTIONS;
   protected readonly actions = computed(() => confirmedActions(this.shipment()));
-  protected readonly nextStep = computed(() => {
-    const { status, deliveryMode, givenBackAt } = this.shipment();
-    const actions = this.actions();
-    if (givenBackAt) {
-      return 'givenBack';
-    }
-    if (actions.includes('GIVE_BACK')) {
-      return 'giveBack';
-    }
-    if (actions.includes('SEND_BACK')) {
-      return 'timeOver';
-    }
-    if (actions.includes('HAND_OVER')) {
-      return 'collectHere';
-    }
-    return status === 'AT_DESTINATION_WAREHOUSE' && deliveryMode === 'HOME'
-      ? 'homeDelivery'
-      : status;
-  });
+  protected readonly nextStep = computed(() => nextStepOf(this.shipment()));
 }

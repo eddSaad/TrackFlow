@@ -142,8 +142,9 @@ warehouse ──given──▶ driver takes it ──▶ delivered to the recipi
   | `shipment.homes.max-weight-kg.van` | `100` | Maximum weight of a parcel for a van |
 
 **Screens** (`frontend`, in English, French and Arabic)
-- Agent, "My agency" (`/agent/desk`): parcels to send, arriving, ready to collect and to give back. On the page of a shipment: hand over, send back, give back, cancel, and the calls to the recipient.
-- Dispatcher (`/dispatcher`): agency rounds, with extra rounds at any time; receive parcels, by scanning or ticking them; evening trips.
+- Agent, "My agency" (`/agent/desk`): parcels to send, arriving, ready to collect and to give back. On the page of a shipment: hand over, send back, give back, cancel, the calls to the recipient, the tries of a home delivery, and what happens next to the parcel.
+- Dispatcher (`/dispatcher`): agency rounds, with extra rounds at any time; receive parcels, by scanning or ticking them, also the failed deliveries that each driver brings back; evening trips; home deliveries (`/dispatcher/homes`): give the parcels to a motorbike or van driver, the late ones first, change the driver until the parcel is taken, and correct a wrong address.
+- Driver (`/driver`), made for a phone. What they see depends on their type: a motorbike has the home deliveries, a van has its round and the home deliveries, an intercity driver has the trip. They tick the parcels that they take, then open each one to call, see the map, and save the delivery or the reason of the failure. The round and the trip are to read only: the agencies and the dispatchers confirm the parcels.
 - When a parcel is refused (409), the page names it and offers to reload the list. Nothing was saved.
 - The routes are in `frontend/README.md`.
 
@@ -217,7 +218,7 @@ All paths below are called through the gateway.
 | POST | `/v1/api/customer/find-or-create` | `AGENT` | Find or create a customer by ID; 409 when the ID belongs to another name |
 | POST | `/v1/api/shipment/agent/quote` | `AGENT` | Distance, price and expected delivery date; saves nothing |
 | POST | `/v1/api/shipment/agent` | `AGENT` | Create a shipment; the same `requestId` returns the first one |
-| GET | `/v1/api/shipment/agent/{trackingNumber}` | `AGENT` | Read any shipment, with the `allowedActions` of the agent and the `tries` of a home delivery |
+| GET | `/v1/api/shipment/agent/{trackingNumber}` | `AGENT` | Read any shipment, with the `allowedActions` of the agent, the `tries` of a home delivery, `addressToCorrect` and `goesToAgency` |
 | POST | `/v1/api/shipment/agent/{trackingNumber}/cancel` | `AGENT` of the origin agency | Cancel a shipment before it leaves the origin warehouse; 409 while it is on the road |
 | POST | `/v1/api/shipment/agent/{trackingNumber}/hand-over` | `AGENT` of the agency of the parcel | The recipient collects the parcel |
 | POST | `/v1/api/shipment/agent/{trackingNumber}/send-back` | `AGENT` of the agency of the parcel | Send it back, after the last day to collect it |

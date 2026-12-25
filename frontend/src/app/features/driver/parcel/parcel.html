@@ -1,0 +1,87 @@
+<app-work-page
+  #page
+  *transloco="let t"
+  [heading]="t('driver.parcel.title')"
+  [lists]="lists"
+  [loaded]="deliveries() !== undefined"
+  [specificErrors]="loadErrors"
+>
+  <a pageAction class="button button--secondary" [routerLink]="listUrl">
+    {{ t('driver.parcel.list') }}
+  </a>
+  @if (parcel(); as current) {
+    <section class="card parcel">
+      <span class="parcel__number" dir="ltr">{{ current.trackingNumber }}</span>
+      <h2 class="parcel__street">
+        <bdi>{{ current.streetAddress }}</bdi>
+      </h2>
+      <p class="parcel__city">{{ city() }}</p>
+      <app-try-badge [tryNumber]="current.tryNumber" />
+      <dl class="lines">
+        <div class="lines__item">
+          <dt>{{ t('driver.parcel.recipient') }}</dt>
+          <dd>
+            <bdi>{{ current.recipient.name }}</bdi>
+          </dd>
+        </div>
+        <div class="lines__item">
+          <dt>{{ t('driver.parcel.phone') }}</dt>
+          <dd>
+            <span dir="ltr">{{ current.recipient.phone }}</span>
+          </dd>
+        </div>
+        <div class="lines__item">
+          <dt>{{ t('driver.parcel.weight') }}</dt>
+          <dd>{{ t('units.kg', { value: current.weightKg | localNumber: language() }) }}</dd>
+        </div>
+      </dl>
+      <div class="pair">
+        <a class="button button--secondary" [href]="phoneUrl()">
+          <app-icon name="phone" />
+          {{ t('driver.parcel.call') }}
+        </a>
+        <a
+          class="button button--secondary"
+          target="_blank"
+          rel="noopener noreferrer"
+          [href]="mapUrl()"
+        >
+          <app-icon name="pin" />
+          {{ t('driver.parcel.map') }}
+        </a>
+      </div>
+    </section>
+    <app-bottom-action>
+      <div class="pair pair--large">
+        <button class="button button--secondary" type="button" (click)="asking.set('failed')">
+          {{ t('driver.failed.open') }}
+        </button>
+        <button class="button" type="button" (click)="asking.set('delivered')">
+          {{ t('driver.delivered.open') }}
+        </button>
+      </div>
+    </app-bottom-action>
+    @switch (asking()) {
+      @case ('delivered') {
+        <app-delivered-dialog
+          [parcel]="current"
+          (saved)="finish($event)"
+          (outdated)="reload(page)"
+          (closed)="asking.set(null)"
+        />
+      }
+      @case ('failed') {
+        <app-failed-dialog
+          [parcel]="current"
+          (saved)="finish($event)"
+          (outdated)="reload(page)"
+          (closed)="asking.set(null)"
+        />
+      }
+    }
+  } @else if (deliveries()) {
+    <app-error-notice error="notFound" [specific]="goneErrors">
+      <a class="button" [routerLink]="listUrl">{{ t('driver.parcel.list') }}</a>
+    </app-error-notice>
+  }
+</app-work-page>

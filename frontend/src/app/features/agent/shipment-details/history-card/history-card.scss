@@ -41,6 +41,12 @@
   tbody th {
     font-weight: 600;
   }
+
+  &__reason {
+    color: var(--color-muted);
+    font-size: 15px;
+    font-weight: 400;
+  }
 }
 
 @media (width < 600px) {

@@ -30,9 +30,9 @@ export class StaffApi {
     );
   }
 
-  /** For a dispatcher: the active drivers of his city, also those who are on the road. */
-  drivers(type: DriverType): Observable<Driver[]> {
-    return this.http.get<Driver[]>(`${BASE_URL}/drivers`, { params: { type } });
+  /** For a dispatcher: the active drivers of his city, also those who are on the road. Null for every type. */
+  drivers(type: DriverType | null): Observable<Driver[]> {
+    return this.http.get<Driver[]>(`${BASE_URL}/drivers`, { params: toQuery({ type }) });
   }
 
   create(member: NewStaffMember): Observable<StaffMember> {

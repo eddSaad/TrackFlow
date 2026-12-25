@@ -1,4 +1,11 @@
-import { LocalDateTimePipe, LocalDayPipe, LocalNumberPipe } from './locale-format.pipes';
+import { networkDay } from '../../core/time/network-time';
+import {
+  LocalDateTimePipe,
+  LocalDayPipe,
+  LocalNumberPipe,
+  RoundTimePipe,
+  ShortDayPipe,
+} from './locale-format.pipes';
 
 describe('format pipes', () => {
   it('writes a day in each language, without a time zone shift', () => {
@@ -22,6 +29,11 @@ describe('format pipes', () => {
     expect(new LocalDayPipe().transform('2026-12-28', 'fr', 'long')).toBe('lundi 28 décembre 2026');
   });
 
+  it('writes a day without its year', () => {
+    expect(new ShortDayPipe().transform('2026-12-28', 'en')).toBe('28 December');
+    expect(new ShortDayPipe().transform('2026-12-28', 'fr')).toBe('28 décembre');
+  });
+
   it('does not fail on a date that cannot be read', () => {
     expect(new LocalDayPipe().transform('275760-12-31', 'en')).toBe('275760-12-31');
   });
@@ -39,5 +51,12 @@ describe('format pipes', () => {
   it('uses the decimal separator of the language', () => {
     expect(new LocalNumberPipe().transform(2.5, 'en')).toBe('2.5');
     expect(new LocalNumberPipe().transform(2.5, 'fr')).toBe('2,5');
+  });
+
+  it('shows the day of a round only when it is not today', () => {
+    const pipe = new RoundTimePipe();
+    expect(pipe.transform(`${networkDay()}T09:05:00`, 'fr')).toBe('09:05');
+    expect(pipe.transform('2026-01-02T00:30:00', 'en')).toBe('2 January 2026 at 00:30');
+    expect(pipe.transform('2026-01-02T00:30:00', 'fr')).toBe('2 janvier 2026 à 00:30');
   });
 });

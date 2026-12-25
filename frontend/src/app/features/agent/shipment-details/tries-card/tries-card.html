@@ -1,0 +1,41 @@
+<ng-container *transloco="let t">
+  <div class="intro">
+    <h2 class="card__title">{{ t('agent.tries.title') }}</h2>
+  </div>
+  <table class="table">
+    <thead>
+      <tr>
+        <th scope="col">{{ t('agent.tries.result') }}</th>
+        <th scope="col">{{ t('agent.tries.reason') }}</th>
+        <th scope="col">{{ t('agent.tries.receivedBy') }}</th>
+        <th scope="col">{{ t('agent.tries.driver') }}</th>
+        <th scope="col">{{ t('agent.tries.date') }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (try of newestFirst(); track try.takenAt) {
+        <tr>
+          <th scope="row">
+            <strong>{{ t('statuses.' + statusAfter(try)) }}</strong>
+          </th>
+          <td [attr.data-label]="t('agent.tries.reason')">
+            {{ try.reason ? t('failureReasons.' + try.reason) : '–' }}
+          </td>
+          <td [attr.data-label]="t('agent.tries.receivedBy')">
+            @if (try.receivedBy === 'RECIPIENT') {
+              {{ t('agent.tries.recipient') }}
+            } @else {
+              <bdi>{{ try.receivedByName ?? '–' }}</bdi>
+            }
+          </td>
+          <td [attr.data-label]="t('agent.tries.driver')">
+            <bdi>{{ try.driverName }}</bdi>
+          </td>
+          <td [attr.data-label]="t('agent.tries.date')">
+            {{ try.finishedAt ?? try.takenAt | localDateTime: language() }}
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</ng-container>

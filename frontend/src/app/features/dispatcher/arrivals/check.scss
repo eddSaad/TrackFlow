@@ -1,0 +1,35 @@
+/* The parcels to tick at the warehouse, and the button that confirms them. */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-block: 20px;
+}
+
+.block {
+  margin: 0;
+  padding-inline: 20px;
+}
+
+.help {
+  color: var(--color-muted);
+}
+
+.tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+@media (width < 600px) {
+  .block {
+    padding-inline: 16px;
+  }
+}

@@ -1,6 +1,6 @@
 :host {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: var(--page-header-wrap, wrap);
   align-items: center;
   justify-content: space-between;
   gap: 12px 24px;

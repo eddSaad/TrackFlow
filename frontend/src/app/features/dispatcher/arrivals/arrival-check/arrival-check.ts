@@ -11,7 +11,7 @@ import { ChangeFailureNotice } from '../../../../shared/ui/notice/change-failure
 import { SpecificErrors } from '../../../../shared/ui/notice/error-notice';
 import { WorkPage } from '../../../../shared/ui/work-page/work-page';
 import { ArrivalTable } from '../arrival-table/arrival-table';
-import { ParcelScan } from './parcel-scan';
+import { ParcelScan } from '../parcel-scan';
 
 /** The dispatcher ticks the parcels that he sees, then confirms that the transport is back. */
 @Component({
@@ -27,7 +27,7 @@ import { ParcelScan } from './parcel-scan';
   ],
   providers: [ChangeRequest],
   templateUrl: './arrival-check.html',
-  styleUrl: './arrival-check.scss',
+  styleUrls: ['../check.scss', './arrival-check.scss'],
 })
 export class ArrivalCheck {
   private readonly dispatchApi = inject(DispatchApi);

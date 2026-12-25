@@ -1,0 +1,114 @@
+:host {
+  --language-switcher-size: 48px;
+  // A long title takes two lines beside the language, which leaves more room for the parcel.
+  --page-header-wrap: nowrap;
+
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
+}
+
+:host(.with-links) {
+  --driver-links-size: 64px;
+}
+
+.bar {
+  background: var(--color-navy);
+  color: var(--color-surface);
+
+  &__content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    max-inline-size: 720px;
+    margin-inline: auto;
+    padding: 6px 16px;
+  }
+
+  &__driver {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-inline-size: 0;
+    line-height: 1.3;
+  }
+
+  &__name {
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  &__type {
+    color: var(--color-menu-muted);
+    font-size: 14px;
+  }
+
+  &__button {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 48px;
+    padding-inline: 8px;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  inline-size: 100%;
+  max-inline-size: 720px;
+  margin-inline: auto;
+}
+
+.links {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  block-size: var(--driver-links-size);
+  border-block-start: 1px solid var(--color-line);
+  background: var(--color-navy);
+
+  &__item {
+    display: flex;
+    flex: 0 1 360px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    color: var(--color-menu-muted);
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+    text-decoration: none;
+
+    &:hover,
+    &[aria-current] {
+      background: var(--color-menu-active);
+      color: var(--color-surface);
+    }
+
+    &[aria-current] {
+      font-weight: 600;
+    }
+  }
+}
+
+// The default navy outline would be invisible on navy.
+:is(.bar__button, .links__item):focus-visible {
+  outline-color: var(--color-surface);
+  outline-offset: -3px;
+  box-shadow: none;
+}

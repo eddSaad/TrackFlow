@@ -70,6 +70,7 @@ export function fakeArrival(changes: Partial<Arrival> = {}): Arrival {
     state: 'ON_ROAD',
     startCityCode: 'MAR',
     departure: '2026-12-24T11:05:00Z',
+    scheduledAt: '2026-12-24T12:00:00',
     driver: { id: 'driver-1', name: 'Vera Van' },
     parcels: [],
     ...changes,

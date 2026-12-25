@@ -24,6 +24,12 @@ export function fakePage(content: StaffMember[], changes: Partial<StaffPage> = {
   return { content, page: 0, size: 20, totalElements, totalPages: 1, ...changes };
 }
 
+export const MOTORBIKE_DRIVER: Driver = {
+  id: 'moto-1',
+  firstName: 'Mounir',
+  lastName: 'Moto',
+  driverType: 'MOTORBIKE',
+};
 export const VAN_DRIVER: Driver = {
   id: 'van-1',
   firstName: 'Vera',

@@ -1,0 +1,21 @@
+:host {
+  display: contents;
+}
+
+.help {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.stop {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+
+  &__group {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+}

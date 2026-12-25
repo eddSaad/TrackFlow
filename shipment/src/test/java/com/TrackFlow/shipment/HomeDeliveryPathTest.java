@@ -204,6 +204,21 @@ class HomeDeliveryPathTest extends HomeDeliveryIntegrationTest {
     }
 
     @Test
+    void agentSees_whatTheParcelWaitsFor() throws Exception {
+        String parcel = homeParcelInTheWarehouse();
+        assertAgentSees(parcel, false, false);
+
+        failedTry(MARRAKECH, parcel, "WRONG_ADDRESS", "TRY_AGAIN");
+        assertAgentSees(parcel, true, false);
+
+        correctAddress(MARRAKECH, parcel, "{\"streetAddress\":\"14 rue Neuve\"}").andExpect(status().isNoContent());
+        assertAgentSees(parcel, false, false);
+
+        failedTry(MARRAKECH, parcel, "PREFERS_AGENCY", "AGENCY");
+        assertAgentSees(parcel, false, true);
+    }
+
+    @Test
     void canceledWhileGiven_closesTheTry() throws Exception {
         String parcel = homeParcelInTheWarehouse();
         giveHome(MARRAKECH, MOTORBIKE, parcel).andExpect(status().isNoContent());
@@ -225,6 +240,11 @@ class HomeDeliveryPathTest extends HomeDeliveryIntegrationTest {
         act(SARA, parcel, "cancel").andExpect(status().isConflict());
 
         deliver(MOUNIR, parcel).andExpect(status().isNoContent());
+    }
+
+    private void assertAgentSees(String parcel, boolean addressToCorrect, boolean goesToAgency) throws Exception {
+        readAs(SARA, parcel).andExpect(jsonPath("$.addressToCorrect").value(addressToCorrect))
+                .andExpect(jsonPath("$.goesToAgency").value(goesToAgency));
     }
 
     private void assertGoesToTheAgency(JwtRequestPostProcessor dispatcher, String parcel, int failedTries)

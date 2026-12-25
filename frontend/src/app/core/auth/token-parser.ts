@@ -1,3 +1,4 @@
+import { DRIVER_TYPES } from '../staff/staff.models';
 import { ROLES, Session } from './auth.models';
 
 interface TokenPayload {
@@ -5,6 +6,7 @@ interface TokenPayload {
   name?: unknown;
   agencyId?: unknown;
   cityCode?: unknown;
+  driverType?: unknown;
   roles: unknown[];
   exp: number;
 }
@@ -25,6 +27,7 @@ export function parseToken(token: string): Session | null {
     name: textOrNull(payload.name),
     agencyId: textOrNull(payload.agencyId),
     cityCode: textOrNull(payload.cityCode),
+    driverType: DRIVER_TYPES.find((known) => known === payload.driverType) ?? null,
     email: payload.sub,
     expiresAt: payload.exp * 1000,
   };

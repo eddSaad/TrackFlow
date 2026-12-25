@@ -29,5 +29,11 @@ export class DispatcherLayout {
       label: 'dispatcher.menu.trips',
       isCurrent: (url) => url.startsWith('/dispatcher/trips'),
     },
+    {
+      url: '/dispatcher/homes',
+      icon: 'box',
+      label: 'dispatcher.menu.homes',
+      isCurrent: (url) => url.startsWith('/dispatcher/homes'),
+    },
   ];
 }

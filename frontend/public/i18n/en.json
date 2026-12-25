@@ -104,6 +104,7 @@
     "passwordTooShort": "Use 8 characters or more.",
     "passwordTooLong": "This password is too long. Use fewer characters: accented letters, Arabic letters and emojis count more.",
     "tooHeavy": "Enter a weight up to 100 kg.",
+    "tooHeavyForDriver": "This driver cannot carry the heaviest parcel. Choose another driver.",
     "tooManyDecimals": "Use 2 decimals at most.",
     "ownAgency": "This parcel is already at this agency. Choose another agency or home delivery."
   },
@@ -270,7 +271,8 @@
       "places": {
         "AGENCY": "{{name}}, {{city}}",
         "WAREHOUSE": "{{city}} warehouse",
-        "ROAD": "On the road to {{city}}"
+        "ROAD": "On the road to {{city}}",
+        "HOME": "At the recipient’s home, {{city}}"
       }
     },
     "desk": {
@@ -364,8 +366,10 @@
       "IN_TRANSIT": "The parcel is on the road to {{destination}}.",
       "AT_DESTINATION_WAREHOUSE": "Next: a van brings the parcel to the agency {{destination}}.",
       "homeDelivery": "Next: a driver brings the parcel to the home of the recipient.",
+      "tryAgain": "Next: a driver tries the home delivery again.",
+      "addressToCorrect": "The driver did not find the address. The dispatcher corrects it before the next try.",
+      "homeToAgency": "There is no other home delivery. Next: a van brings the parcel to the agency {{destination}}, where the recipient can collect it for 15 days.",
       "OUT_FOR_DELIVERY": "A driver is bringing the parcel to the recipient.",
-      "DELIVERY_FAILED": "The recipient did not get the parcel. The warehouse decides what happens next.",
       "READY_TO_COLLECT": "The recipient can collect the parcel at the agency {{destination}} until {{lastDay}}. There is nothing to do at your agency.",
       "collectHere": "The recipient can collect the parcel here with an ID card until {{lastDay}}.",
       "timeOver": "The last day to collect the parcel was {{lastDay}}. Send it back, or hand it over if the recipient is here.",
@@ -374,7 +378,13 @@
       "RETURNED": "The sender can take the parcel back at the agency {{origin}}.",
       "CANCELED": "The shipment is canceled. The sender takes the parcel back at the agency {{origin}}.",
       "giveBack": "The parcel is here. The sender can take it back with an ID card.",
-      "givenBack": "The sender took the parcel back on {{givenBack}}. There is nothing more to do."
+      "givenBack": "The sender took the parcel back on {{givenBack}}. There is nothing more to do.",
+      "failed": {
+        "tryAgain": "The driver brings the parcel back to the warehouse. Then a driver tries the home delivery again.",
+        "addressToCorrect": "The driver brings the parcel back to the warehouse. The dispatcher corrects the address before the next try.",
+        "homeToAgency": "The driver brings the parcel back to the warehouse. Then it goes to the agency {{destination}}, where the recipient can collect it for 15 days.",
+        "backToSender": "The recipient refused the parcel. The driver brings it back to the warehouse, then it goes back to the sender."
+      }
     },
     "calls": {
       "title": "Calls to the recipient",
@@ -402,6 +412,15 @@
         "title": "You cannot add a call.",
         "text": "Only the agency where the parcel is can add one."
       }
+    },
+    "tries": {
+      "title": "Home deliveries",
+      "result": "Result",
+      "reason": "Reason",
+      "receivedBy": "Received by",
+      "recipient": "The recipient",
+      "driver": "Driver",
+      "date": "Date"
     }
   },
   "dialog": {
@@ -597,6 +616,14 @@
       "few": "{{count}} calls",
       "many": "{{count}} calls",
       "other": "{{count}} calls"
+    },
+    "failedTries": {
+      "zero": "{{count}} failed tries",
+      "one": "{{count}} failed try",
+      "two": "{{count}} failed tries",
+      "few": "{{count}} failed tries",
+      "many": "{{count}} failed tries",
+      "other": "{{count}} failed tries"
     }
   },
   "parcels": {
@@ -610,6 +637,10 @@
     "refused": {
       "title": "Some parcels were refused",
       "text": "Nothing was saved. Someone moved these parcels before you. Reload the list, then try again."
+    },
+    "conflict": {
+      "title": "Nothing was saved",
+      "text": "Someone changed these parcels at the same moment. Reload the list, then try again."
     },
     "reasons": {
       "DELIVERY": "Delivery",
@@ -628,7 +659,10 @@
       "collectionReason": "Reason",
       "state": "State",
       "daysLeft": "Time left",
-      "calls": "Calls"
+      "calls": "Calls",
+      "expected": "Expected delivery",
+      "failedTries": "Failed tries",
+      "driver": "Driver"
     }
   },
   "dispatcher": {
@@ -636,13 +670,16 @@
       "label": "Dispatcher",
       "rounds": "Agency rounds",
       "arrivals": "Receive parcels",
-      "trips": "Evening trips"
+      "trips": "Evening trips",
+      "homes": "Home deliveries"
     },
     "totalWeight": "Total weight",
     "driver": {
       "van": "Van driver",
       "intercity": "Intercity driver",
+      "home": "Motorbike or van driver",
       "choose": "Choose a driver",
+      "withType": "{{name}} ({{type}})",
       "loading": "Loading the drivers…",
       "retry": "Try again",
       "none": {
@@ -692,7 +729,7 @@
       "tabs": "Transports to confirm",
       "round": "Round of {{time}}",
       "trip": "Trip from {{city}}",
-      "empty": "No van or truck is on its way, and no parcel is missing.",
+      "empty": "No van or truck is on its way, no parcel is missing, and no failed delivery must come back.",
       "missingOnly": "{{driver}} is back. These parcels are still missing: tick those that you found.",
       "noParcel": "The driver has no parcel for the warehouse.",
       "scan": {
@@ -738,6 +775,12 @@
         "nothingExpected": "No parcel is expected from this driver.",
         "action": "Confirm the return",
         "back": "Go back"
+      },
+      "returns": {
+        "tab": "Failed deliveries",
+        "help": "Tick the parcels that {{driver}} gives you. The others are not missing: they stay in this list, with {{driver}}.",
+        "done": "You confirmed {{parcels}} from {{driver}}.",
+        "doneSome": "You confirmed {{parcels}} from {{driver}}. The others stay with {{driver}}."
       }
     },
     "trips": {
@@ -766,6 +809,181 @@
         "text": "After this, nobody can cancel these parcels.",
         "back": "Go back"
       }
+    },
+    "homes": {
+      "title": "Home deliveries: {{city}}",
+      "tabs": "Home deliveries",
+      "toGive": {
+        "tab": "To give",
+        "help": "Tick the parcels, then choose their driver.",
+        "empty": "No parcel is waiting for a driver."
+      },
+      "given": {
+        "tab": "Given",
+        "help": "You can still give these parcels to another driver. This is possible until the driver takes the parcel.",
+        "empty": "No parcel is waiting to be taken by its driver."
+      },
+      "out": {
+        "tab": "Out for delivery",
+        "help": "The drivers have these parcels. There is nothing to do here.",
+        "empty": "No parcel is out for delivery."
+      },
+      "expected": {
+        "late": "Late: {{day}}",
+        "today": "Expected today",
+        "later": "Expected {{day}}"
+      },
+      "parcels": "Number of parcels",
+      "heaviest": "Heaviest parcel",
+      "tooHeavy": {
+        "MOTORBIKE": "You cannot choose a motorbike driver: a motorbike carries parcels up to {{max}}, and the heaviest one is {{weight}}.",
+        "VAN": "You cannot choose a van driver: a van carries parcels up to {{max}}, and the heaviest one is {{weight}}."
+      },
+      "give": "Give {{parcels}}",
+      "giveNone": "Give the parcels",
+      "tickOne": "Tick at least one parcel.",
+      "done": "You gave {{parcels}} to {{driver}}.",
+      "address": {
+        "toCorrect": "Address to correct",
+        "open": "Correct the address",
+        "openOf": "Correct the address of {{number}}",
+        "help": "Call the recipient, then type the right address. It must be in the same city: {{city}}.",
+        "phone": "Phone of the recipient",
+        "old": "Old street address",
+        "new": "New street address",
+        "save": "Save the address",
+        "done": "The address of {{number}} is corrected. You can give the parcel to a driver.",
+        "gone": {
+          "title": "This address is not to correct anymore",
+          "text": "Someone corrected it before you. Reload the list."
+        }
+      }
+    }
+  },
+  "failureReasons": {
+    "ABSENT": "Nobody at home",
+    "NO_PHONE_ANSWER": "No answer on the phone",
+    "WRONG_ADDRESS": "Wrong address",
+    "PREFERS_AGENCY": "Prefers to collect at the agency",
+    "REFUSED": "Refuses the parcel",
+    "NOT_ATTEMPTED": "No time to go there"
+  },
+  "driver": {
+    "menu": {
+      "label": "Driver",
+      "round": "Round",
+      "deliveries": "Home deliveries"
+    },
+    "noType": {
+      "heading": "Driver",
+      "title": "Log in again",
+      "text": "We do not know what you drive. Log out, then log in again to see your work.",
+      "action": "Log out and log in again"
+    },
+    "noAnswer": {
+      "load": {
+        "title": "No answer",
+        "text": "There is no network, or the service is unavailable. Try again in a moment."
+      },
+      "change": {
+        "title": "No answer",
+        "text": "There is no network, or the service is unavailable. Your choices are still here: try again in a moment."
+      }
+    },
+    "noTransport": {
+      "title": "No departure yet",
+      "text": "The dispatcher has not sent you yet. Your parcels appear here when they do."
+    },
+    "tries": {
+      "1": "1st try",
+      "2": "2nd try",
+      "3": "3rd and last try"
+    },
+    "deliveries": {
+      "title": "My deliveries",
+      "tabs": "Home deliveries",
+      "toTake": {
+        "tab": "To take",
+        "help": "Tick the parcels that you put on your vehicle.",
+        "empty": "No parcel to take. The dispatcher gives them to you.",
+        "tick": "Tick {{number}}, {{street}}",
+        "action": "I have {{parcels}}",
+        "actionNone": "I have the parcels",
+        "tickOne": "Tick at least one parcel.",
+        "done": "You have {{parcels}} more to deliver."
+      },
+      "toDeliver": {
+        "tab": "To deliver",
+        "empty": "No parcel to deliver."
+      },
+      "toBringBack": {
+        "tab": "To bring back",
+        "help": "Bring these parcels back to the warehouse. The dispatcher confirms each one.",
+        "empty": "No parcel to bring back.",
+        "next": {
+          "TRY_AGAIN": "Next: we try again",
+          "AGENCY": "Next: at the agency for 15 days",
+          "SENDER": "Next: back to the sender"
+        }
+      }
+    },
+    "parcel": {
+      "title": "Parcel to deliver",
+      "list": "My deliveries",
+      "recipient": "Recipient",
+      "phone": "Phone",
+      "weight": "Weight",
+      "call": "Call",
+      "map": "Map",
+      "gone": {
+        "title": "You cannot deliver this parcel now",
+        "text": "It is not on your vehicle, or it is already done. Look at your list."
+      }
+    },
+    "delivered": {
+      "open": "Parcel delivered",
+      "receivedBy": "Who took the parcel?",
+      "receivers": {
+        "RECIPIENT": "{{person}}, the recipient",
+        "OTHER": "Another person at this address"
+      },
+      "name": "Name of this person",
+      "confirm": "Confirm the delivery",
+      "done": "Parcel {{number}} is delivered."
+    },
+    "failed": {
+      "open": "Delivery failed",
+      "reason": "What happened?",
+      "confirm": "Save the failure",
+      "next": {
+        "tryAgain": "Bring the parcel back to the warehouse. We will try again.",
+        "notCounted": "Bring the parcel back to the warehouse. We will try again: this does not count as a try.",
+        "correctAddress": "Bring the parcel back to the warehouse. The dispatcher corrects the address, then we try again.",
+        "agency": "Bring the parcel back to the warehouse. It then goes to the agency, where the recipient can collect it for 15 days.",
+        "sender": "Bring the parcel back to the warehouse. It then goes back to the sender."
+      },
+      "done": {
+        "TRY_AGAIN": "Saved. Bring {{number}} back to the warehouse: we will try again.",
+        "AGENCY": "Saved. Bring {{number}} back to the warehouse: it goes to the agency for 15 days.",
+        "SENDER": "Saved. Bring {{number}} back to the warehouse: it goes back to the sender."
+      }
+    },
+    "round": {
+      "title": "Round",
+      "titleOf": "Round of {{time}}",
+      "help": "You do not tick anything: the agency ticks the parcels that you leave and that you take.",
+      "empty": "No parcel in this round.",
+      "groups": {
+        "toLeave": "To leave: {{parcels}}",
+        "left": "Already left: {{parcels}}",
+        "toPickUp": "To pick up: {{parcels}}",
+        "taken": "Taken there: {{parcels}}"
+      }
+    },
+    "trip": {
+      "title": "Trip",
+      "titleOf": "Trip to {{city}}",
+      "help": "The dispatcher there confirms each parcel."
     }
   }
 }

@@ -7,10 +7,11 @@ import { LocalNumberPipe } from '../../../../shared/format/locale-format.pipes';
 import { MissingBadge } from '../../../../shared/parcels/missing-badge';
 import { ParcelSelection } from '../../../../shared/parcels/parcel-selection';
 import { Tick } from '../../../../shared/parcels/tick';
+import { PutWith } from '../put-with';
 
 @Component({
   selector: 'app-arrival-table',
-  imports: [LocalNumberPipe, MissingBadge, Tick, TranslocoDirective],
+  imports: [LocalNumberPipe, MissingBadge, PutWith, Tick, TranslocoDirective],
   templateUrl: './arrival-table.html',
   styleUrl: '../../../../shared/ui/table/table.scss',
 })

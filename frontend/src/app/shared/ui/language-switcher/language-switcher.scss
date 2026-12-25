@@ -16,7 +16,7 @@
 }
 
 .select {
-  block-size: 44px;
+  block-size: var(--language-switcher-size, 44px);
   padding-inline: 38px 12px;
   border: 1px solid var(--color-field-border);
   border-radius: var(--radius-control);

@@ -37,6 +37,9 @@
             [cities]="cities()"
             (retry)="loadHistory()"
           />
+          @if (current.tries.length > 0) {
+            <app-tries-card class="card" [tries]="current.tries" />
+          }
           <app-calls-card
             class="card"
             [trackingNumber]="current.trackingNumber"

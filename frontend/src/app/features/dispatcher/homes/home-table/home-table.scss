@@ -1,0 +1,30 @@
+.address {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.table .driver {
+  overflow-wrap: normal;
+}
+
+.phone,
+.table__code {
+  white-space: nowrap;
+}
+
+// Beside the panel, the table has little room.
+@media (width >= 760px) {
+  .table {
+    th,
+    td {
+      padding-inline: 8px;
+    }
+
+    .table__tick {
+      inline-size: 1px;
+      padding-inline-end: 0;
+    }
+  }
+}

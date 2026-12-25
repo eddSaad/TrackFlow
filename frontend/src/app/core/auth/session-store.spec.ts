@@ -45,6 +45,18 @@ describe('SessionStore', () => {
     expect(store.user()).toBe(FAKE_EMAIL);
   });
 
+  it.each([
+    ['VAN', 'VAN'],
+    [undefined, null],
+    ['ROCKET', null],
+  ])('reads the driver type "%s" as %s', (driverType, expected) => {
+    const store = TestBed.inject(SessionStore);
+
+    expect(store.start(fakeToken({ roles: ['DELIVERY_PERSON'], driverType }))).toBe(true);
+
+    expect(store.driverType()).toBe(expected);
+  });
+
   it('reads the agency of an agent', () => {
     const store = TestBed.inject(SessionStore);
 

@@ -2,27 +2,30 @@ import { Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { forkJoin } from 'rxjs';
+import { HomesApi } from '../../../core/deliveries/homes-api';
+import { HomeReturns } from '../../../core/deliveries/homes.models';
 import { latestValue } from '../../../core/http/latest-value';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { CityNames } from '../../../core/network/city-names';
 import { DispatchApi } from '../../../core/transports/dispatch-api';
-import { Arrival } from '../../../core/transports/transport.models';
 import { CountedPipe } from '../../../shared/format/counted.pipe';
-import { LocalDateTimePipe } from '../../../shared/format/locale-format.pipes';
+import { RoundTimePipe } from '../../../shared/format/locale-format.pipes';
 import { Tab } from '../../../shared/ui/tabs/tab';
 import { TabPanel } from '../../../shared/ui/tabs/tab-panel';
 import { selectedTab, Tabs } from '../../../shared/ui/tabs/tabs';
 import { WorkPage } from '../../../shared/ui/work-page/work-page';
 import { ownCityName } from '../own-city';
 import { ArrivalCheck } from './arrival-check/arrival-check';
+import { ReturnCheck } from './return-check/return-check';
 
-/** The transports whose parcels must be confirmed at the warehouse. */
+/** What must be confirmed at the warehouse: the parcels of the transports, and the failed home deliveries. */
 @Component({
   selector: 'app-arrivals',
   imports: [
     ArrivalCheck,
     CountedPipe,
-    LocalDateTimePipe,
+    ReturnCheck,
+    RoundTimePipe,
     Tab,
     TabPanel,
     Tabs,
@@ -34,22 +37,24 @@ import { ArrivalCheck } from './arrival-check/arrival-check';
 })
 export class ArrivalsPage {
   private readonly dispatchApi = inject(DispatchApi);
+  private readonly homesApi = inject(HomesApi);
   protected readonly cities = inject(CityNames);
   protected readonly language = inject(LanguageService).current;
 
   protected readonly city = ownCityName();
   protected readonly lists = rxResource({
     stream: () =>
-      forkJoin({ arrivals: this.dispatchApi.arrivals(), rounds: this.dispatchApi.rounds() }),
+      forkJoin({ arrivals: this.dispatchApi.arrivals(), returns: this.homesApi.returns() }),
   });
-  private readonly latest = latestValue(this.lists);
-  protected readonly arrivals = computed(() => this.latest()?.arrivals);
+  protected readonly work = latestValue(this.lists);
   protected readonly selected = selectedTab(
-    computed(() => this.arrivals()?.map(({ id }) => id) ?? []),
+    computed(() => {
+      const { arrivals = [], returns = [] } = this.work() ?? {};
+      return [...arrivals.map(({ id }) => id), ...returns.map(this.returnsTab)];
+    }),
   );
 
-  /** An arrival only has its departure. Undefined for a round of another day. */
-  protected roundTime({ id }: Arrival): string | undefined {
-    return this.latest()?.rounds.find((round) => round.id === id)?.time;
+  protected returnsTab({ driver }: HomeReturns): string {
+    return `returns-${driver.id}`;
   }
 }
