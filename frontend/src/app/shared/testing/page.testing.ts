@@ -19,6 +19,7 @@ export class PageForTests {
 
   static async open(url: string, routes: Routes): Promise<PageForTests> {
     localStorage.clear();
+    document.documentElement.dir = 'ltr'; // another test can leave the page in Arabic
     installDialogForTests();
     TestBed.configureTestingModule({
       imports: [translationsForTests()],
