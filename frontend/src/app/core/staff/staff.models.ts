@@ -6,6 +6,13 @@ export type EmployeeRole = (typeof EMPLOYEE_ROLES)[number];
 export const DRIVER_TYPES = ['MOTORBIKE', 'VAN', 'INTERCITY'] as const;
 export type DriverType = (typeof DRIVER_TYPES)[number];
 
+export interface Driver {
+  id: string;
+  firstName: string;
+  lastName: string;
+  driverType: DriverType;
+}
+
 export interface StaffMember {
   id: string;
   firstName: string;

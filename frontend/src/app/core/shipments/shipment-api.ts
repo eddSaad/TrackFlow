@@ -1,6 +1,7 @@
 import { HttpClient, HttpStatusCode } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
+import { Call, NewCall } from './call.models';
 import { CreationResult, NewShipment, Quote, QuoteRequest, Shipment } from './shipment.models';
 
 const BASE_URL = '/v1/api/shipment/agent';
@@ -28,7 +29,35 @@ export class ShipmentApi {
   }
 
   cancel(trackingNumber: string): Observable<Shipment> {
-    return this.http.post<Shipment>(`${shipmentUrl(trackingNumber)}/cancel`, null);
+    return this.act(trackingNumber, 'cancel');
+  }
+
+  /** The recipient takes the parcel. */
+  handOver(trackingNumber: string): Observable<Shipment> {
+    return this.act(trackingNumber, 'hand-over');
+  }
+
+  /** The parcel starts its way back to the origin agency. */
+  sendBack(trackingNumber: string): Observable<Shipment> {
+    return this.act(trackingNumber, 'send-back');
+  }
+
+  /** The sender takes the parcel. Its status does not change. */
+  giveBack(trackingNumber: string): Observable<Shipment> {
+    return this.act(trackingNumber, 'give-back');
+  }
+
+  /** Calls to the recipient, oldest first. */
+  calls(trackingNumber: string): Observable<Call[]> {
+    return this.http.get<Call[]>(`${shipmentUrl(trackingNumber)}/calls`);
+  }
+
+  addCall(trackingNumber: string, call: NewCall): Observable<Call> {
+    return this.http.post<Call>(`${shipmentUrl(trackingNumber)}/calls`, call);
+  }
+
+  private act(trackingNumber: string, action: string): Observable<Shipment> {
+    return this.http.post<Shipment>(`${shipmentUrl(trackingNumber)}/${action}`, null);
   }
 }
 

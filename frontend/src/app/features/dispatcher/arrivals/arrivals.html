@@ -1,0 +1,35 @@
+<ng-container *transloco="let t; prefix: 'dispatcher.arrivals'">
+  <app-work-page
+    [heading]="t('title', { city: city() })"
+    [lists]="lists"
+    [loaded]="arrivals() !== undefined"
+  >
+    @if (arrivals(); as list) {
+      @if (list.length > 0) {
+        <section class="card">
+          <app-tabs #tabs [label]="t('tabs')" [(selected)]="selected">
+            @for (arrival of list; track arrival.id) {
+              <app-tab [value]="arrival.id" [details]="arrival.driver.name">
+                @if (arrival.type === 'TRIP') {
+                  {{ t('trip', { city: cities.of(arrival.startCityCode) }) }}
+                } @else {
+                  {{
+                    t('round', {
+                      time: roundTime(arrival) ?? (arrival.departure | localDateTime: language()),
+                    })
+                  }}
+                }
+                · {{ arrival.parcels.length | counted: 'parcels' }}
+              </app-tab>
+            }
+          </app-tabs>
+          @for (arrival of list; track arrival.id) {
+            <app-arrival-check [appTabPanel]="arrival.id" [tabs]="tabs" [arrival]="arrival" />
+          }
+        </section>
+      } @else {
+        <p>{{ t('empty') }}</p>
+      }
+    }
+  </app-work-page>
+</ng-container>

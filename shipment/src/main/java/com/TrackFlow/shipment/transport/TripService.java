@@ -2,7 +2,7 @@ package com.TrackFlow.shipment.transport;
 
 import com.TrackFlow.shipment.delivery.DeliveryClock;
 import com.TrackFlow.shipment.dtos.requests.StartTripRequest;
-import com.TrackFlow.shipment.dtos.response.ParcelResponse;
+import com.TrackFlow.shipment.dtos.response.TripParcelResponse;
 import com.TrackFlow.shipment.dtos.response.TripResponse;
 import com.TrackFlow.shipment.dtos.response.TripsResponse.Destination;
 import com.TrackFlow.shipment.dtos.response.TripsResponse;
@@ -62,7 +62,7 @@ public class TripService {
     // A trip always links the two cities of its parcels, so their distance is the one of the trip
     private Destination toDestination(String cityCode, List<Shipment> parcels) {
         return new Destination(cityCode, parcels.getFirst().getDistanceKm(),
-                parcels.stream().map(ParcelResponse::from).toList());
+                parcels.stream().map(TripParcelResponse::from).toList());
     }
 
     private List<TripResponse> findStarted(String cityCode) {

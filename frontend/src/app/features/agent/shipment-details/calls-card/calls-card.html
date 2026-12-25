@@ -1,0 +1,63 @@
+<ng-container *transloco="let t; prefix: 'agent.calls'">
+  <div class="intro">
+    <h2 #heading class="card__title" tabindex="-1">{{ t('title') }}</h2>
+    <p class="intro__text">{{ t('help') }}</p>
+    <app-success-message [message]="success()" />
+  </div>
+  @if (calls.error()) {
+    <app-notice
+      class="block"
+      role="alert"
+      icon="alert"
+      tone="warning"
+      [heading]="t('failedTitle')"
+      [text]="t('failedText')"
+    >
+      <button class="button button--secondary" type="button" (click)="calls.reload()">
+        {{ t('retry') }}
+      </button>
+    </app-notice>
+  } @else if (newestFirst(); as list) {
+    @if (list.length > 0) {
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">{{ t('result') }}</th>
+            <th scope="col">{{ t('noteColumn') }}</th>
+            <th scope="col">{{ t('agent') }}</th>
+            <th scope="col">{{ t('date') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (call of list; track call.calledAt) {
+            <tr>
+              <th scope="row">
+                <strong>{{ t('results.' + call.result) }}</strong>
+              </th>
+              <td [attr.data-label]="t('noteColumn')">
+                <bdi>{{ call.note ?? '–' }}</bdi>
+              </td>
+              <td [attr.data-label]="t('agent')">
+                <bdi>{{ call.agentName }}</bdi>
+              </td>
+              <td [attr.data-label]="t('date')">{{ call.calledAt | localDateTime: language() }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="block">{{ t('empty') }}</p>
+    }
+  } @else {
+    <p class="block" role="status">{{ t('loading') }}</p>
+  }
+  @if (canAdd()) {
+    <app-call-form
+      class="form"
+      [trackingNumber]="trackingNumber()"
+      (started)="success.set(null)"
+      (added)="show($event)"
+      (outdated)="outdated.emit()"
+    />
+  }
+</ng-container>

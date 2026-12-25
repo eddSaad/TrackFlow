@@ -1,5 +1,4 @@
 import {
-  afterNextRender,
   Component,
   computed,
   effect,
@@ -18,21 +17,25 @@ import { apiErrorOf, valueOf } from '../../../core/http/resource';
 import { NetworkApi } from '../../../core/network/network-api';
 import { ShipmentApi } from '../../../core/shipments/shipment-api';
 import { Shipment } from '../../../core/shipments/shipment.models';
+import { focusLater } from '../../../shared/focus-later';
 import { ErrorNotice } from '../../../shared/ui/notice/error-notice';
 import { PageHeader } from '../../../shared/ui/page-header/page-header';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { Message, SuccessMessage } from '../../../shared/ui/success-message/success-message';
 import { ShipmentSearch } from '../shipment-search/shipment-search';
-import { CancelDialog } from './cancel-dialog/cancel-dialog';
+import { ActionDialog } from './action-dialog/action-dialog';
+import { CallsCard } from './calls-card/calls-card';
 import { DetailsCard } from './details-card/details-card';
 import { HistoryCard } from './history-card/history-card';
 import { ShipmentActions } from './shipment-actions/shipment-actions';
+import { ConfirmedAction, SHIPMENT_ACTIONS } from './shipment-action';
 import { ShipmentHistory } from './shipment-history';
 
 @Component({
   selector: 'app-shipment-details',
   imports: [
-    CancelDialog,
+    ActionDialog,
+    CallsCard,
     DetailsCard,
     ErrorNotice,
     HistoryCard,
@@ -73,9 +76,9 @@ export class ShipmentDetails {
   protected readonly cities = computed(() => valueOf(this.cityList) ?? []);
 
   // Both belong to one shipment: another tracking number removes them.
-  protected readonly canceling = linkedSignal({
+  protected readonly action = linkedSignal<string, ConfirmedAction | null>({
     source: this.trackingNumber,
-    computation: () => false,
+    computation: () => null,
   });
   protected readonly success = linkedSignal<string, Message | null>({
     source: this.trackingNumber,
@@ -93,23 +96,24 @@ export class ShipmentDetails {
     this.history.load(this.trackingNumber(), this.currentStatus);
   }
 
-  protected startCanceling(): void {
+  protected start(action: ConfirmedAction): void {
     this.success.set(null);
-    this.canceling.set(true);
+    this.action.set(action);
   }
 
   protected reload(): void {
-    this.canceling.set(false);
+    this.action.set(null);
     this.shipment.reload();
     this.loadHistory();
   }
 
-  protected showCanceled(canceled: Shipment): void {
-    this.canceling.set(false);
-    this.shipment.set(canceled);
-    this.success.set({ key: 'agent.cancel.done', params: {} });
-    this.history.waitForStatus(canceled.trackingNumber, canceled.status);
-    // The button that opened the dialog is gone: without this, keyboard users restart from the top.
-    afterNextRender(() => this.heading()?.nativeElement.focus(), { injector: this.injector });
+  protected finish(action: ConfirmedAction, before: Shipment, after: Shipment): void {
+    this.action.set(null);
+    this.shipment.set(after);
+    this.success.set({ key: `agent.${SHIPMENT_ACTIONS[action].texts}.done`, params: {} });
+    if (after.status !== before.status) {
+      this.history.waitForStatus(after.trackingNumber, after.status);
+    }
+    focusLater(() => this.heading(), this.injector);
   }
 }

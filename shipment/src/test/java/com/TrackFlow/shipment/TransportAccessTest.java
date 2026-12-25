@@ -68,6 +68,17 @@ class TransportAccessTest extends TransportIntegrationTest {
         }
     }
 
+    @Test
+    void trip_containsNoPersonalDataOfTheCustomers() throws Exception {
+        String parcel = parcel(MAARIF);
+        collectAt(MARRAKECH, SARA, "12:00", parcel);
+
+        startTrip(MARRAKECH, "CAS", TRUCK, parcel).andExpect(status().isCreated())
+                .andExpect(content().string(not(containsString("person"))))
+                .andExpect(content().string(not(containsString("Omar"))))
+                .andExpect(content().string(not(containsString("Hind"))));
+    }
+
     private void assertForbidden(String role, List<MockHttpServletRequestBuilder> requests) throws Exception {
         for (MockHttpServletRequestBuilder request : requests) {
             mockMvc.perform(request.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_" + role))))

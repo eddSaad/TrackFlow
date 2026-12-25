@@ -31,7 +31,7 @@ import { Notice } from '../../../../shared/ui/notice/notice';
     TranslocoDirective,
   ],
   templateUrl: './shipment-created.html',
-  styleUrls: ['../../lines.scss', './shipment-created.scss'],
+  styleUrls: ['../../../../shared/ui/lines.scss', './shipment-created.scss'],
 })
 export class ShipmentCreated {
   readonly result = input.required<CreationResult>();

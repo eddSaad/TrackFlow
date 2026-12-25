@@ -1,0 +1,56 @@
+<ng-container *transloco="let t; prefix: 'dispatcher.rounds'">
+  <app-work-page
+    #page
+    [heading]="t('title', { city: city() })"
+    [lists]="lists"
+    [loaded]="rounds() !== undefined"
+  >
+    <button
+      pageAction
+      class="button button--secondary"
+      type="button"
+      (click)="page.clearMessage(); addingRound.set(true)"
+    >
+      {{ t('extra.open') }}
+    </button>
+    @if (noPlannedRound()) {
+      <app-notice
+        icon="calendar"
+        tone="info"
+        [heading]="t('sunday.title')"
+        [text]="t('sunday.text')"
+      />
+    }
+    @if (rounds(); as list) {
+      @if (list.length > 0) {
+        <section class="card">
+          <app-tabs #tabs [label]="t('tabs')" [(selected)]="selected">
+            @for (round of list; track round.time) {
+              <app-tab [value]="round.time" [details]="round.driver?.name">
+                {{ round.time }} · {{ t('states.' + round.state) }} ·
+                {{ parcelsOf(round) | counted: 'parcels' }}
+              </app-tab>
+            }
+          </app-tabs>
+          @for (round of list; track round.time) {
+            <div class="split" [appTabPanel]="round.time" [tabs]="tabs">
+              <div class="split__main">
+                @if (isLater(round)) {
+                  <p class="help">{{ t('later', { time: next()?.time }) }}</p>
+                } @else if (round.agencies.length > 0) {
+                  <app-round-table [agencies]="round.agencies" />
+                } @else {
+                  <p class="help">{{ t('empty') }}</p>
+                }
+              </div>
+              <app-round-panel class="split__side" [round]="round" [drivers]="vans" />
+            </div>
+          }
+        </section>
+      }
+    }
+    @if (addingRound()) {
+      <app-extra-round [drivers]="vans" (closed)="addingRound.set(false)" />
+    }
+  </app-work-page>
+</ng-container>

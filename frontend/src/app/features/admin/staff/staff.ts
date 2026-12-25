@@ -17,7 +17,7 @@ import { SuccessMessage } from '../../../shared/ui/success-message/success-messa
 import { DeactivateDialog } from '../deactivate-dialog/deactivate-dialog';
 import { ActiveFilter } from '../list/active-filter';
 import { FilterSelect } from '../list/filter-select';
-import { latestValue } from '../list/latest-value';
+import { latestValue } from '../../../core/http/latest-value';
 import { ListActions } from '../list/list-actions';
 import { StateBadge } from '../list/state-badge';
 import { StaffForm } from './staff-form/staff-form';
@@ -44,7 +44,7 @@ type OpenDialog =
   ],
   providers: [ListActions],
   templateUrl: './staff.html',
-  styleUrl: '../list/list.scss',
+  styleUrls: ['../list/list.scss', '../../../shared/ui/table/table.scss'],
 })
 export class StaffListPage {
   private readonly staffApi = inject(StaffApi);

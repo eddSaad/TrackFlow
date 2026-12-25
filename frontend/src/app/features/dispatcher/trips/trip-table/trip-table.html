@@ -1,0 +1,51 @@
+<table class="table" *transloco="let t">
+  @let ticks = selection();
+  <thead>
+    <tr>
+      @if (ticks) {
+        <td></td>
+      }
+      <th scope="col">{{ t('parcels.columns.parcel') }}</th>
+      <th scope="col">{{ t('parcels.columns.goingTo') }}</th>
+      <th scope="col">{{ t('parcels.columns.weight') }}</th>
+      <th scope="col">{{ t('parcels.columns.reason') }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (parcel of parcels(); track parcel.trackingNumber) {
+      @let number = parcel.trackingNumber;
+      <tr>
+        @if (ticks) {
+          <td class="table__tick">
+            <app-tick
+              textHidden
+              [label]="t('parcels.tick', { number })"
+              [ticked]="ticks.isTicked(number)"
+              (tickedChange)="ticks.tick([number], $event)"
+            />
+          </td>
+        }
+        <th scope="row">
+          <span class="table__code" dir="ltr">{{ number }}</span>
+        </th>
+        <td [attr.data-label]="t('parcels.columns.goingTo')">
+          {{
+            t('agent.facts.place', {
+              name: parcel.target.agencyName,
+              city: cities.of(parcel.target.cityCode),
+            })
+          }}
+          <span class="table__details">
+            {{ t('deliveryModes.' + parcel.deliveryMode + '.label') }}
+          </span>
+        </td>
+        <td [attr.data-label]="t('parcels.columns.weight')">
+          {{ t('units.kg', { value: parcel.weightKg | localNumber: language() }) }}
+        </td>
+        <td [attr.data-label]="t('parcels.columns.reason')">
+          <app-reason-badge [reason]="parcel.reason" />
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>

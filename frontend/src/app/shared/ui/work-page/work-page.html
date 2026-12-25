@@ -1,0 +1,34 @@
+<app-page-header [heading]="heading()" />
+<main class="page work" *transloco="let t; prefix: 'parcels'">
+  <div class="toolbar">
+    <button
+      class="button button--secondary"
+      type="button"
+      [attr.aria-busy]="lists().isLoading()"
+      (click)="reload()"
+    >
+      <app-icon name="refresh" />
+      {{ t('reload') }}
+    </button>
+    <ng-content select="[pageAction]" />
+  </div>
+
+  <div #result class="result" tabindex="-1">
+    <app-success-message [message]="success()" />
+  </div>
+
+  @if (error(); as apiError) {
+    <section class="card message">
+      <app-error-notice [error]="apiError">
+        <button class="button button--secondary" type="button" (click)="reload()">
+          {{ t('retry') }}
+        </button>
+      </app-error-notice>
+    </section>
+  }
+  @if (loaded()) {
+    <ng-content />
+  } @else if (!error()) {
+    <p role="status">{{ t('loading') }}</p>
+  }
+</main>

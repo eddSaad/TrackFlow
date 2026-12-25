@@ -5,7 +5,7 @@ import { FieldMessages } from '../../forms/field-messages';
 import { SelectOption } from '../select-field/select-field';
 
 export interface Choice extends SelectOption {
-  text: string;
+  text?: string;
 }
 
 /** A few choices, shown as cards. They are native radio buttons, so the arrow keys work. */

@@ -2,11 +2,11 @@ package com.TrackFlow.shipment.desk;
 
 import com.TrackFlow.shipment.delivery.DeliveryClock;
 import com.TrackFlow.shipment.delivery.DeliveryProperties;
+import com.TrackFlow.shipment.dtos.response.DeskParcelResponse;
 import com.TrackFlow.shipment.dtos.response.DeskResponse.Arriving;
 import com.TrackFlow.shipment.dtos.response.DeskResponse.Ready;
 import com.TrackFlow.shipment.dtos.response.DeskResponse.Round;
 import com.TrackFlow.shipment.dtos.response.DeskResponse;
-import com.TrackFlow.shipment.dtos.response.ParcelResponse;
 import com.TrackFlow.shipment.entities.Shipment;
 import com.TrackFlow.shipment.entities.Transport;
 import com.TrackFlow.shipment.entities.TransportLine;
@@ -132,7 +132,7 @@ public class DeskService {
                 .toList();
     }
 
-    private List<ParcelResponse> toParcels(List<Shipment> parcels) {
-        return parcels.stream().map(ParcelResponse::from).toList();
+    private List<DeskParcelResponse> toParcels(List<Shipment> parcels) {
+        return parcels.stream().map(DeskParcelResponse::withSender).toList();
     }
 }

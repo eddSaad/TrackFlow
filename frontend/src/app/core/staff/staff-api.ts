@@ -2,7 +2,15 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { toQuery } from '../http/query';
-import { NewStaffMember, StaffFilter, StaffMember, StaffPage, StaffUpdate } from './staff.models';
+import {
+  Driver,
+  DriverType,
+  NewStaffMember,
+  StaffFilter,
+  StaffMember,
+  StaffPage,
+  StaffUpdate,
+} from './staff.models';
 
 const BASE_URL = '/v1/api/staff';
 const PAGE_SIZE = 20;
@@ -20,6 +28,11 @@ export class StaffApi {
     return this.search({ role: 'AGENT', agencyId, cityCode: '', active: true }, 0, 1).pipe(
       map((page) => page.totalElements),
     );
+  }
+
+  /** For a dispatcher: the active drivers of his city, also those who are on the road. */
+  drivers(type: DriverType): Observable<Driver[]> {
+    return this.http.get<Driver[]>(`${BASE_URL}/drivers`, { params: { type } });
   }
 
   create(member: NewStaffMember): Observable<StaffMember> {

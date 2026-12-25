@@ -5,6 +5,7 @@ import {
 } from '../../../shared/ui/workspace-layout/workspace-layout';
 
 const NEW_SHIPMENT_URL = '/agent/shipments/new';
+const DESK_URL = '/agent/desk';
 
 @Component({
   selector: 'app-agent-layout',
@@ -12,7 +13,6 @@ const NEW_SHIPMENT_URL = '/agent/shipments/new';
   template: '<app-workspace-layout label="agent.menu.label" [links]="links" />',
 })
 export class AgentLayout {
-  // The details page belongs to "Find a shipment", so that link is current on every other page.
   protected readonly links: WorkspaceLink[] = [
     {
       url: NEW_SHIPMENT_URL,
@@ -21,10 +21,17 @@ export class AgentLayout {
       isCurrent: (url) => url.startsWith(NEW_SHIPMENT_URL),
     },
     {
+      url: DESK_URL,
+      icon: 'box',
+      label: 'agent.menu.desk',
+      isCurrent: (url) => url.startsWith(DESK_URL),
+    },
+    {
       url: '/agent/shipments',
       icon: 'search',
       label: 'agent.menu.findShipment',
-      isCurrent: (url) => !url.startsWith(NEW_SHIPMENT_URL),
+      // Also for the details of a shipment.
+      isCurrent: (url) => url.startsWith('/agent/shipments') && !url.startsWith(NEW_SHIPMENT_URL),
     },
   ];
 }

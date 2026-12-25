@@ -142,6 +142,11 @@ public class Shipment {
                 : NextStep.NONE;
     }
 
+    /** The agency where the parcel must finally arrive, also while it is on the road. */
+    public AgencySnapshot target() {
+        return NextStep.targetOf(status, origin, destination);
+    }
+
     /** The next step if the parcel on the road arrived at the warehouse of this city. */
     public NextStep nextStepAfterArrival(String cityCode) {
         return NextStep.of(status.atWarehouse(), Location.atWarehouse(cityCode), deliveryMode, origin, destination);

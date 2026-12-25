@@ -10,6 +10,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -65,6 +66,15 @@ class NextStepTest {
     void nothingToDo_onTheRoad(ShipmentStatus status) {
         assertThat(NextStep.of(status, Location.onRoad("CAS"), DeliveryMode.AGENCY, GUELIZ, MAARIF))
                 .isEqualTo(NextStep.NONE);
+    }
+
+    @ParameterizedTest
+    @EnumSource(ShipmentStatus.class)
+    void target_isTheOriginAgencyOnlyForAParcelThatGoesBack(ShipmentStatus status) {
+        boolean goesBack = Set.of(ShipmentStatus.RETURNING, ShipmentStatus.RETURNED, ShipmentStatus.CANCELED)
+                .contains(status);
+
+        assertThat(NextStep.targetOf(status, GUELIZ, MAARIF)).isEqualTo(goesBack ? GUELIZ : MAARIF);
     }
 
     private static AgencySnapshot agency(String name) {

@@ -19,6 +19,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class DeskApiTest extends TransportIntegrationTest {
 
+    private static final String OMAR = "{\"name\":\"Omar Client\",\"phone\":\"+212600000002\"}";
+    private static final String HIND = "{\"name\":\"Hind Recipient\",\"phone\":\"0611111111\"}";
+
     @Test
     void desk_hasFourListsAndTheRoundsOnTheRoad() throws Exception {
         String ready = parcel(DAOUDIATE);
@@ -47,6 +50,45 @@ class DeskApiTest extends TransportIntegrationTest {
                          "ready":[{"trackingNumber":"%s","weightKg":3,"lastDayToCollect":"2027-01-07","calls":2}]}"""
                         .formatted(arriving, ready)));
         getAs(AGENT_OF_MAARIF, DESK_API).andExpect(jsonPath("$.rounds", empty()));
+    }
+
+    @Test
+    void desk_showsTheRecipientForACollection_andTheSenderInTheOtherLists() throws Exception {
+        String ready = parcel(DAOUDIATE);
+        collectAt(MARRAKECH, SARA, "09:00", ready);
+        bringTo(MARRAKECH, AGENT_OF_DAOUDIATE, "10:00", ready);
+        String arriving = parcel(DAOUDIATE);
+        collectAt(MARRAKECH, SARA, "11:00", arriving);
+        parcel(MAARIF);
+        act(SARA, parcel(MAARIF), "cancel").andExpect(status().isOk());
+        startedRound(MARRAKECH, "12:00");
+
+        assertPerson(SARA, "toSend", OMAR, "Agence Maârif", "CAS");
+        assertPerson(SARA, "giveBack", OMAR, "Agence Guéliz", "MAR");
+        assertPerson(AGENT_OF_DAOUDIATE, "arriving", HIND, "Agence Daoudiate", "MAR");
+        assertPerson(AGENT_OF_DAOUDIATE, "ready", HIND, "Agence Daoudiate", "MAR");
+    }
+
+    @Test
+    void desk_showsTheSenderOfAParcelThatGoesBack() throws Exception {
+        String returning = parcel(DAOUDIATE);
+        collectAt(MARRAKECH, SARA, "09:00", returning);
+        bringTo(MARRAKECH, AGENT_OF_DAOUDIATE, "10:00", returning);
+        clock.set(LocalDateTime.of(2027, 2, 1, 9, 0));
+        act(AGENT_OF_DAOUDIATE, returning, "send-back").andExpect(status().isOk());
+        assertPerson(AGENT_OF_DAOUDIATE, "toSend", OMAR, "Agence Guéliz", "MAR");
+
+        collectAt(MARRAKECH, AGENT_OF_DAOUDIATE, "11:00", returning);
+        startedRound(MARRAKECH, "12:00");
+
+        assertPerson(SARA, "arriving", OMAR, "Agence Guéliz", "MAR");
+    }
+
+    private void assertPerson(JwtRequestPostProcessor agent, String list, String person, String agency, String city)
+            throws Exception {
+        getAs(agent, DESK_API).andExpect(jsonPath("$." + list, hasSize(1))).andExpect(content().json("""
+                {"%s":[{"person":%s,"target":{"agencyName":"%s","cityCode":"%s"},"deliveryMode":"AGENCY"}]}"""
+                .formatted(list, person, agency, city)));
     }
 
     @Test

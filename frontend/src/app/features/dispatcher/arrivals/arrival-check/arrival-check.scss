@@ -1,0 +1,63 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-block: 20px;
+}
+
+.block {
+  margin: 0;
+  padding-inline: 20px;
+}
+
+.help {
+  color: var(--color-muted);
+}
+
+.tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  app-arrival-table {
+    margin-block-start: 8px;
+  }
+}
+
+.action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.missing {
+  &__title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  &__text {
+    margin: 0;
+  }
+
+  &__list {
+    margin: 8px 0 0;
+    padding-inline-start: 20px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+  }
+}
+
+@media (width < 600px) {
+  .block {
+    padding-inline: 16px;
+  }
+}

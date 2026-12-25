@@ -1,0 +1,88 @@
+<ng-container *transloco="let t">
+  @let ticks = selection();
+  @if (ticks) {
+    <app-tick-all class="tick-all" [selection]="ticks" />
+  }
+  <table class="table">
+    <thead>
+      <tr>
+        @if (ticks) {
+          <td></td>
+        }
+        <th scope="col">{{ t('parcels.columns.parcel') }}</th>
+        @for (column of columns(); track column) {
+          <th scope="col">{{ t('parcels.columns.' + column) }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (parcel of parcels(); track parcel.trackingNumber) {
+        @let number = parcel.trackingNumber;
+        <tr>
+          @if (ticks) {
+            <td class="table__tick">
+              <app-tick
+                textHidden
+                [label]="t('parcels.tick', { number })"
+                [ticked]="ticks.isTicked(number)"
+                (tickedChange)="ticks.tick([number], $event)"
+              />
+            </td>
+          }
+          <th scope="row">
+            <a class="table__code" dir="ltr" [routerLink]="['/agent/shipments', number]">{{
+              number
+            }}</a>
+          </th>
+          @for (column of columns(); track column) {
+            <td [attr.data-label]="t('parcels.columns.' + column)">
+              @switch (column) {
+                @case ('goingTo') {
+                  {{
+                    t('agent.facts.place', {
+                      name: parcel.target.agencyName,
+                      city: cities.of(parcel.target.cityCode),
+                    })
+                  }}
+                }
+                @case ('weight') {
+                  {{ t('units.kg', { value: parcel.weightKg | localNumber: language() }) }}
+                }
+                @case ('mode') {
+                  {{ t('deliveryModes.' + parcel.deliveryMode + '.label') }}
+                }
+                @case ('reason') {
+                  <app-reason-badge [reason]="parcel.reason" />
+                }
+                @case ('collectionReason') {
+                  @if (parcel.reason === 'DELIVERY') {
+                    <app-badge tone="info">{{ t('agent.desk.arriving.forCollection') }}</app-badge>
+                  } @else {
+                    <app-reason-badge [reason]="parcel.reason" />
+                  }
+                }
+                @case ('state') {
+                  <app-missing-badge [missing]="parcel.missing ?? false" />
+                }
+                @case ('daysLeft') {
+                  @if (parcel.lastDayToCollect; as lastDay) {
+                    <app-days-left [lastDay]="lastDay" />
+                  }
+                }
+                @case ('calls') {
+                  {{ parcel.calls ?? 0 | counted: 'calls' }}
+                }
+                @default {
+                  <bdi>{{ parcel.person.name }}</bdi>
+                  <span class="table__details">
+                    <span dir="ltr">{{ parcel.person.phone }}</span>
+                  </span>
+                }
+              }
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</ng-container>

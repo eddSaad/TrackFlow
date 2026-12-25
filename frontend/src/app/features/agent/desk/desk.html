@@ -1,0 +1,54 @@
+<ng-container *transloco="let t; prefix: 'agent'">
+  @let place = agency();
+  @let heading = place ? t('desk.titleOf', place) : t('desk.title');
+  @if (!agencyId()) {
+    <app-page-header [heading]="heading" />
+    <main class="page">
+      <app-notice
+        icon="alert"
+        tone="warning"
+        [heading]="t('noAgency.title')"
+        [text]="t('noAgency.text')"
+      />
+    </main>
+  } @else {
+    <app-work-page [heading]="heading" [lists]="lists" [loaded]="desk() !== undefined">
+      @if (desk(); as current) {
+        <section class="card">
+          <app-tabs #tabs [label]="t('desk.tabs')" [(selected)]="selected">
+            @for (name of tabNames; track name) {
+              <app-tab [value]="name">
+                {{ t('desk.' + name + '.tab') }} ({{ current[name].length }})
+              </app-tab>
+            }
+          </app-tabs>
+          <div class="panel" appTabPanel="toSend" [tabs]="tabs">
+            <app-send-parcels [parcels]="current.toSend" [rounds]="current.rounds" />
+          </div>
+          <div class="panel" appTabPanel="arriving" [tabs]="tabs">
+            <app-receive-parcels [parcels]="current.arriving" />
+          </div>
+          <div class="panel" appTabPanel="ready" [tabs]="tabs">
+            @if (current.ready.length > 0) {
+              <p class="help">{{ t('desk.ready.help') }}</p>
+              <app-desk-table
+                [parcels]="current.ready"
+                [columns]="['recipient', 'daysLeft', 'calls']"
+              />
+            } @else {
+              <p class="help">{{ t('desk.ready.empty') }}</p>
+            }
+          </div>
+          <div class="panel" appTabPanel="giveBack" [tabs]="tabs">
+            @if (current.giveBack.length > 0) {
+              <p class="help">{{ t('desk.giveBack.help') }}</p>
+              <app-desk-table [parcels]="current.giveBack" [columns]="['sender', 'reason']" />
+            } @else {
+              <p class="help">{{ t('desk.giveBack.empty') }}</p>
+            }
+          </div>
+        </section>
+      }
+    </app-work-page>
+  }
+</ng-container>

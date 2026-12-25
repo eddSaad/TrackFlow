@@ -1,0 +1,37 @@
+<app-dialog
+  [heading]="heading()"
+  [closeLabel]="closeLabel()"
+  [busy]="change.busy()"
+  (closed)="closed.emit()"
+>
+  <ng-content />
+  @if (check(); as text) {
+    <div class="check" *transloco="let t">
+      <app-tick [label]="text" [ticked]="checked()" (tickedChange)="checked.set($event)" />
+      @if (checkMissing()) {
+        <p class="field__error check__error" role="alert">{{ t('dialog.checkFirst') }}</p>
+      }
+    </div>
+  }
+  @if (change.failure(); as failure) {
+    <app-change-failure-notice
+      dialogError
+      [failure]="failure"
+      [specific]="specificErrors()"
+      (reload)="outdated.emit()"
+    />
+  }
+  <button
+    dialogAction
+    class="button"
+    [class.button--danger]="danger()"
+    type="button"
+    [disabled]="change.busy() || !ready()"
+    (click)="confirm()"
+  >
+    @if (change.busy()) {
+      <span class="spinner" aria-hidden="true"></span>
+    }
+    {{ action() }}
+  </button>
+</app-dialog>

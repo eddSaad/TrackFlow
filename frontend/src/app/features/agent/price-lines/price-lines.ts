@@ -9,7 +9,7 @@ import { LocalNumberPipe } from '../../../shared/format/locale-format.pipes';
   selector: 'app-price-lines',
   imports: [LocalNumberPipe, TranslocoDirective],
   templateUrl: './price-lines.html',
-  styleUrls: ['../lines.scss', './price-lines.scss'],
+  styleUrls: ['../../../shared/ui/lines.scss', './price-lines.scss'],
 })
 export class PriceLines {
   readonly price = input.required<Price>();

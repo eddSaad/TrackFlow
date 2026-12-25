@@ -137,7 +137,8 @@
     "menu": {
       "label": "Agent",
       "newShipment": "New shipment",
-      "findShipment": "Find a shipment"
+      "findShipment": "Find a shipment",
+      "desk": "My agency"
     },
     "noAgency": {
       "title": "No agency is assigned to your account.",
@@ -240,17 +241,13 @@
     },
     "details": {
       "loading": "Loading the shipment…",
-      "reload": "Reload shipment",
       "retry": "Try again",
-      "title": "Details",
-      "canCancel": "The sender can still cancel this shipment.",
-      "final": "This status is final.",
-      "nothingToDo": "There is nothing to do at your agency now. You can follow the parcel here."
+      "title": "Details"
     },
     "cancel": {
       "action": "Cancel the shipment",
       "title": "Cancel this shipment?",
-      "text": "The parcel stays at your agency until the sender takes it back with an ID card. This is final.",
+      "text": "The sender takes the parcel back at your agency with an ID card. This is final.",
       "back": "Go back",
       "done": "The shipment was canceled. The history shows it in a few seconds.",
       "forbidden": {
@@ -269,11 +266,147 @@
       "emptyText": "The first event appears a few seconds after the shipment is created.",
       "failedTitle": "Tracking is unavailable",
       "failedText": "The shipment is not affected. Try again in a few minutes.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "places": {
+        "AGENCY": "{{name}}, {{city}}",
+        "WAREHOUSE": "{{city}} warehouse",
+        "ROAD": "On the road to {{city}}"
+      }
+    },
+    "desk": {
+      "title": "My agency",
+      "titleOf": "My agency: {{name}}, {{city}}",
+      "tabs": "Parcels of the agency",
+      "toSend": {
+        "tab": "To send",
+        "help": "Tick the parcels that you give to the van driver.",
+        "empty": "There is no parcel to send.",
+        "noRound": {
+          "title": "The van has not left the warehouse yet",
+          "text": "You can give these parcels when a round is on the road. Reload to check again."
+        },
+        "round": "Round on the road",
+        "chooseRound": "Choose a round",
+        "give": "Give {{parcels}}",
+        "giveNone": "Give the parcels",
+        "tickOne": "Tick at least one parcel.",
+        "done": "You gave {{parcels}} to {{driver}}.",
+        "roundBack": {
+          "title": "The parcels were not given",
+          "text": "Nothing was saved. This round is probably back at the warehouse. Reload to see the rounds on the road."
+        }
+      },
+      "arriving": {
+        "tab": "Arriving",
+        "help": "Tick the parcels that you have in your hands.",
+        "empty": "No parcel is on its way to your agency.",
+        "forCollection": "For collection",
+        "receive": "Receive {{parcels}}",
+        "receiveNone": "Receive the parcels",
+        "tickOne": "Tick at least one parcel.",
+        "done": "You received {{parcels}}."
+      },
+      "ready": {
+        "tab": "Ready to collect",
+        "help": "Open a parcel to hand it over, add a call or send it back.",
+        "empty": "No parcel is waiting for its recipient.",
+        "left": "{{days}} left",
+        "today": "Last day today",
+        "over": "Time is over, send it back",
+        "lastDay": "Last day: {{day}}"
+      },
+      "giveBack": {
+        "tab": "To give back",
+        "help": "Open a parcel when its sender comes to take it back.",
+        "empty": "There is no parcel to give back."
+      }
+    },
+    "handOver": {
+      "action": "Hand over the parcel",
+      "title": "Give the parcel to {{person}}?",
+      "text": "The parcel is then delivered. This is final.",
+      "check": "I checked the ID card: the name is {{person}}",
+      "back": "Go back",
+      "done": "The parcel was handed over. The history shows it in a few seconds.",
+      "forbidden": {
+        "title": "You cannot hand over this parcel.",
+        "text": "Only the agency where the parcel is can hand it over."
+      }
+    },
+    "giveBack": {
+      "action": "Give back to the sender",
+      "title": "Give the parcel back to {{person}}?",
+      "text": "The sender leaves with the parcel. This is final.",
+      "check": "I checked the ID card: the name is {{person}}",
+      "back": "Go back",
+      "done": "The parcel was given back to the sender.",
+      "forbidden": {
+        "title": "You cannot give back this parcel.",
+        "text": "Only the origin agency can give it back."
+      }
+    },
+    "sendBack": {
+      "action": "Send back to the sender",
+      "title": "Send this parcel back to the sender?",
+      "text": "The parcel leaves with the next van. The recipient can no longer collect it.",
+      "back": "Go back",
+      "done": "The parcel goes back to the sender. Give it to the next van.",
+      "forbidden": {
+        "title": "You cannot send back this parcel.",
+        "text": "Only the agency where the parcel is can send it back."
+      }
+    },
+    "next": {
+      "canCancel": "The sender can still cancel this shipment.",
+      "CREATED": "The driver brings the parcel to an agency.",
+      "RECEIVED_AT_AGENCY": "Next: a van takes the parcel to the warehouse.",
+      "AT_ORIGIN_WAREHOUSE": "Next: the parcel leaves the warehouse for {{destination}}.",
+      "IN_TRANSIT": "The parcel is on the road to {{destination}}.",
+      "AT_DESTINATION_WAREHOUSE": "Next: a van brings the parcel to the agency {{destination}}.",
+      "homeDelivery": "Next: a driver brings the parcel to the home of the recipient.",
+      "OUT_FOR_DELIVERY": "A driver is bringing the parcel to the recipient.",
+      "DELIVERY_FAILED": "The recipient did not get the parcel. The warehouse decides what happens next.",
+      "READY_TO_COLLECT": "The recipient can collect the parcel at the agency {{destination}} until {{lastDay}}. There is nothing to do at your agency.",
+      "collectHere": "The recipient can collect the parcel here with an ID card until {{lastDay}}.",
+      "timeOver": "The last day to collect the parcel was {{lastDay}}. Send it back, or hand it over if the recipient is here.",
+      "DELIVERED": "The recipient has the parcel. There is nothing more to do.",
+      "RETURNING": "The parcel goes back to the agency {{origin}} with the next van.",
+      "RETURNED": "The sender can take the parcel back at the agency {{origin}}.",
+      "CANCELED": "The shipment is canceled. The sender takes the parcel back at the agency {{origin}}.",
+      "giveBack": "The parcel is here. The sender can take it back with an ID card.",
+      "givenBack": "The sender took the parcel back on {{givenBack}}. There is nothing more to do."
+    },
+    "calls": {
+      "title": "Calls to the recipient",
+      "help": "A call never changes the status.",
+      "loading": "Loading the calls…",
+      "empty": "No call yet.",
+      "failedTitle": "The calls are unavailable",
+      "failedText": "Try again in a few minutes.",
+      "retry": "Try again",
+      "result": "Result",
+      "noteColumn": "Note",
+      "agent": "Agent",
+      "date": "Date",
+      "results": {
+        "ANSWERED": "Answered",
+        "NO_ANSWER": "No answer",
+        "WRONG_NUMBER": "Wrong number"
+      },
+      "add": "Add a call",
+      "note": "Note (optional)",
+      "noteHint": "200 characters at most",
+      "submit": "Save the call",
+      "done": "The call was saved.",
+      "forbidden": {
+        "title": "You cannot add a call.",
+        "text": "Only the agency where the parcel is can add one."
+      }
     }
   },
   "dialog": {
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "checkFirst": "Check the ID card, then tick this box."
   },
   "workspace": {
     "logout": "Log out"
@@ -437,6 +570,201 @@
       "invitationRefused": {
         "title": "The invitation was not sent",
         "text": "This account is already activated or deactivated. The list is now up to date."
+      }
+    }
+  },
+  "counts": {
+    "parcels": {
+      "zero": "{{count}} parcels",
+      "one": "{{count}} parcel",
+      "two": "{{count}} parcels",
+      "few": "{{count}} parcels",
+      "many": "{{count}} parcels",
+      "other": "{{count}} parcels"
+    },
+    "days": {
+      "zero": "{{count}} days",
+      "one": "{{count}} day",
+      "two": "{{count}} days",
+      "few": "{{count}} days",
+      "many": "{{count}} days",
+      "other": "{{count}} days"
+    },
+    "calls": {
+      "zero": "{{count}} calls",
+      "one": "{{count}} call",
+      "two": "{{count}} calls",
+      "few": "{{count}} calls",
+      "many": "{{count}} calls",
+      "other": "{{count}} calls"
+    }
+  },
+  "parcels": {
+    "reload": "Reload",
+    "retry": "Try again",
+    "loading": "Loading…",
+    "tickAll": "Tick all",
+    "tick": "Tick {{number}}",
+    "withDriver": "With the driver",
+    "missing": "Missing",
+    "refused": {
+      "title": "Some parcels were refused",
+      "text": "Nothing was saved. Someone moved these parcels before you. Reload the list, then try again."
+    },
+    "reasons": {
+      "DELIVERY": "Delivery",
+      "RETURN": "Return to the sender",
+      "CANCELED": "Canceled"
+    },
+    "columns": {
+      "parcel": "Parcel",
+      "sender": "Sender",
+      "recipient": "Recipient",
+      "customer": "Customer",
+      "goingTo": "Going to",
+      "weight": "Weight",
+      "mode": "Delivery",
+      "reason": "Reason",
+      "collectionReason": "Reason",
+      "state": "State",
+      "daysLeft": "Time left",
+      "calls": "Calls"
+    }
+  },
+  "dispatcher": {
+    "menu": {
+      "label": "Dispatcher",
+      "rounds": "Agency rounds",
+      "arrivals": "Receive parcels",
+      "trips": "Evening trips"
+    },
+    "totalWeight": "Total weight",
+    "driver": {
+      "van": "Van driver",
+      "intercity": "Intercity driver",
+      "choose": "Choose a driver",
+      "loading": "Loading the drivers…",
+      "retry": "Try again",
+      "none": {
+        "title": "There is no active driver in this city",
+        "text": "The administrator creates the drivers. Each one must choose a password before the first departure."
+      },
+      "refused": {
+        "title": "This driver cannot leave",
+        "text": "The account may be deactivated or in another city. Choose another driver."
+      }
+    },
+    "rounds": {
+      "title": "Agency rounds: {{city}}",
+      "tabs": "Rounds of today",
+      "states": {
+        "TO_PREPARE": "to prepare",
+        "ON_ROAD": "on the road",
+        "BACK": "back"
+      },
+      "agency": "Agency",
+      "toBring": "Parcels to bring",
+      "toPickUp": "Parcels to pick up",
+      "nothing": "Nothing",
+      "empty": "There is no parcel for this round.",
+      "later": "The parcels that wait now are on the round of {{time}}, the next one to prepare. If you send this round first, it takes them.",
+      "send": "Send the round",
+      "done": "The round of {{time}} is on the road with {{driver}}.",
+      "onRoad": "When the van is back, confirm its parcels.",
+      "back": "The van is back at the warehouse.",
+      "conflict": {
+        "title": "The round did not start",
+        "text": "This driver is already on the road, or there is already a round at this time. Choose another driver, or reload."
+      },
+      "sunday": {
+        "title": "There is no planned round on Sunday",
+        "text": "You can still send an extra round."
+      },
+      "extra": {
+        "open": "Extra round",
+        "title": "Send an extra round now?",
+        "text": "It starts immediately and takes everything that waits in the warehouse for the agencies of the city.",
+        "time": "Time of the round"
+      }
+    },
+    "arrivals": {
+      "title": "Receive parcels: {{city}}",
+      "tabs": "Transports to confirm",
+      "round": "Round of {{time}}",
+      "trip": "Trip from {{city}}",
+      "empty": "No van or truck is on its way, and no parcel is missing.",
+      "missingOnly": "{{driver}} is back. These parcels are still missing: tick those that you found.",
+      "noParcel": "The driver has no parcel for the warehouse.",
+      "scan": {
+        "label": "Scan or type a tracking number",
+        "hint": "Press Enter to tick the parcel.",
+        "ticked": "{{number}} is ticked.",
+        "unknown": "{{number}} is not in this list. Check the number, or look in the other tabs."
+      },
+      "pickedUp": {
+        "title": "Picked up at the agencies",
+        "text": "The van must bring these parcels here."
+      },
+      "left": {
+        "title": "Left at the agencies, not confirmed yet",
+        "text": "Tick only what the driver brought back. Not ticked does not mean lost: the agency can still confirm it.",
+        "agency": "Agency"
+      },
+      "comesFrom": "Comes from",
+      "putWith": "Put it with",
+      "next": {
+        "TRIP": "Evening trip, {{city}}",
+        "ROUND": "Agency round, {{agency}}",
+        "HOME_DELIVERY": "Home deliveries",
+        "NONE": "–"
+      },
+      "confirm": "Confirm {{parcels}}",
+      "confirmEmpty": "Confirm the return without a parcel",
+      "confirmNone": "Confirm the parcels",
+      "tickOne": "Tick at least one parcel.",
+      "done": "You confirmed {{parcels}}. {{driver}} is back.",
+      "doneEmpty": "{{driver}} is back without a parcel.",
+      "conflict": {
+        "title": "The parcels were not confirmed",
+        "text": "Nothing was saved. Someone changed this transport at the same moment. Reload, then try again."
+      },
+      "dialog": {
+        "title": "Confirm only {{parcels}}?",
+        "titleEmpty": "{{driver}} is back without a parcel?",
+        "missing": "Will become missing: {{parcels}}",
+        "missingText": "{{driver}} had to bring these here. You can still confirm them later.",
+        "left": "Left at the agencies, not confirmed: {{parcels}}",
+        "leftText": "They are shown as missing until the agency confirms them.",
+        "nothingExpected": "No parcel is expected from this driver.",
+        "action": "Confirm the return",
+        "back": "Go back"
+      }
+    },
+    "trips": {
+      "title": "Evening trips: {{city}}",
+      "tabs": "Trips",
+      "states": {
+        "TO_PREPARE": "To prepare",
+        "ON_ROAD": "On the road",
+        "BACK": "Arrived"
+      },
+      "empty": "No parcel is waiting for a trip.",
+      "parcels": "Number of parcels",
+      "load": "Parcels",
+      "city": "City",
+      "distance": "Distance",
+      "departure": "Departure",
+      "start": "Start the trip",
+      "tickOne": "Tick at least one parcel.",
+      "done": "The trip to {{city}} is on the road with {{driver}} and {{parcels}}.",
+      "conflict": {
+        "title": "The trip did not start",
+        "text": "This driver is probably already on the road. Go back and choose another driver, or reload."
+      },
+      "dialog": {
+        "title": "Start the trip to {{city}}?",
+        "text": "After this, nobody can cancel these parcels.",
+        "back": "Go back"
       }
     }
   }

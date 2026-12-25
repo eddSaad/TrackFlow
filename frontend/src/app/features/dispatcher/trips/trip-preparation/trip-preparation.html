@@ -1,0 +1,70 @@
+<ng-container *transloco="let t">
+  @let city = cities.of(destination().cityCode);
+  <div class="split">
+    <div class="split__main">
+      <app-tick-all class="tick-all" [selection]="selection" />
+      <app-trip-table [parcels]="destination().parcels" [selection]="selection" />
+    </div>
+    <form class="split__side" [formRoot]="tripForm">
+      <dl class="lines">
+        <div class="lines__item">
+          <dt>{{ t('dispatcher.trips.parcels') }}</dt>
+          <dd>{{ selection.ticked().length }}</dd>
+        </div>
+        <div class="lines__item">
+          <dt>{{ t('dispatcher.totalWeight') }}</dt>
+          <dd>{{ t('units.kg', { value: weight() | localNumber: language() }) }}</dd>
+        </div>
+        <div class="lines__item">
+          <dt>{{ t('dispatcher.trips.distance') }}</dt>
+          <dd>
+            {{ t('units.km', { value: destination().distanceKm | localNumber: language() }) }}
+          </dd>
+        </div>
+      </dl>
+      <app-driver-select
+        [inputId]="'driver-' + destination().cityCode"
+        [label]="t('dispatcher.driver.intercity')"
+        [field]="tripForm.driverId"
+        [drivers]="drivers()"
+      />
+      @if (selection.missing()) {
+        <p class="field__error" role="alert">{{ t('dispatcher.trips.tickOne') }}</p>
+      }
+      @if (hasDrivers()) {
+        <button class="button" type="submit">{{ t('dispatcher.trips.start') }}</button>
+      }
+    </form>
+  </div>
+
+  @if (trip(); as confirmed) {
+    <app-confirm-dialog
+      [heading]="t('dispatcher.trips.dialog.title', { city })"
+      [action]="t('dispatcher.trips.start')"
+      [closeLabel]="t('dispatcher.trips.dialog.back')"
+      [request]="request()"
+      [specificErrors]="specificErrors"
+      (done)="finish($event)"
+      (outdated)="trip.set(null); page.reload()"
+      (closed)="trip.set(null)"
+    >
+      <dl class="lines">
+        <div class="lines__item">
+          <dt>{{ t('dispatcher.driver.intercity') }}</dt>
+          <dd>
+            <bdi>{{ driver()?.firstName }} {{ driver()?.lastName }}</bdi>
+          </dd>
+        </div>
+        <div class="lines__item">
+          <dt>{{ t('dispatcher.trips.city') }}</dt>
+          <dd>{{ city }}</dd>
+        </div>
+        <div class="lines__item">
+          <dt>{{ t('dispatcher.trips.load') }}</dt>
+          <dd>{{ confirmed.trackingNumbers.length | counted: 'parcels' }}</dd>
+        </div>
+      </dl>
+      <p class="text">{{ t('dispatcher.trips.dialog.text') }}</p>
+    </app-confirm-dialog>
+  }
+</ng-container>

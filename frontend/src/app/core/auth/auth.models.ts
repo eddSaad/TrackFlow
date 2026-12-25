@@ -35,5 +35,7 @@ export interface Session {
   role: Role;
   /** Agency of an agent. Null for the other roles, and for an agent without an agency. */
   agencyId: string | null;
+  /** City where an employee works. Null for the other users. */
+  cityCode: string | null;
   expiresAt: number;
 }

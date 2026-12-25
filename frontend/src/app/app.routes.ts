@@ -34,8 +34,13 @@ export const routes: Routes = [
     canActivate: [loggedInGuard, roleGuard('AGENT')],
     loadChildren: () => import('./features/agent/agent.routes').then((m) => m.agentRoutes),
   },
+  {
+    path: ROLE_HOME.DISPATCHER.slice(1),
+    canActivate: [loggedInGuard, roleGuard('DISPATCHER')],
+    loadChildren: () =>
+      import('./features/dispatcher/dispatcher.routes').then((m) => m.dispatcherRoutes),
+  },
   homeRoute('CUSTOMER'),
-  homeRoute('DISPATCHER'),
   homeRoute('DELIVERY_PERSON'),
   { path: '', pathMatch: 'full', redirectTo: redirectToHome },
   { path: '**', redirectTo: '' },

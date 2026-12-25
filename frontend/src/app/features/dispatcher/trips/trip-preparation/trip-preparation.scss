@@ -1,0 +1,14 @@
+.tick-all {
+  display: block;
+  padding: 0 20px 8px;
+}
+
+.text {
+  margin: 0;
+}
+
+@media (width < 600px) {
+  .tick-all {
+    padding-inline: 16px;
+  }
+}

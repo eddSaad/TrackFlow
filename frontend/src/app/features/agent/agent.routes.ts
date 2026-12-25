@@ -11,6 +11,10 @@ export const agentRoutes: Routes = [
         loadComponent: () => import('./new-shipment/new-shipment').then((m) => m.NewShipmentPage),
       },
       {
+        path: 'desk',
+        loadComponent: () => import('./desk/desk').then((m) => m.DeskPage),
+      },
+      {
         path: 'shipments',
         loadComponent: () => import('./find-shipment/find-shipment').then((m) => m.FindShipment),
       },

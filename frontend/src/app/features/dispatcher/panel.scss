@@ -1,0 +1,41 @@
+/* A table, and beside it what to do with it. */
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+
+  &__main {
+    flex: 999 1 480px;
+    min-inline-size: 0;
+    padding-block: 20px;
+  }
+
+  &__side {
+    display: flex;
+    flex: 1 1 300px;
+    flex-direction: column;
+    gap: 18px;
+    min-inline-size: 0;
+    padding: 20px;
+
+    > .button {
+      align-self: flex-start;
+    }
+  }
+}
+
+.help {
+  margin: 0 0 16px;
+  padding-inline: 20px;
+  color: var(--color-muted);
+}
+
+@media (width < 600px) {
+  .split__side {
+    padding: 16px;
+  }
+
+  .help {
+    padding-inline: 16px;
+  }
+}

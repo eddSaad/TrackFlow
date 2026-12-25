@@ -69,6 +69,16 @@ describe('SessionStore', () => {
     expect(store.role()).toBe('DISPATCHER');
   });
 
+  it('reads the city of an employee, null when it is absent', () => {
+    const store = TestBed.inject(SessionStore);
+
+    store.start(fakeToken({ roles: ['DISPATCHER'], cityCode: 'MAR' }));
+    expect(store.cityCode()).toBe('MAR');
+
+    store.start(fakeToken());
+    expect(store.cityCode()).toBeNull();
+  });
+
   it('restores a saved token that is still valid', () => {
     sessionStorage.setItem(STORAGE_KEY, fakeToken());
 

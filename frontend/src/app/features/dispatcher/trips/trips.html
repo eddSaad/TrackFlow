@@ -1,0 +1,45 @@
+<ng-container *transloco="let t; prefix: 'dispatcher.trips'">
+  <app-work-page
+    [heading]="t('title', { city: city() })"
+    [lists]="lists"
+    [loaded]="trips() !== undefined"
+  >
+    @if (trips(); as current) {
+      @if (current.destinations.length === 0) {
+        <p>{{ t('empty') }}</p>
+      }
+      @if (selected()) {
+        <section class="card">
+          <app-tabs #tabs [label]="t('tabs')" [(selected)]="selected">
+            @for (destination of current.destinations; track destination.cityCode) {
+              <app-tab [value]="destination.cityCode" [details]="t('states.TO_PREPARE')">
+                {{ cities.of(destination.cityCode) }} ·
+                {{ destination.parcels.length | counted: 'parcels' }}
+              </app-tab>
+            }
+            @for (trip of current.trips; track trip.id) {
+              <app-tab
+                [value]="trip.id"
+                [details]="t('states.' + trip.state) + ' · ' + trip.driver.name"
+              >
+                {{ cities.of(trip.destinationCityCode) }} ·
+                {{ trip.parcels.length | counted: 'parcels' }}
+              </app-tab>
+            }
+          </app-tabs>
+          @for (destination of current.destinations; track destination.cityCode) {
+            <app-trip-preparation
+              [appTabPanel]="destination.cityCode"
+              [tabs]="tabs"
+              [destination]="destination"
+              [drivers]="drivers"
+            />
+          }
+          @for (trip of current.trips; track trip.id) {
+            <app-started-trip [appTabPanel]="trip.id" [tabs]="tabs" [trip]="trip" />
+          }
+        </section>
+      }
+    }
+  </app-work-page>
+</ng-container>

@@ -10,7 +10,7 @@ import { FieldMessages } from '../../forms/field-messages';
   templateUrl: './text-field.html',
 })
 export class TextField extends FieldControl {
-  readonly type = input<'text' | 'email' | 'tel' | 'date' | 'number' | 'password'>('text');
+  readonly type = input<'text' | 'email' | 'tel' | 'date' | 'number' | 'password' | 'time'>('text');
   readonly autocomplete = input('off');
   /** For a text that is never written from right to left, such as an ID number. */
   readonly ltr = input(false, { transform: booleanAttribute });

@@ -137,7 +137,8 @@
     "menu": {
       "label": "Agent",
       "newShipment": "Nouvelle expédition",
-      "findShipment": "Rechercher un colis"
+      "findShipment": "Rechercher un colis",
+      "desk": "Mon agence"
     },
     "noAgency": {
       "title": "Aucune agence n’est associée à votre compte.",
@@ -240,17 +241,13 @@
     },
     "details": {
       "loading": "Chargement de l’expédition…",
-      "reload": "Recharger l’expédition",
       "retry": "Réessayer",
-      "title": "Détails",
-      "canCancel": "L’expéditeur peut encore annuler cette expédition.",
-      "final": "Ce statut est définitif.",
-      "nothingToDo": "Il n’y a rien à faire dans votre agence pour le moment. Vous pouvez suivre le colis ici."
+      "title": "Détails"
     },
     "cancel": {
       "action": "Annuler l’expédition",
       "title": "Annuler cette expédition ?",
-      "text": "Le colis reste dans votre agence jusqu’à ce que l’expéditeur le reprenne avec une pièce d’identité. Cette action est définitive.",
+      "text": "L’expéditeur reprend le colis dans votre agence avec une pièce d’identité. Cette action est définitive.",
       "back": "Retour",
       "done": "L’expédition a été annulée. L’historique l’affiche dans quelques secondes.",
       "forbidden": {
@@ -269,11 +266,147 @@
       "emptyText": "Le premier événement apparaît quelques secondes après la création de l’expédition.",
       "failedTitle": "Le suivi est indisponible",
       "failedText": "L’expédition n’est pas affectée. Réessayez dans quelques minutes.",
-      "retry": "Réessayer"
+      "retry": "Réessayer",
+      "places": {
+        "AGENCY": "{{name}}, {{city}}",
+        "WAREHOUSE": "Entrepôt, {{city}}",
+        "ROAD": "En route vers {{city}}"
+      }
+    },
+    "desk": {
+      "title": "Mon agence",
+      "titleOf": "Mon agence : {{name}}, {{city}}",
+      "tabs": "Colis de l’agence",
+      "toSend": {
+        "tab": "À envoyer",
+        "help": "Cochez les colis que vous donnez au chauffeur de la camionnette.",
+        "empty": "Il n’y a aucun colis à envoyer.",
+        "noRound": {
+          "title": "La camionnette n’a pas encore quitté l’entrepôt",
+          "text": "Vous pourrez donner ces colis quand une tournée sera en route. Actualisez pour vérifier."
+        },
+        "round": "Tournée en route",
+        "chooseRound": "Choisissez une tournée",
+        "give": "Donner {{parcels}}",
+        "giveNone": "Donner les colis",
+        "tickOne": "Cochez au moins un colis.",
+        "done": "Vous avez donné {{parcels}} à {{driver}}.",
+        "roundBack": {
+          "title": "Les colis n’ont pas été donnés",
+          "text": "Rien n’a été enregistré. Cette tournée est probablement revenue à l’entrepôt. Actualisez pour voir les tournées en route."
+        }
+      },
+      "arriving": {
+        "tab": "En arrivée",
+        "help": "Cochez les colis que vous avez entre les mains.",
+        "empty": "Aucun colis n’est en route vers votre agence.",
+        "forCollection": "À retirer",
+        "receive": "Recevoir {{parcels}}",
+        "receiveNone": "Recevoir les colis",
+        "tickOne": "Cochez au moins un colis.",
+        "done": "Vous avez reçu {{parcels}}."
+      },
+      "ready": {
+        "tab": "Prêts à retirer",
+        "help": "Ouvrez un colis pour le remettre, ajouter un appel ou le renvoyer.",
+        "empty": "Aucun colis n’attend son destinataire.",
+        "left": "Reste {{days}}",
+        "today": "Dernier jour aujourd’hui",
+        "over": "Délai dépassé, renvoyez-le",
+        "lastDay": "Dernier jour : {{day}}"
+      },
+      "giveBack": {
+        "tab": "À rendre",
+        "help": "Ouvrez un colis quand son expéditeur vient le reprendre.",
+        "empty": "Il n’y a aucun colis à rendre."
+      }
+    },
+    "handOver": {
+      "action": "Remettre le colis",
+      "title": "Donner le colis à {{person}} ?",
+      "text": "Le colis est alors livré. Cette action est définitive.",
+      "check": "J’ai vérifié la pièce d’identité : le nom est {{person}}",
+      "back": "Retour",
+      "done": "Le colis a été remis. L’historique l’affiche dans quelques secondes.",
+      "forbidden": {
+        "title": "Vous ne pouvez pas remettre ce colis.",
+        "text": "Seule l’agence où se trouve le colis peut le remettre."
+      }
+    },
+    "giveBack": {
+      "action": "Rendre à l’expéditeur",
+      "title": "Rendre le colis à {{person}} ?",
+      "text": "L’expéditeur repart avec le colis. Cette action est définitive.",
+      "check": "J’ai vérifié la pièce d’identité : le nom est {{person}}",
+      "back": "Retour",
+      "done": "Le colis a été rendu à l’expéditeur.",
+      "forbidden": {
+        "title": "Vous ne pouvez pas rendre ce colis.",
+        "text": "Seule l’agence de départ peut le rendre."
+      }
+    },
+    "sendBack": {
+      "action": "Renvoyer à l’expéditeur",
+      "title": "Renvoyer ce colis à l’expéditeur ?",
+      "text": "Le colis part avec la prochaine camionnette. Le destinataire ne peut plus le retirer.",
+      "back": "Retour",
+      "done": "Le colis retourne à l’expéditeur. Donnez-le à la prochaine camionnette.",
+      "forbidden": {
+        "title": "Vous ne pouvez pas renvoyer ce colis.",
+        "text": "Seule l’agence où se trouve le colis peut le renvoyer."
+      }
+    },
+    "next": {
+      "canCancel": "L’expéditeur peut encore annuler cette expédition.",
+      "CREATED": "Le livreur apporte le colis à une agence.",
+      "RECEIVED_AT_AGENCY": "Ensuite : une camionnette emmène le colis à l’entrepôt.",
+      "AT_ORIGIN_WAREHOUSE": "Ensuite : le colis quitte l’entrepôt vers {{destination}}.",
+      "IN_TRANSIT": "Le colis est en route vers {{destination}}.",
+      "AT_DESTINATION_WAREHOUSE": "Ensuite : une camionnette apporte le colis à l’agence {{destination}}.",
+      "homeDelivery": "Ensuite : un livreur apporte le colis au domicile du destinataire.",
+      "OUT_FOR_DELIVERY": "Un livreur apporte le colis au destinataire.",
+      "DELIVERY_FAILED": "Le destinataire n’a pas reçu le colis. L’entrepôt décide de la suite.",
+      "READY_TO_COLLECT": "Le destinataire peut retirer le colis à l’agence {{destination}} jusqu’au {{lastDay}}. Il n’y a rien à faire dans votre agence.",
+      "collectHere": "Le destinataire peut retirer le colis ici avec une pièce d’identité jusqu’au {{lastDay}}.",
+      "timeOver": "Le dernier jour pour retirer le colis était le {{lastDay}}. Renvoyez-le, ou remettez-le si le destinataire est là.",
+      "DELIVERED": "Le destinataire a le colis. Il n’y a plus rien à faire.",
+      "RETURNING": "Le colis retourne à l’agence {{origin}} avec la prochaine camionnette.",
+      "RETURNED": "L’expéditeur peut reprendre le colis à l’agence {{origin}}.",
+      "CANCELED": "L’expédition est annulée. L’expéditeur reprend le colis à l’agence {{origin}}.",
+      "giveBack": "Le colis est ici. L’expéditeur peut le reprendre avec une pièce d’identité.",
+      "givenBack": "L’expéditeur a repris le colis le {{givenBack}}. Il n’y a plus rien à faire."
+    },
+    "calls": {
+      "title": "Appels au destinataire",
+      "help": "Un appel ne change jamais le statut.",
+      "loading": "Chargement des appels…",
+      "empty": "Aucun appel pour le moment.",
+      "failedTitle": "Les appels sont indisponibles",
+      "failedText": "Réessayez dans quelques minutes.",
+      "retry": "Réessayer",
+      "result": "Résultat",
+      "noteColumn": "Note",
+      "agent": "Agent",
+      "date": "Date",
+      "results": {
+        "ANSWERED": "A répondu",
+        "NO_ANSWER": "Pas de réponse",
+        "WRONG_NUMBER": "Mauvais numéro"
+      },
+      "add": "Ajouter un appel",
+      "note": "Note (facultatif)",
+      "noteHint": "200 caractères au maximum",
+      "submit": "Enregistrer l’appel",
+      "done": "L’appel a été enregistré.",
+      "forbidden": {
+        "title": "Vous ne pouvez pas ajouter d’appel.",
+        "text": "Seule l’agence où se trouve le colis peut en ajouter un."
+      }
     }
   },
   "dialog": {
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "checkFirst": "Vérifiez la pièce d’identité, puis cochez cette case."
   },
   "workspace": {
     "logout": "Se déconnecter"
@@ -437,6 +570,201 @@
       "invitationRefused": {
         "title": "L’invitation n’a pas été envoyée",
         "text": "Ce compte est déjà activé ou désactivé. La liste est maintenant à jour."
+      }
+    }
+  },
+  "counts": {
+    "parcels": {
+      "zero": "{{count}} colis",
+      "one": "{{count}} colis",
+      "two": "{{count}} colis",
+      "few": "{{count}} colis",
+      "many": "{{count}} colis",
+      "other": "{{count}} colis"
+    },
+    "days": {
+      "zero": "{{count}} jour",
+      "one": "{{count}} jour",
+      "two": "{{count}} jours",
+      "few": "{{count}} jours",
+      "many": "{{count}} jours",
+      "other": "{{count}} jours"
+    },
+    "calls": {
+      "zero": "{{count}} appel",
+      "one": "{{count}} appel",
+      "two": "{{count}} appels",
+      "few": "{{count}} appels",
+      "many": "{{count}} appels",
+      "other": "{{count}} appels"
+    }
+  },
+  "parcels": {
+    "reload": "Actualiser",
+    "retry": "Réessayer",
+    "loading": "Chargement…",
+    "tickAll": "Tout cocher",
+    "tick": "Cocher {{number}}",
+    "withDriver": "Avec le chauffeur",
+    "missing": "Manquant",
+    "refused": {
+      "title": "Des colis ont été refusés",
+      "text": "Rien n’a été enregistré. Quelqu’un a déplacé ces colis avant vous. Actualisez la liste, puis réessayez."
+    },
+    "reasons": {
+      "DELIVERY": "Livraison",
+      "RETURN": "Retour à l’expéditeur",
+      "CANCELED": "Annulé"
+    },
+    "columns": {
+      "parcel": "Colis",
+      "sender": "Expéditeur",
+      "recipient": "Destinataire",
+      "customer": "Client",
+      "goingTo": "Destination",
+      "weight": "Poids",
+      "mode": "Livraison",
+      "reason": "Motif",
+      "collectionReason": "Motif",
+      "state": "État",
+      "daysLeft": "Temps restant",
+      "calls": "Appels"
+    }
+  },
+  "dispatcher": {
+    "menu": {
+      "label": "Répartiteur",
+      "rounds": "Tournées des agences",
+      "arrivals": "Réception des colis",
+      "trips": "Trajets du soir"
+    },
+    "totalWeight": "Poids total",
+    "driver": {
+      "van": "Chauffeur de camionnette",
+      "intercity": "Chauffeur interurbain",
+      "choose": "Choisissez un chauffeur",
+      "loading": "Chargement des chauffeurs…",
+      "retry": "Réessayer",
+      "none": {
+        "title": "Il n’y a aucun chauffeur actif dans cette ville",
+        "text": "L’administrateur crée les chauffeurs. Chacun doit choisir un mot de passe avant son premier départ."
+      },
+      "refused": {
+        "title": "Ce chauffeur ne peut pas partir",
+        "text": "Le compte est peut-être désactivé ou dans une autre ville. Choisissez un autre chauffeur."
+      }
+    },
+    "rounds": {
+      "title": "Tournées des agences : {{city}}",
+      "tabs": "Tournées du jour",
+      "states": {
+        "TO_PREPARE": "à préparer",
+        "ON_ROAD": "en route",
+        "BACK": "revenue"
+      },
+      "agency": "Agence",
+      "toBring": "Colis à apporter",
+      "toPickUp": "Colis à récupérer",
+      "nothing": "Rien",
+      "empty": "Il n’y a aucun colis pour cette tournée.",
+      "later": "Les colis en attente sont sur la tournée de {{time}}, la prochaine à préparer. Si vous envoyez celle-ci d’abord, elle les prend.",
+      "send": "Envoyer la tournée",
+      "done": "La tournée de {{time}} est en route avec {{driver}}.",
+      "onRoad": "Au retour de la camionnette, confirmez ses colis.",
+      "back": "La camionnette est revenue à l’entrepôt.",
+      "conflict": {
+        "title": "La tournée n’est pas partie",
+        "text": "Ce chauffeur est déjà en route, ou une tournée existe déjà à cette heure. Choisissez un autre chauffeur, ou actualisez."
+      },
+      "sunday": {
+        "title": "Il n’y a pas de tournée prévue le dimanche",
+        "text": "Vous pouvez quand même envoyer une tournée supplémentaire."
+      },
+      "extra": {
+        "open": "Tournée supplémentaire",
+        "title": "Envoyer une tournée supplémentaire maintenant ?",
+        "text": "Elle part immédiatement et prend tout ce qui attend à l’entrepôt pour les agences de la ville.",
+        "time": "Heure de la tournée"
+      }
+    },
+    "arrivals": {
+      "title": "Réception des colis : {{city}}",
+      "tabs": "Transports à confirmer",
+      "round": "Tournée de {{time}}",
+      "trip": "Trajet depuis {{city}}",
+      "empty": "Aucun véhicule n’est en route et aucun colis ne manque.",
+      "missingOnly": "{{driver}} est de retour. Ces colis manquent encore : cochez ceux que vous avez retrouvés.",
+      "noParcel": "Le chauffeur n’a aucun colis pour l’entrepôt.",
+      "scan": {
+        "label": "Scannez ou saisissez un numéro de suivi",
+        "hint": "Appuyez sur Entrée pour cocher le colis.",
+        "ticked": "{{number}} est coché.",
+        "unknown": "{{number}} n’est pas dans cette liste. Vérifiez le numéro, ou regardez dans les autres onglets."
+      },
+      "pickedUp": {
+        "title": "Récupérés dans les agences",
+        "text": "La camionnette doit apporter ces colis ici."
+      },
+      "left": {
+        "title": "Laissés aux agences, pas encore confirmés",
+        "text": "Cochez seulement ce que le chauffeur a rapporté. Non coché ne veut pas dire perdu : l’agence peut encore le confirmer.",
+        "agency": "Agence"
+      },
+      "comesFrom": "Vient de",
+      "putWith": "À ranger avec",
+      "next": {
+        "TRIP": "Trajet du soir, {{city}}",
+        "ROUND": "Tournée des agences, {{agency}}",
+        "HOME_DELIVERY": "Livraisons à domicile",
+        "NONE": "–"
+      },
+      "confirm": "Confirmer {{parcels}}",
+      "confirmEmpty": "Confirmer le retour sans colis",
+      "confirmNone": "Confirmer les colis",
+      "tickOne": "Cochez au moins un colis.",
+      "done": "Vous avez confirmé {{parcels}}. {{driver}} est de retour.",
+      "doneEmpty": "{{driver}} est de retour sans colis.",
+      "conflict": {
+        "title": "Les colis n’ont pas été confirmés",
+        "text": "Rien n’a été enregistré. Quelqu’un a modifié ce transport au même moment. Actualisez, puis réessayez."
+      },
+      "dialog": {
+        "title": "Confirmer seulement {{parcels}} ?",
+        "titleEmpty": "{{driver}} est de retour sans colis ?",
+        "missing": "Vont devenir manquants : {{parcels}}",
+        "missingText": "{{driver}} devait les apporter ici. Vous pourrez encore les confirmer plus tard.",
+        "left": "Laissés aux agences, non confirmés : {{parcels}}",
+        "leftText": "Ils sont affichés comme manquants jusqu’à ce que l’agence les confirme.",
+        "nothingExpected": "Aucun colis n’est attendu de ce chauffeur.",
+        "action": "Confirmer le retour",
+        "back": "Retour"
+      }
+    },
+    "trips": {
+      "title": "Trajets du soir : {{city}}",
+      "tabs": "Trajets",
+      "states": {
+        "TO_PREPARE": "À préparer",
+        "ON_ROAD": "En route",
+        "BACK": "Arrivé"
+      },
+      "empty": "Aucun colis n’attend un trajet.",
+      "parcels": "Nombre de colis",
+      "load": "Colis",
+      "city": "Ville",
+      "distance": "Distance",
+      "departure": "Départ",
+      "start": "Démarrer le trajet",
+      "tickOne": "Cochez au moins un colis.",
+      "done": "Le trajet vers {{city}} est en route avec {{driver}} et {{parcels}}.",
+      "conflict": {
+        "title": "Le trajet n’a pas démarré",
+        "text": "Ce chauffeur est probablement déjà en route. Revenez choisir un autre chauffeur, ou actualisez."
+      },
+      "dialog": {
+        "title": "Démarrer le trajet vers {{city}} ?",
+        "text": "Ensuite, personne ne peut plus annuler ces colis.",
+        "back": "Retour"
       }
     }
   }

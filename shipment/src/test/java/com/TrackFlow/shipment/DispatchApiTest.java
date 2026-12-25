@@ -143,13 +143,19 @@ class DispatchApiTest extends TransportIntegrationTest {
         String leaving = parcel(MAARIF);
         collectAt(MARRAKECH, SARA, "12:00", waiting, leaving);
 
-        startTrip(MARRAKECH, "CAS", TRUCK, leaving).andExpect(status().isCreated());
+        startTrip(MARRAKECH, "CAS", TRUCK, leaving).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.parcels[0].target.agencyName").value("Agence Maârif"))
+                .andExpect(jsonPath("$.parcels[0].deliveryMode").value("AGENCY"));
 
         getAs(MARRAKECH, TRIPS).andExpect(status().isOk()).andExpect(content().json("""
                 {"destinations":[{"cityCode":"CAS","distanceKm":285,
-                                  "parcels":[{"trackingNumber":"%s","weightKg":3,"reason":"DELIVERY"}]}],
+                                  "parcels":[{"trackingNumber":"%s","weightKg":3,"reason":"DELIVERY",
+                                              "deliveryMode":"AGENCY",
+                                              "target":{"agencyName":"Agence Maârif","cityCode":"CAS"}}]}],
                  "trips":[{"destinationCityCode":"CAS","state":"ON_ROAD","departure":"2026-12-23T14:00:00Z",
-                           "driver":{"id":"%s","name":"Tarik Truck"},"parcels":[{"trackingNumber":"%s"}]}]}"""
+                           "driver":{"id":"%s","name":"Tarik Truck"},
+                           "parcels":[{"trackingNumber":"%s","deliveryMode":"AGENCY",
+                                       "target":{"agencyName":"Agence Maârif","cityCode":"CAS"}}]}]}"""
                 .formatted(waiting, TRUCK, leaving)));
         getAs(CASABLANCA, TRIPS).andExpect(jsonPath("$.trips", empty()));
     }

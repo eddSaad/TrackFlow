@@ -5,7 +5,9 @@
       <label class="choice">
         <input class="choice__input" type="radio" [value]="choice.value" [formField]="field()" />
         <strong class="choice__label">{{ choice.label }}</strong>
-        <span class="choice__text">{{ choice.text }}</span>
+        @if (choice.text; as text) {
+          <span class="choice__text">{{ text }}</span>
+        }
       </label>
     }
   </div>

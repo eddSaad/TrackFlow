@@ -99,7 +99,8 @@ agency ──van──▶ warehouse ──intercity trip──▶ warehouse ─�
 - **Trip**: an `INTERCITY` driver takes the chosen parcels to the warehouse of another city.
 - A driver has one transport on the road at most. He must be active, in the city of the dispatcher and of the right type: `shipment` asks `identity` before it saves anything (503 when `identity` is down).
 - **Arrival**: the dispatcher confirms the parcels that he sees. The others are missing, with the name of the driver, and can be confirmed later. A parcel that the driver could not leave at an agency is confirmed at the warehouse again.
-- **Agency desk**: the agent gives the parcels to send, confirms the parcels that arrive, hands them over, and notes his calls to the recipient. The recipient has 15 days to collect the parcel; after the last day it can be sent back to its origin agency, then to the sender.
+- **Agency desk**: the agent gives the parcels to send, confirms the parcels that arrive, hands them over, and notes his calls to the recipient. The recipient has 15 days to collect the parcel; after the last day it can be sent back to its origin agency, then to the sender. In these lists, each parcel has its target agency, its delivery mode and the person to see: the recipient when he collects the parcel, else the sender.
+- The dispatcher sees the target agency and the delivery mode, never the name or the phone of a customer.
 - A request with several parcels is all or nothing: when one parcel is not in the right place anymore, the answer is 409 with its number in `trackingNumbers`, and nothing changes. When two people act on the same parcel at the same moment, one succeeds and the other gets 409.
 - Settings in `shipment/src/main/resources/application.properties`:
 
@@ -108,6 +109,12 @@ agency ──van──▶ warehouse ──intercity trip──▶ warehouse ─�
   | `shipment.rounds.planned-times` | `12:00,17:00` | Planned rounds of each city, except on Sunday |
   | `shipment.delivery.days-to-collect` | `15` | Days to collect a parcel at the agency |
   | `shipment.delivery.time-zone` | `Africa/Casablanca` | Time zone of the days, rounds and dates |
+
+**Screens** (`frontend`, in English, French and Arabic)
+- Agent, "My agency" (`/agent/desk`): parcels to send, arriving, ready to collect and to give back. On the page of a shipment: hand over, send back, give back, cancel, and the calls to the recipient.
+- Dispatcher (`/dispatcher`): agency rounds, with extra rounds at any time; receive parcels, by scanning or ticking them; evening trips.
+- When a parcel is refused (409), the page names it and offers to reload the list. Nothing was saved.
+- The routes are in `frontend/README.md`.
 
 **Events** (`shipment` → Kafka → `tracking`)
 - Topics: `shipment.created`, `shipment.status-changed`, keyed by tracking number (ordering per shipment).
@@ -306,6 +313,7 @@ To run one service alone, use `./mvnw spring-boot:run` from its folder.
 - `gateway`: application context test and route tests (`network`, `staff`).
 - `notification`: email tests.
 - `discovery`: application context test only.
+- `frontend`: `npm test -- --watch=false`, pages tested in the real router with a fake backend.
 
 ## Tech stack
 

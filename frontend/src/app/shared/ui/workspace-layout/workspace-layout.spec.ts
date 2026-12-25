@@ -5,6 +5,7 @@ import { FAKE_EMAIL, fakeToken } from '../../../core/auth/fake-token.testing';
 import { SessionStore } from '../../../core/auth/session-store';
 import { TRANSLATIONS, translationsForTests } from '../../../core/i18n/translations.testing';
 import { AdminLayout } from '../../../features/admin/admin-layout/admin-layout';
+import { DispatcherLayout } from '../../../features/dispatcher/dispatcher-layout/dispatcher-layout';
 import { AgentLayout } from '../../../features/agent/agent-layout/agent-layout';
 
 const en = TRANSLATIONS.en;
@@ -18,6 +19,11 @@ describe('WorkspaceLayout', () => {
         provideRouter([
           { path: 'agent', component: AgentLayout, children: [{ path: '**', children: [] }] },
           { path: 'admin', component: AdminLayout, children: [{ path: '**', children: [] }] },
+          {
+            path: 'dispatcher',
+            component: DispatcherLayout,
+            children: [{ path: '**', children: [] }],
+          },
           { path: 'login', children: [] },
         ]),
       ],
@@ -35,6 +41,10 @@ describe('WorkspaceLayout', () => {
     ['/agent/shipments/new', en.agent.menu.newShipment],
     ['/agent/shipments', en.agent.menu.findShipment],
     ['/agent/shipments/TF-1', en.agent.menu.findShipment],
+    ['/agent/desk', en.agent.menu.desk],
+    ['/dispatcher/rounds', en.dispatcher.menu.rounds],
+    ['/dispatcher/arrivals', en.dispatcher.menu.arrivals],
+    ['/dispatcher/trips', en.dispatcher.menu.trips],
     ['/admin/agencies', en.admin.menu.agencies],
     ['/admin/staff?role=AGENT', en.admin.menu.staff],
   ])('on %s, marks "%s" as the current page', async (url, label) => {

@@ -1,0 +1,49 @@
+<ng-container *transloco="let t; prefix: 'agent.desk.toSend'">
+  @if (parcels().length === 0) {
+    <p class="help">{{ t('empty') }}</p>
+  } @else {
+    @let canGive = rounds().length > 0;
+    @if (canGive) {
+      <p class="help">{{ t('help') }}</p>
+    } @else {
+      <app-notice
+        class="notice"
+        icon="truck"
+        tone="info"
+        [heading]="t('noRound.title')"
+        [text]="t('noRound.text')"
+      />
+    }
+    <app-desk-table
+      [parcels]="parcels()"
+      [columns]="['sender', 'goingTo', 'weight', 'mode']"
+      [selection]="canGive ? selection : undefined"
+    />
+    @if (canGive) {
+      <form class="action" [formRoot]="sendForm">
+        <app-select-field
+          class="action__field"
+          inputId="round"
+          [label]="t('round')"
+          [field]="sendForm.roundId"
+          [options]="roundOptions()"
+          [placeholder]="rounds().length > 1 ? t('chooseRound') : undefined"
+        />
+        <button class="button" type="submit" [disabled]="change.busy()">
+          @let count = selection.ticked().length;
+          {{ count ? t('give', { parcels: (count | counted: 'parcels') }) : t('giveNone') }}
+        </button>
+        @if (selection.missing()) {
+          <p class="field__error action__error" role="alert">{{ t('tickOne') }}</p>
+        }
+        @if (change.failure(); as failure) {
+          <app-change-failure-notice
+            [failure]="failure"
+            [specific]="specificErrors"
+            (reload)="change.failure.set(null); page.reload()"
+          />
+        }
+      </form>
+    }
+  }
+</ng-container>

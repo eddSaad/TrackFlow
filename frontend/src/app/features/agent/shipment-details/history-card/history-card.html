@@ -36,7 +36,7 @@
                   <th scope="row">{{ t('statuses.' + event.newStatus) }}</th>
                   <td>
                     {{
-                      t('agent.facts.place', {
+                      t('agent.history.places.' + event.placeType, {
                         name: event.place,
                         city: event.cityCode | cityName: cities() : language(),
                       })

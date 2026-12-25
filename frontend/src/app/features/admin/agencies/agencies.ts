@@ -13,7 +13,7 @@ import { PageHeader } from '../../../shared/ui/page-header/page-header';
 import { SuccessMessage } from '../../../shared/ui/success-message/success-message';
 import { ActiveFilter } from '../list/active-filter';
 import { FilterSelect } from '../list/filter-select';
-import { latestValue } from '../list/latest-value';
+import { latestValue } from '../../../core/http/latest-value';
 import { ListActions } from '../list/list-actions';
 import { StateBadge } from '../list/state-badge';
 import { AgencyDeactivation } from './agency-deactivation/agency-deactivation';
@@ -38,7 +38,7 @@ type OpenDialog =
   ],
   providers: [ListActions],
   templateUrl: './agencies.html',
-  styleUrl: '../list/list.scss',
+  styleUrls: ['../list/list.scss', '../../../shared/ui/table/table.scss'],
 })
 export class AgenciesPage {
   private readonly networkApi = inject(NetworkApi);

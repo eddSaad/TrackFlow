@@ -1,0 +1,116 @@
+<ng-container *transloco="let t; prefix: 'dispatcher.arrivals'">
+  @let current = arrival();
+  @if (current.parcels.length > 0) {
+    @if (!onRoad()) {
+      <p class="block help">{{ t('missingOnly', { driver: current.driver.name }) }}</p>
+    }
+    <div class="block tools">
+      <app-parcel-scan [inputId]="'scan-' + current.id" [selection]="selection" />
+      <app-tick-all [selection]="selection" />
+    </div>
+    @if (expected().length > 0) {
+      <section class="group">
+        @if (current.type === 'ROUND') {
+          <h2 class="block card__title">{{ t('pickedUp.title') }}</h2>
+          <p class="block help">{{ t('pickedUp.text') }}</p>
+        }
+        <app-arrival-table
+          [arrival]="current"
+          [parcels]="expected()"
+          [selection]="selection"
+          [placeLabel]="t('comesFrom')"
+        />
+      </section>
+    }
+    @if (leftAtAgencies().length > 0) {
+      <section class="group">
+        <h2 class="block card__title">{{ t('left.title') }}</h2>
+        <p class="block help">{{ t('left.text') }}</p>
+        <app-arrival-table
+          [arrival]="current"
+          [parcels]="leftAtAgencies()"
+          [selection]="selection"
+          [placeLabel]="t('left.agency')"
+        />
+      </section>
+    }
+  } @else {
+    <p class="block help">{{ t('noParcel') }}</p>
+  }
+  <div class="block action">
+    <button class="button" type="button" [disabled]="change.busy()" (click)="confirm()">
+      @let count = selection.ticked().length;
+      {{
+        count
+          ? t('confirm', { parcels: (count | counted: 'parcels') })
+          : t(onRoad() ? 'confirmEmpty' : 'confirmNone')
+      }}
+    </button>
+    @if (selection.missing()) {
+      <p class="field__error" role="alert">{{ t('tickOne') }}</p>
+    }
+    @if (change.failure(); as failure) {
+      <app-change-failure-notice
+        [failure]="failure"
+        [specific]="specificErrors"
+        (reload)="reload()"
+      />
+    }
+  </div>
+
+  @if (asking()) {
+    @let missing = unticked();
+    <app-confirm-dialog
+      [heading]="
+        count
+          ? t('dialog.title', { parcels: (count | counted: 'parcels') })
+          : t('dialog.titleEmpty', { driver: current.driver.name })
+      "
+      [action]="t('dialog.action')"
+      [closeLabel]="t('dialog.back')"
+      [request]="request()"
+      [specificErrors]="specificErrors"
+      (done)="finish()"
+      (outdated)="reload()"
+      (closed)="asking.set(false)"
+    >
+      @if (missing.expected.length > 0) {
+        <div class="missing">
+          <h3 class="missing__title">
+            {{ t('dialog.missing', { parcels: (missing.expected.length | counted: 'parcels') }) }}
+          </h3>
+          <p class="missing__text">
+            {{ t('dialog.missingText', { driver: current.driver.name }) }}
+          </p>
+          <ul class="missing__list">
+            @for (parcel of missing.expected; track parcel.trackingNumber) {
+              <li>
+                <span dir="ltr">{{ parcel.trackingNumber }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+      @if (missing.leftAtAgencies.length > 0) {
+        <div class="missing">
+          <h3 class="missing__title">
+            {{
+              t('dialog.left', { parcels: (missing.leftAtAgencies.length | counted: 'parcels') })
+            }}
+          </h3>
+          <p class="missing__text">{{ t('dialog.leftText') }}</p>
+          <ul class="missing__list">
+            @for (parcel of missing.leftAtAgencies; track parcel.trackingNumber) {
+              <li>
+                <span dir="ltr">{{ parcel.trackingNumber }}</span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+      @if (current.parcels.length === 0) {
+        <p class="missing__text">{{ t('dialog.nothingExpected') }}</p>
+      }
+    </app-confirm-dialog>
+  }
+</ng-container>

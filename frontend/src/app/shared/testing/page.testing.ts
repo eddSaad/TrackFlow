@@ -57,8 +57,9 @@ export class PageForTests {
     return request;
   }
 
-  async fail(method: string, url: string, status: number): Promise<void> {
-    this.request(method, url).flush({ message: 'backend text' }, { status, statusText: 'Error' });
+  async fail(method: string, url: string, status: number, details: object = {}): Promise<void> {
+    const body = { message: 'backend text', ...details };
+    this.request(method, url).flush(body, { status, statusText: 'Error' });
     await this.settle();
     if (this.element.textContent.includes('backend text')) {
       throw new Error('The page shows the message of the backend');
@@ -83,7 +84,9 @@ export class PageForTests {
 
   async fill(values: Record<string, string>): Promise<void> {
     for (const [id, value] of Object.entries(values)) {
-      const field = this.element.querySelector<HTMLInputElement | HTMLSelectElement>(`#${id}`)!;
+      const field = this.element.querySelector<HTMLInputElement | HTMLSelectElement>(
+        `[id="${id}"]`,
+      )!;
       field.value = value;
       field.dispatchEvent(new Event('input', { bubbles: true }));
       field.dispatchEvent(new Event('change', { bubbles: true }));
@@ -97,13 +100,57 @@ export class PageForTests {
   }
 
   value(id: string): string {
-    return this.element.querySelector<HTMLInputElement>(`#${id}`)!.value;
+    return this.element.querySelector<HTMLInputElement>(`[id="${id}"]`)!.value;
   }
 
   options(id: string): (string | undefined)[] {
-    return [...this.element.querySelectorAll(`#${id} option`)].map((option) =>
+    return [...this.element.querySelectorAll(`[id="${id}"] option`)].map((option) =>
       option.textContent?.trim(),
     );
+  }
+
+  tabs(): (string | undefined)[] {
+    return [...this.element.querySelectorAll('[role=tab] .tab__text')].map(textOf);
+  }
+
+  /** Content of the chosen tab. */
+  get panel(): HTMLElement {
+    return this.element.querySelector<HTMLElement>('[role=tabpanel]:not([hidden])')!;
+  }
+
+  async openTab(text: string): Promise<void> {
+    const tab = [...this.element.querySelectorAll<HTMLElement>('[role=tab]')].find((candidate) =>
+      textOf(candidate)?.includes(text),
+    );
+    tab!.click();
+    await this.settle();
+  }
+
+  /** The cells of each row of the chosen tab, without the box to tick. */
+  get cells(): (string | undefined)[][] {
+    return [...this.panel.querySelectorAll('tbody tr')].map((row) =>
+      [...row.querySelectorAll('th, td:not(.table__tick)')].map(textOf),
+    );
+  }
+
+  /** The box with this label. */
+  box(label: string, root: Element = this.panel): HTMLInputElement {
+    const boxes = [...root.querySelectorAll<HTMLInputElement>('input[type=checkbox]')];
+    const box = boxes.find(
+      (candidate) =>
+        (candidate.getAttribute('aria-label') ?? textOf(candidate.closest('label')!)) === label,
+    );
+    if (!box) {
+      throw new Error(`No box "${label}"`);
+    }
+    return box;
+  }
+
+  async tick(...labels: string[]): Promise<void> {
+    for (const label of labels) {
+      this.box(label).click();
+      await this.settle();
+    }
   }
 
   get dialog(): HTMLDialogElement | null {
@@ -125,4 +172,9 @@ export class PageForTests {
   get names(): (string | undefined)[] {
     return this.rows.map((row) => row.querySelector('strong')?.textContent);
   }
+}
+
+/** Text of an element as it is read: on one line. */
+export function textOf(element: Element): string | undefined {
+  return element.textContent?.replace(/\s+/g, ' ').trim();
 }

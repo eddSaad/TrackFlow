@@ -1,0 +1,56 @@
+<ng-container *transloco="let t">
+  @let current = round();
+  <dl class="lines">
+    <div class="lines__item">
+      <dt>{{ t('dispatcher.rounds.toBring') }}</dt>
+      <dd>{{ totals().toBring }}</dd>
+    </div>
+    <div class="lines__item">
+      <dt>{{ t('dispatcher.rounds.toPickUp') }}</dt>
+      <dd>{{ totals().toPickUp }}</dd>
+    </div>
+    <div class="lines__item">
+      <dt>{{ t('dispatcher.totalWeight') }}</dt>
+      <dd>{{ t('units.kg', { value: totals().weightKg | localNumber: language() }) }}</dd>
+    </div>
+    @if (current.driver; as driver) {
+      <div class="lines__item">
+        <dt>{{ t('dispatcher.driver.van') }}</dt>
+        <dd>
+          <bdi>{{ driver.name }}</bdi>
+        </dd>
+      </div>
+    }
+  </dl>
+  @switch (current.state) {
+    @case ('TO_PREPARE') {
+      <form class="start" [formRoot]="roundForm">
+        <app-driver-select
+          [inputId]="'driver-' + current.time"
+          [label]="t('dispatcher.driver.van')"
+          [field]="roundForm.driverId"
+          [drivers]="drivers()"
+        />
+        @if (change.failure(); as failure) {
+          <app-change-failure-notice
+            [failure]="failure"
+            [specific]="specificErrors"
+            (reload)="change.failure.set(null); page.reload()"
+          />
+        }
+        @if (hasDrivers()) {
+          <button class="button" type="submit" [disabled]="change.busy()">
+            {{ t('dispatcher.rounds.send') }}
+          </button>
+        }
+      </form>
+    }
+    @case ('ON_ROAD') {
+      <p class="text">{{ t('dispatcher.rounds.onRoad') }}</p>
+      <a routerLink="/dispatcher/arrivals">{{ t('dispatcher.menu.arrivals') }}</a>
+    }
+    @case ('BACK') {
+      <p class="text">{{ t('dispatcher.rounds.back') }}</p>
+    }
+  }
+</ng-container>

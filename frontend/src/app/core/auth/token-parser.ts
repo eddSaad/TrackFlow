@@ -4,6 +4,7 @@ interface TokenPayload {
   sub: string;
   name?: unknown;
   agencyId?: unknown;
+  cityCode?: unknown;
   roles: unknown[];
   exp: number;
 }
@@ -23,6 +24,7 @@ export function parseToken(token: string): Session | null {
     role,
     name: textOrNull(payload.name),
     agencyId: textOrNull(payload.agencyId),
+    cityCode: textOrNull(payload.cityCode),
     email: payload.sub,
     expiresAt: payload.exp * 1000,
   };

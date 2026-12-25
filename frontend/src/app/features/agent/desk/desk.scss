@@ -1,0 +1,20 @@
+.panel {
+  padding-block: 20px;
+}
+
+.help {
+  margin: 0;
+  padding-inline: 20px;
+  color: var(--color-muted);
+}
+
+.help + app-desk-table {
+  display: block;
+  margin-block-start: 16px;
+}
+
+@media (width < 600px) {
+  .help {
+    padding-inline: 16px;
+  }
+}

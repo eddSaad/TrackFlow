@@ -1,0 +1,33 @@
+<ng-container *transloco="let t; prefix: 'agent'">
+  @let current = shipment();
+  <p class="text">
+    {{
+      t('next.' + nextStep(), {
+        origin: t('facts.place', {
+          name: current.origin.agencyName,
+          city: current.origin.cityCode | cityName: cities() : language(),
+        }),
+        destination: t('facts.place', {
+          name: current.destination.agencyName,
+          city: current.destination.cityCode | cityName: cities() : language(),
+        }),
+        lastDay: current.lastDayToCollect ?? '' | localDay: language(),
+        givenBack: current.givenBackAt ? (current.givenBackAt | localDateTime: language()) : '',
+      })
+    }}
+    @if (actions().includes('CANCEL')) {
+      {{ t('next.canCancel') }}
+    }
+  </p>
+  @for (action of actions(); track action) {
+    <button
+      class="button"
+      [class.button--danger]="settings[action].danger"
+      [class.button--secondary]="action === 'SEND_BACK'"
+      type="button"
+      (click)="requested.emit(action)"
+    >
+      {{ t(settings[action].texts + '.action') }}
+    </button>
+  }
+</ng-container>

@@ -1,0 +1,24 @@
+import { TestBed } from '@angular/core/testing';
+import { fakeToken } from '../../core/auth/fake-token.testing';
+import { SessionStore } from '../../core/auth/session-store';
+import { FAKE_CITIES } from '../../core/network/network.testing';
+import { PageForTests } from '../../shared/testing/page.testing';
+import { ArrivalsPage } from './arrivals/arrivals';
+import { RoundsPage } from './rounds/rounds';
+import { TripsPage } from './trips/trips';
+
+export const DISPATCH = '/v1/api/shipment/dispatch';
+export const DRIVERS = '/v1/api/staff/drivers';
+
+/** A page of a dispatcher of Marrakech, before its lists are loaded. */
+export async function openDispatcherPage(url: string): Promise<PageForTests> {
+  sessionStorage.clear();
+  const page = await PageForTests.open(url, [
+    { path: 'dispatcher/rounds', component: RoundsPage },
+    { path: 'dispatcher/arrivals', component: ArrivalsPage },
+    { path: 'dispatcher/trips', component: TripsPage },
+  ]);
+  TestBed.inject(SessionStore).start(fakeToken({ roles: ['DISPATCHER'], cityCode: 'MAR' }));
+  await page.answer('GET', '/v1/api/network/cities', FAKE_CITIES);
+  return page;
+}

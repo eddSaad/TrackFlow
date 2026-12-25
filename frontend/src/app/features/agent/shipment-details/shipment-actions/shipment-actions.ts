@@ -1,32 +1,45 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { FINAL_STATUSES, Shipment } from '../../../../core/shipments/shipment.models';
+import { LanguageService } from '../../../../core/i18n/language.service';
+import { City } from '../../../../core/network/network.models';
+import { Shipment } from '../../../../core/shipments/shipment.models';
+import { CityNamePipe } from '../../../../shared/format/city-name.pipe';
+import { LocalDateTimePipe, LocalDayPipe } from '../../../../shared/format/locale-format.pipes';
+import { ConfirmedAction, confirmedActions, SHIPMENT_ACTIONS } from '../shipment-action';
 
-/** What the agent can do with the shipment, or why there is nothing to do. */
+/** What happens next to the parcel, and what the agent can do with it. */
 @Component({
   selector: 'app-shipment-actions',
-  imports: [TranslocoDirective],
-  template: `
-    <ng-container *transloco="let t">
-      <p class="text">{{ t('agent.details.' + message()) }}</p>
-      @if (canCancel()) {
-        <button class="button button--danger" type="button" (click)="cancelRequested.emit()">
-          {{ t('agent.cancel.action') }}
-        </button>
-      }
-    </ng-container>
-  `,
+  imports: [CityNamePipe, LocalDateTimePipe, LocalDayPipe, TranslocoDirective],
+  templateUrl: './shipment-actions.html',
   styleUrl: './shipment-actions.scss',
 })
 export class ShipmentActions {
-  readonly shipment = input.required<Shipment>();
-  readonly cancelRequested = output();
+  protected readonly language = inject(LanguageService).current;
 
-  protected readonly canCancel = computed(() => this.shipment().allowedActions.includes('CANCEL'));
-  protected readonly message = computed(() => {
-    if (this.canCancel()) {
-      return 'canCancel';
+  readonly shipment = input.required<Shipment>();
+  readonly cities = input.required<readonly City[]>();
+  readonly requested = output<ConfirmedAction>();
+
+  protected readonly settings = SHIPMENT_ACTIONS;
+  protected readonly actions = computed(() => confirmedActions(this.shipment()));
+  protected readonly nextStep = computed(() => {
+    const { status, deliveryMode, givenBackAt } = this.shipment();
+    const actions = this.actions();
+    if (givenBackAt) {
+      return 'givenBack';
     }
-    return FINAL_STATUSES.includes(this.shipment().status) ? 'final' : 'nothingToDo';
+    if (actions.includes('GIVE_BACK')) {
+      return 'giveBack';
+    }
+    if (actions.includes('SEND_BACK')) {
+      return 'timeOver';
+    }
+    if (actions.includes('HAND_OVER')) {
+      return 'collectHere';
+    }
+    return status === 'AT_DESTINATION_WAREHOUSE' && deliveryMode === 'HOME'
+      ? 'homeDelivery'
+      : status;
   });
 }

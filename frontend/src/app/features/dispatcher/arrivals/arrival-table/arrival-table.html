@@ -1,0 +1,48 @@
+<table class="table" *transloco="let t">
+  <thead>
+    <tr>
+      <td></td>
+      <th scope="col">{{ t('parcels.columns.parcel') }}</th>
+      <th scope="col">{{ placeLabel() }}</th>
+      <th scope="col">{{ t('parcels.columns.weight') }}</th>
+      <th scope="col">{{ t('dispatcher.arrivals.putWith') }}</th>
+      <th scope="col">{{ t('parcels.columns.state') }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (parcel of parcels(); track parcel.trackingNumber) {
+      @let number = parcel.trackingNumber;
+      @let next = parcel.nextStep;
+      <tr>
+        <td class="table__tick">
+          <app-tick
+            textHidden
+            [label]="t('parcels.tick', { number })"
+            [ticked]="selection().isTicked(number)"
+            (tickedChange)="selection().tick([number], $event)"
+          />
+        </td>
+        <th scope="row">
+          <span class="table__code" dir="ltr">{{ number }}</span>
+        </th>
+        <td [attr.data-label]="placeLabel()">
+          {{ parcel.agencyName ?? cities.of(arrival().startCityCode) }}
+        </td>
+        <td [attr.data-label]="t('parcels.columns.weight')">
+          {{ t('units.kg', { value: parcel.weightKg | localNumber: language() }) }}
+        </td>
+        <td [attr.data-label]="t('dispatcher.arrivals.putWith')">
+          {{
+            t('dispatcher.arrivals.next.' + next.type, {
+              city: cities.of(next.cityCode ?? ''),
+              agency: next.agencyName,
+            })
+          }}
+        </td>
+        <td [attr.data-label]="t('parcels.columns.state')">
+          <app-missing-badge [missing]="parcel.missing" />
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>

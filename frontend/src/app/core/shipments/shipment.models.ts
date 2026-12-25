@@ -14,16 +14,13 @@ export const SHIPMENT_STATUSES = [
 ] as const;
 export type ShipmentStatus = (typeof SHIPMENT_STATUSES)[number];
 
-/** Only to explain why there is nothing to do: the actions come from the backend. */
-export const FINAL_STATUSES: readonly ShipmentStatus[] = ['DELIVERED', 'RETURNED', 'CANCELED'];
-
 export const ID_TYPES = ['CIN', 'PASSPORT'] as const;
 export type IdType = (typeof ID_TYPES)[number];
 
 export const DELIVERY_MODES = ['AGENCY', 'HOME'] as const;
 export type DeliveryMode = (typeof DELIVERY_MODES)[number];
 
-export type AgentAction = 'CANCEL';
+export type AgentAction = 'CANCEL' | 'HAND_OVER' | 'SEND_BACK' | 'GIVE_BACK' | 'ADD_CALL';
 
 /** In MAD. */
 export interface Price {
@@ -71,6 +68,10 @@ export interface Shipment extends Quote {
   /** Null when the recipient collects the parcel at the agency. */
   streetAddress: string | null;
   weightKg: number;
+  /** Null until the parcel is ready to collect. */
+  lastDayToCollect: string | null;
+  /** Null until the sender takes back a returned or canceled parcel. */
+  givenBackAt: string | null;
   createdAt: string;
   updatedAt: string;
   allowedActions: AgentAction[];
@@ -97,10 +98,15 @@ export interface CreationResult {
   alreadyRegistered: boolean;
 }
 
+export type PlaceType = 'AGENCY' | 'WAREHOUSE' | 'ROAD';
+
 export interface TrackingEvent {
   previousStatus: ShipmentStatus | null;
   newStatus: ShipmentStatus;
-  place: string;
+  placeType: PlaceType;
+  /** Name of the agency. Null for a warehouse or the road. */
+  place: string | null;
+  /** For the road, the city where the parcel goes. */
   cityCode: string;
   changedByName: string;
   occurredAt: string;

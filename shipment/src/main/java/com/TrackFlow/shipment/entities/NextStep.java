@@ -11,13 +11,18 @@ public record NextStep(NextStepType type, AgencySnapshot target) {
 
     public static NextStep of(ShipmentStatus status, Location location, DeliveryMode mode,
                               AgencySnapshot origin, AgencySnapshot destination) {
-        AgencySnapshot target = goesBack(status) ? origin : destination;
+        AgencySnapshot target = targetOf(status, origin, destination);
         NextStepType type = switch (location.type()) {
             case ON_ROAD -> NextStepType.NONE;
             case AGENCY -> atAgency(status, location.isAgency(target.agencyId()));
             case WAREHOUSE -> atWarehouse(status, mode, location.cityCode().equals(target.cityCode()));
         };
         return type == NextStepType.NONE ? NONE : new NextStep(type, target);
+    }
+
+    /** The agency where the parcel must finally arrive, wherever it is now. */
+    public static AgencySnapshot targetOf(ShipmentStatus status, AgencySnapshot origin, AgencySnapshot destination) {
+        return goesBack(status) ? origin : destination;
     }
 
     private static NextStepType atAgency(ShipmentStatus status, boolean atTarget) {

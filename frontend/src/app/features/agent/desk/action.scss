@@ -1,0 +1,42 @@
+/* Under a table: what to do with the ticked parcels. */
+.help {
+  margin: 0;
+  padding-inline: 20px;
+  color: var(--color-muted);
+}
+
+.notice {
+  padding-inline: 20px;
+}
+
+app-desk-table {
+  display: block;
+  margin-block-start: 12px;
+}
+
+.action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+  padding: 20px 20px 0;
+  border-block-start: 1px solid var(--color-line);
+
+  &__field {
+    flex: 0 1 320px;
+  }
+
+  // The messages take the whole line.
+  &__error,
+  app-change-failure-notice {
+    flex: 1 0 100%;
+  }
+}
+
+@media (width < 600px) {
+  .help,
+  .notice,
+  .action {
+    padding-inline: 16px;
+  }
+}

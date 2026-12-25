@@ -14,11 +14,11 @@ public record TripResponse(
         TransportState state,
         Instant departure,
         DriverResponse driver,
-        List<ParcelResponse> parcels
+        List<TripParcelResponse> parcels
 ) {
 
     public static TripResponse from(Transport trip, List<TransportLine> lines) {
         return new TripResponse(trip.getId(), trip.getDestinationCityCode(), trip.state(), trip.getDeparture(),
-                DriverResponse.of(trip), lines.stream().map(line -> ParcelResponse.from(line.getShipment())).toList());
+                DriverResponse.of(trip), lines.stream().map(line -> TripParcelResponse.from(line.getShipment())).toList());
     }
 }

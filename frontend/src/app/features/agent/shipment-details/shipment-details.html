@@ -24,7 +24,11 @@
               </h2>
               <app-status-badge [status]="current.status" />
             </div>
-            <app-shipment-actions [shipment]="current" (cancelRequested)="startCanceling()" />
+            <app-shipment-actions
+              [shipment]="current"
+              [cities]="cities()"
+              (requested)="start($event)"
+            />
           </section>
           <app-history-card
             class="card"
@@ -33,15 +37,22 @@
             [cities]="cities()"
             (retry)="loadHistory()"
           />
+          <app-calls-card
+            class="card"
+            [trackingNumber]="current.trackingNumber"
+            [canAdd]="current.allowedActions.includes('ADD_CALL')"
+            (outdated)="reload()"
+          />
         </div>
         <app-details-card class="card columns__side" [shipment]="current" [cities]="cities()" />
       </div>
-      @if (canceling()) {
-        <app-cancel-dialog
-          [trackingNumber]="current.trackingNumber"
-          (canceled)="showCanceled($event)"
+      @if (action(); as confirmed) {
+        <app-action-dialog
+          [shipment]="current"
+          [action]="confirmed"
+          (done)="finish(confirmed, current, $event)"
           (outdated)="reload()"
-          (closed)="canceling.set(false)"
+          (closed)="action.set(null)"
         />
       }
     } @else {

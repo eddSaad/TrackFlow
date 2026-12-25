@@ -1,4 +1,4 @@
-import { StaffMember, StaffPage } from './staff.models';
+import { Driver, StaffMember, StaffPage } from './staff.models';
 
 export function fakeMember(changes: Partial<StaffMember> = {}): StaffMember {
   return {
@@ -23,3 +23,16 @@ export function fakePage(content: StaffMember[], changes: Partial<StaffPage> = {
   const totalElements = content.length;
   return { content, page: 0, size: 20, totalElements, totalPages: 1, ...changes };
 }
+
+export const VAN_DRIVER: Driver = {
+  id: 'van-1',
+  firstName: 'Vera',
+  lastName: 'Van',
+  driverType: 'VAN',
+};
+export const TRUCK_DRIVER: Driver = {
+  id: 'truck-1',
+  firstName: 'Tarik',
+  lastName: 'Truck',
+  driverType: 'INTERCITY',
+};

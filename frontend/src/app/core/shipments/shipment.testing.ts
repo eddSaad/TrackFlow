@@ -1,3 +1,4 @@
+import { Call } from './call.models';
 import { Quote, Shipment, ShipmentStatus, TrackingEvent } from './shipment.models';
 
 export const FAKE_NUMBER = 'TF-20261224-4B5D240A';
@@ -26,6 +27,8 @@ export function fakeShipment(
     deliveryMode: 'HOME',
     streetAddress: '12 rue des Tests',
     weightKg: 12,
+    lastDayToCollect: null,
+    givenBackAt: null,
     createdAt: '2026-12-24T14:05:00Z',
     updatedAt: '2026-12-24T14:05:00Z',
     allowedActions: status === 'RECEIVED_AT_AGENCY' ? ['CANCEL'] : [],
@@ -40,9 +43,20 @@ export function fakeEvent(
   return {
     previousStatus,
     newStatus,
+    placeType: 'AGENCY',
     place: 'Guéliz',
     cityCode: 'MAR',
     changedByName: 'Sara Agent',
     occurredAt: previousStatus ? '2026-12-24T17:42:00Z' : '2026-12-24T14:05:00Z',
+  };
+}
+
+export function fakeCall(changes: Partial<Call> = {}): Call {
+  return {
+    result: 'NO_ANSWER',
+    note: null,
+    agentName: 'Nadia Agent',
+    calledAt: '2026-12-25T09:30:00Z',
+    ...changes,
   };
 }

@@ -1,0 +1,28 @@
+.work {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.result {
+  outline: none;
+
+  // Out of the layout, so that it adds no gap.
+  &:not(:has(p)) {
+    position: absolute;
+  }
+}
+
+.message {
+  padding: 28px;
+
+  @media (width < 600px) {
+    padding: 20px 16px;
+  }
+}

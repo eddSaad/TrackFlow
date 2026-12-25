@@ -4,6 +4,11 @@
   box-sizing: border-box;
 }
 
+// Also for an element that has its own display.
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   background: var(--color-background);
