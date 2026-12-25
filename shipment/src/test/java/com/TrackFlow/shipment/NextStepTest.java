@@ -6,6 +6,7 @@ import com.TrackFlow.shipment.entities.NextStep;
 import com.TrackFlow.shipment.entities.enums.DeliveryMode;
 import com.TrackFlow.shipment.entities.enums.NextStepType;
 import com.TrackFlow.shipment.entities.enums.ShipmentStatus;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -56,15 +57,37 @@ class NextStepTest {
                                                 String destination, NextStepType expected, String target) {
         Location location = place.length() == 3 ? Location.atWarehouse(place) : Location.atAgency(agency(place));
 
-        NextStep step = NextStep.of(status, location, mode, GUELIZ, agency(destination));
+        NextStep step = NextStep.of(status, location, mode, false, GUELIZ, agency(destination));
 
         assertThat(step).isEqualTo(new NextStep(expected, target == null ? null : agency(target)));
+    }
+
+    /** Only the home delivery is replaced by a round to the destination agency. */
+    @ParameterizedTest(name = "{0} at {1} to {2}: {3} to {4}")
+    @CsvSource({
+            "AT_ORIGIN_WAREHOUSE, MAR, MAARIF, TRIP, MAARIF",
+            "AT_DESTINATION_WAREHOUSE, CAS, MAARIF, ROUND, MAARIF",
+            "AT_DESTINATION_WAREHOUSE, MAR, DAOUDIATE, ROUND, DAOUDIATE",
+            "RETURNING, CAS, MAARIF, TRIP, GUELIZ"
+    })
+    void homeParcelThatGoesToTheAgency(ShipmentStatus status, String city, String destination,
+                                       NextStepType expected, String target) {
+        NextStep step = NextStep.of(
+                status, Location.atWarehouse(city), DeliveryMode.HOME, true, GUELIZ, agency(destination));
+
+        assertThat(step).isEqualTo(new NextStep(expected, agency(target)));
+    }
+
+    @Test
+    void nothingToDo_atTheAddressOfTheRecipient() {
+        assertThat(NextStep.of(ShipmentStatus.DELIVERED, Location.atHome("CAS"), DeliveryMode.HOME, false,
+                GUELIZ, MAARIF)).isEqualTo(NextStep.NONE);
     }
 
     @ParameterizedTest
     @EnumSource(ShipmentStatus.class)
     void nothingToDo_onTheRoad(ShipmentStatus status) {
-        assertThat(NextStep.of(status, Location.onRoad("CAS"), DeliveryMode.AGENCY, GUELIZ, MAARIF))
+        assertThat(NextStep.of(status, Location.onRoad("CAS"), DeliveryMode.AGENCY, false, GUELIZ, MAARIF))
                 .isEqualTo(NextStep.NONE);
     }
 

@@ -33,6 +33,10 @@ public class CurrentUser {
                 UUID.fromString(requiredClaim("userId")), requiredClaim("name"), requiredClaim("cityCode"));
     }
 
+    public DeliveryPerson deliveryPerson() {
+        return new DeliveryPerson(UUID.fromString(requiredClaim("userId")), requiredClaim("name"));
+    }
+
     public UUID customerId() {
         return UUID.fromString(requiredClaim("customerId"));
     }

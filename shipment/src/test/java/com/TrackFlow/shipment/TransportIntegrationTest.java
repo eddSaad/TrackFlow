@@ -4,7 +4,11 @@ import com.TrackFlow.shipment.dtos.clients.AgencyResponse;
 import com.TrackFlow.shipment.dtos.clients.DriverResponse;
 import com.TrackFlow.shipment.entities.enums.DriverType;
 import com.jayway.jsonpath.JsonPath;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
@@ -31,19 +35,27 @@ abstract class TransportIntegrationTest extends ShipmentIntegrationTest {
     protected static final UUID OTHER_VAN = UUID.randomUUID();
     protected static final UUID TRUCK = UUID.randomUUID();
     protected static final UUID OTHER_TRUCK = UUID.randomUUID();
+    protected static final UUID MOTORBIKE = UUID.randomUUID();
+    protected static final UUID OTHER_MOTORBIKE = UUID.randomUUID();
 
     protected static final JwtRequestPostProcessor AGENT_OF_DAOUDIATE = agent("Dounia Agent", DAOUDIATE);
     protected static final JwtRequestPostProcessor MARRAKECH = dispatcher("Driss Dispatcher", "MAR");
     protected static final JwtRequestPostProcessor CASABLANCA = dispatcher("Karim Dispatcher", "CAS");
 
+    @Autowired
+    private EntityManagerFactory entityManagerFactory;
+
     @BeforeEach
     void prepareDrivers() {
         when(networkClient.getAgency(DAOUDIATE))
                 .thenReturn(new AgencyResponse(DAOUDIATE, "Agence Daoudiate", "MAR", true));
-        when(identityClient.getDrivers(DriverType.VAN)).thenReturn(List.of(
-                new DriverResponse(VAN, "Vera", "Van"), new DriverResponse(OTHER_VAN, "Victor", "Van")));
-        when(identityClient.getDrivers(DriverType.INTERCITY)).thenReturn(List.of(
-                new DriverResponse(TRUCK, "Tarik", "Truck"), new DriverResponse(OTHER_TRUCK, "Tina", "Truck")));
+        when(identityClient.getDrivers()).thenReturn(List.of(
+                new DriverResponse(VAN, "Vera", "Van", DriverType.VAN),
+                new DriverResponse(OTHER_VAN, "Victor", "Van", DriverType.VAN),
+                new DriverResponse(TRUCK, "Tarik", "Truck", DriverType.INTERCITY),
+                new DriverResponse(OTHER_TRUCK, "Tina", "Truck", DriverType.INTERCITY),
+                new DriverResponse(MOTORBIKE, "Mounir", "Motorbike", DriverType.MOTORBIKE),
+                new DriverResponse(OTHER_MOTORBIKE, "Mina", "Motorbike", DriverType.MOTORBIKE)));
     }
 
     protected static JwtRequestPostProcessor dispatcher(String name, String cityCode) {
@@ -156,11 +168,21 @@ abstract class TransportIntegrationTest extends ShipmentIntegrationTest {
                 .count();
     }
 
+    protected long countQueries(JwtRequestPostProcessor user, String url) throws Exception {
+        Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.setStatisticsEnabled(true);
+        statistics.clear();
+        getAs(user, url).andExpect(status().isOk());
+        long queries = statistics.getPrepareStatementCount();
+        statistics.setStatisticsEnabled(false);
+        return queries;
+    }
+
     private static String id(ResultActions result) throws Exception {
         return JsonPath.read(result.andReturn().getResponse().getContentAsString(), "$.id");
     }
 
-    private static String array(String... values) {
+    protected static String array(String... values) {
         return Arrays.stream(values).map(value -> '"' + value + '"').collect(Collectors.joining(",", "[", "]"));
     }
 }

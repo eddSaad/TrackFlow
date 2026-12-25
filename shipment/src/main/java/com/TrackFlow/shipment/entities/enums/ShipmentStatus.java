@@ -26,7 +26,7 @@ public enum ShipmentStatus {
             IN_TRANSIT, Set.of(AT_DESTINATION_WAREHOUSE),
             AT_DESTINATION_WAREHOUSE, Set.of(OUT_FOR_DELIVERY, READY_TO_COLLECT, RETURNING),
             OUT_FOR_DELIVERY, Set.of(DELIVERED, DELIVERY_FAILED),
-            DELIVERY_FAILED, Set.of(AT_DESTINATION_WAREHOUSE),
+            DELIVERY_FAILED, Set.of(AT_DESTINATION_WAREHOUSE, RETURNING),
             READY_TO_COLLECT, Set.of(DELIVERED, RETURNING),
             RETURNING, Set.of(RETURNED)
     );
@@ -44,7 +44,7 @@ public enum ShipmentStatus {
     public ShipmentStatus atWarehouse() {
         return switch (this) {
             case RECEIVED_AT_AGENCY -> AT_ORIGIN_WAREHOUSE;
-            case IN_TRANSIT -> AT_DESTINATION_WAREHOUSE;
+            case IN_TRANSIT, DELIVERY_FAILED -> AT_DESTINATION_WAREHOUSE;
             default -> this;
         };
     }

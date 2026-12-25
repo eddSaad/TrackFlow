@@ -29,6 +29,10 @@ public record Location(
         return new Location(LocationType.ON_ROAD, cityCode, null);
     }
 
+    public static Location atHome(String cityCode) {
+        return new Location(LocationType.HOME, cityCode, null);
+    }
+
     public boolean isAgency(UUID id) {
         return type == LocationType.AGENCY && agencyId.equals(id);
     }

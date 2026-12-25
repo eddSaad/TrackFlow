@@ -67,12 +67,12 @@ Infrastructure for local development (`docker-compose.yaml`): Oracle Free, Kafka
   IN_TRANSIT               → AT_DESTINATION_WAREHOUSE
   AT_DESTINATION_WAREHOUSE → OUT_FOR_DELIVERY, READY_TO_COLLECT, RETURNING
   OUT_FOR_DELIVERY         → DELIVERED, DELIVERY_FAILED
-  DELIVERY_FAILED          → AT_DESTINATION_WAREHOUSE
+  DELIVERY_FAILED          → AT_DESTINATION_WAREHOUSE, RETURNING
   READY_TO_COLLECT         → DELIVERED, RETURNING
   RETURNING                → RETURNED
   ```
 - `allowedActions` in the response tells what the agent can do now: `CANCEL`, `HAND_OVER`, `SEND_BACK`, `GIVE_BACK`, `ADD_CALL`. Only the agents of the origin agency can cancel, and never while the parcel is on the road.
-- Every transition is stored in a status history table, with the type of place (`AGENCY`, `WAREHOUSE`, `ROAD`), the name of the agency, the city and the employee. For `ROAD`, the city is the destination of the trip. Optimistic locking (`@Version`) on the shipment.
+- Every transition is stored in a status history table, with the type of place (`AGENCY`, `WAREHOUSE`, `ROAD`, `HOME`), the name of the agency, the city, the employee and the reason of a failed home delivery. For `ROAD`, the city is the destination of the trip, or the city of the home delivery. Optimistic locking (`@Version`) on the shipment.
 - Customers can only read their own shipments (the shipment is looked up by tracking number **and** the `customerId` claim of the JWT).
 
 **Path of a parcel** (`shipment`)
@@ -82,14 +82,14 @@ agency ──van──▶ warehouse ──intercity trip──▶ warehouse ─�
         round    (city A)                      (city B)   round
 ```
 
-- A parcel has a status and a location: `AGENCY`, `WAREHOUSE` or `ON_ROAD`, with a city. In the same city there is no trip. A home delivery stops at the warehouse of its city for now.
+- A parcel has a status and a location: `AGENCY`, `WAREHOUSE`, `ON_ROAD` or `HOME` (delivered at the address of the recipient), with a city. In the same city there is no trip.
 - The next step comes from the status, the location, the delivery mode, the origin and the destination:
 
   | Where | Parcel | Next step |
   |---|---|---|
   | Agency | received, or returning from the destination agency | `TO_WAREHOUSE`: give it to the next round |
   | Warehouse of another city | all | `TRIP` |
-  | Warehouse of the right city | home delivery that does not go back | `HOME_DELIVERY` (later phase) |
+  | Warehouse of the right city | home delivery that does not go back and does not go to the agency | `HOME_DELIVERY` |
   | Warehouse of the right city | all the others | `ROUND` to the agency |
   | Destination agency | `READY_TO_COLLECT` | `COLLECT` |
   | Origin agency | `RETURNED` or `CANCELED` | `GIVE_BACK` to the sender |
@@ -100,7 +100,7 @@ agency ──van──▶ warehouse ──intercity trip──▶ warehouse ─�
 - A driver has one transport on the road at most. He must be active, in the city of the dispatcher and of the right type: `shipment` asks `identity` before it saves anything (503 when `identity` is down).
 - **Arrival**: the dispatcher confirms the parcels that he sees. The others are missing, with the name of the driver, and can be confirmed later. A parcel that the driver could not leave at an agency is confirmed at the warehouse again.
 - **Agency desk**: the agent gives the parcels to send, confirms the parcels that arrive, hands them over, and notes his calls to the recipient. The recipient has 15 days to collect the parcel; after the last day it can be sent back to its origin agency, then to the sender. In these lists, each parcel has its target agency, its delivery mode and the person to see: the recipient when he collects the parcel, else the sender.
-- The dispatcher sees the target agency and the delivery mode, never the name or the phone of a customer.
+- For the rounds and the trips, the dispatcher sees the target agency and the delivery mode, never the name or the phone of a customer.
 - A request with several parcels is all or nothing: when one parcel is not in the right place anymore, the answer is 409 with its number in `trackingNumbers`, and nothing changes. When two people act on the same parcel at the same moment, one succeeds and the other gets 409.
 - Settings in `shipment/src/main/resources/application.properties`:
 
@@ -109,6 +109,37 @@ agency ──van──▶ warehouse ──intercity trip──▶ warehouse ─�
   | `shipment.rounds.planned-times` | `12:00,17:00` | Planned rounds of each city, except on Sunday |
   | `shipment.delivery.days-to-collect` | `15` | Days to collect a parcel at the agency |
   | `shipment.delivery.time-zone` | `Africa/Casablanca` | Time zone of the days, rounds and dates |
+
+**Home delivery** (`shipment`)
+
+```
+warehouse ──given──▶ driver takes it ──▶ delivered to the recipient or to another person
+    ▲                      │
+    └── confirmed back ◀── failed ──▶ tried again, agency, or sender
+```
+
+- One home delivery is one try. A parcel has one open try at most: the database refuses a second one.
+- The dispatcher gives the parcels to a `MOTORBIKE` or `VAN` driver of the city, and can change the driver until the parcel is taken. The status changes only when the driver takes the parcel (`OUT_FOR_DELIVERY`). The agent can cancel until then.
+- After a failure (`DELIVERY_FAILED`), the driver keeps the parcel until the dispatcher confirms it at the warehouse. The reason decides what happens next:
+
+  | Reason | Counts as a try | Next |
+  |---|---|---|
+  | `ABSENT`, `NO_PHONE_ANSWER` | yes | `TRY_AGAIN`, or `AGENCY` after the 3rd failed try |
+  | `WRONG_ADDRESS` | yes | the same, but the dispatcher must correct the address before the next try |
+  | `PREFERS_AGENCY` | no | `AGENCY` |
+  | `REFUSED` | no | `SENDER` (`RETURNING`) |
+  | `NOT_ATTEMPTED` | no | `TRY_AGAIN` |
+
+  A parcel that goes to the agency takes a round and waits there like an agency delivery. Its delivery mode and its price do not change.
+- The driver sees the street before he takes the parcel, the name and the phone of the recipient while he delivers it, and nothing personal afterwards.
+- The agent sees the tries of a shipment: driver, times, result, reason and who received the parcel. The customer sees the reasons in the tracking, but neither the employees nor who received the parcel.
+- Settings:
+
+  | Property | Value | Meaning |
+  |---|---|---|
+  | `shipment.homes.max-tries` | `3` | Failed tries before the parcel goes to the agency |
+  | `shipment.homes.max-weight-kg.motorbike` | `20` | Maximum weight of a parcel for a motorbike |
+  | `shipment.homes.max-weight-kg.van` | `100` | Maximum weight of a parcel for a van |
 
 **Screens** (`frontend`, in English, French and Arabic)
 - Agent, "My agency" (`/agent/desk`): parcels to send, arriving, ready to collect and to give back. On the page of a shipment: hand over, send back, give back, cancel, and the calls to the recipient.
@@ -120,7 +151,7 @@ agency ──van──▶ warehouse ──intercity trip──▶ warehouse ─�
 - Topics: `shipment.created`, `shipment.status-changed`, keyed by tracking number (ordering per shipment).
 - Transactional outbox: the event is saved in the same transaction as the shipment, then a relay sends it to Kafka every 2 seconds. Producer: `acks=all`, idempotence enabled.
 - An event is sent only when the status changes, not for a change of location.
-- The events carry the status, the type and name of the place, the city code and the name of the employee. They never contain the recipient, a phone, an email or an address.
+- The events carry the status, the type and name of the place, the city code, the name of the employee and the reason of a failed home delivery. They never contain the recipient, a phone, an email or an address.
 - `tracking` stores one `TrackingEvent` document per event, using the `eventId` as the document id. A replayed event raises a duplicate-key error and is ignored.
 - Failed consumption: retried 3 times with a 1 second back-off, then sent to the dead-letter topics `shipment.created.DLT` and `shipment.status-changed.DLT`.
 - Timeline endpoints return events ordered by time; customers only see the timeline of their own shipments, without the name of the agency and the employee, but with the type of place.
@@ -186,7 +217,7 @@ All paths below are called through the gateway.
 | POST | `/v1/api/customer/find-or-create` | `AGENT` | Find or create a customer by ID; 409 when the ID belongs to another name |
 | POST | `/v1/api/shipment/agent/quote` | `AGENT` | Distance, price and expected delivery date; saves nothing |
 | POST | `/v1/api/shipment/agent` | `AGENT` | Create a shipment; the same `requestId` returns the first one |
-| GET | `/v1/api/shipment/agent/{trackingNumber}` | `AGENT` | Read any shipment, with the `allowedActions` of the agent |
+| GET | `/v1/api/shipment/agent/{trackingNumber}` | `AGENT` | Read any shipment, with the `allowedActions` of the agent and the `tries` of a home delivery |
 | POST | `/v1/api/shipment/agent/{trackingNumber}/cancel` | `AGENT` of the origin agency | Cancel a shipment before it leaves the origin warehouse; 409 while it is on the road |
 | POST | `/v1/api/shipment/agent/{trackingNumber}/hand-over` | `AGENT` of the agency of the parcel | The recipient collects the parcel |
 | POST | `/v1/api/shipment/agent/{trackingNumber}/send-back` | `AGENT` of the agency of the parcel | Send it back, after the last day to collect it |
@@ -202,6 +233,16 @@ All paths below are called through the gateway.
 | POST | `/v1/api/shipment/dispatch/trips` | `DISPATCHER` | Start a trip: `destinationCityCode`, `driverId`, `trackingNumbers` |
 | GET | `/v1/api/shipment/dispatch/arrivals` | `DISPATCHER` | Transports to confirm at the warehouse |
 | POST | `/v1/api/shipment/dispatch/arrivals/{transportId}` | `DISPATCHER` | Confirm `trackingNumbers`; the transport is back |
+| GET | `/v1/api/shipment/dispatch/homes` | `DISPATCHER` | Home deliveries of the city: `toGive`, `given`, `out` |
+| POST | `/v1/api/shipment/dispatch/homes/give` | `DISPATCHER` | Give parcels to a driver, or change their driver: `driverId`, `trackingNumbers` |
+| PUT | `/v1/api/shipment/dispatch/homes/{trackingNumber}/address` | `DISPATCHER` | Correct a wrong address: `streetAddress` |
+| GET | `/v1/api/shipment/dispatch/homes/returns` | `DISPATCHER` | Failed deliveries to confirm at the warehouse, per driver |
+| POST | `/v1/api/shipment/dispatch/homes/returns` | `DISPATCHER` | Confirm parcels that a driver brings back: `driverId`, `trackingNumbers` |
+| GET | `/v1/api/shipment/driver/deliveries` | `DELIVERY_PERSON` | His home deliveries: `toTake`, `toDeliver`, `toBringBack` |
+| POST | `/v1/api/shipment/driver/deliveries/take` | `DELIVERY_PERSON` | Take parcels at the warehouse: `trackingNumbers` |
+| POST | `/v1/api/shipment/driver/deliveries/{trackingNumber}/delivered` | `DELIVERY_PERSON` | `receivedBy` (`RECIPIENT` or `OTHER`), and `name` for `OTHER` |
+| POST | `/v1/api/shipment/driver/deliveries/{trackingNumber}/failed` | `DELIVERY_PERSON` | `reason`; the answer tells what happens to the parcel next |
+| GET | `/v1/api/shipment/driver/transport` | `DELIVERY_PERSON` | His round or trip on the road; 204 when there is none |
 | GET | `/v1/api/shipment/client/{trackingNumber}` | `CUSTOMER` | Read one of your own shipments |
 | GET | `/v1/api/tracking/agent/shipment-historique/{trackingNumber}` | `AGENT` | Full timeline |
 | GET | `/v1/api/tracking/customer/shipment-historique/{trackingNumber}` | `CUSTOMER` | Timeline of your own shipment |
@@ -227,7 +268,7 @@ All paths below are called through the gateway.
 | Tokens | JWT signed with an HMAC key. Claims: `sub`, `roles`, `name`, `userId`, the claims of the role (see Identity), expiry (default 1 hour) |
 | Defense in depth | The gateway validates the JWT, then each service validates it again as an OAuth2 resource server and enforces roles (URL rules + `@PreAuthorize`). Anything not explicitly allowed is denied at the gateway. |
 | Service-to-service | `identity` calls `notification` and `network` with a short-lived service token (`SERVICE` role). `shipment` forwards the caller's JWT to `identity` and `network`. |
-| Data isolation | Customer reads filter on the `customerId` claim (shipments and tracking). Another customer's tracking number returns 404. |
+| Data isolation | Customer reads filter on the `customerId` claim (shipments and tracking). Another customer's tracking number returns 404. A driver only sees his own parcels; a parcel of another driver returns 404. |
 | Codes by email | 6 digits, `SecureRandom`, hashed at rest, 5-minute expiry, usable once, 5 wrong tries at most. Emails are masked in the responses. |
 | Sessions | Stateless, CSRF disabled |
 | Errors | JSON error bodies through custom authentication-entry-point and access-denied handlers, plus a global exception handler per service |
@@ -284,7 +325,7 @@ Prerequisites: Java 21.0.13 or later (older versions still have Morocco at UTC+1
    scripts/start-backend.sh identity network notification gateway
    ```
 
-   With all the services running, `scripts/smoke-test.sh` checks the main paths: the admin creates the staff of Marrakech and Casablanca, each one chooses a password with the code received in Mailpit, an agent creates a shipment and cancels it, then another shipment goes from `MAR-GUELIZ` to `CAS-MAARIF` until the recipient collects it. It can run again with the same accounts, at any time and on Sunday.
+   With all the services running, `scripts/smoke-test.sh` checks the main paths: the admin creates the staff of Marrakech and Casablanca, each one chooses a password with the code received in Mailpit, an agent creates a shipment and cancels it, then another shipment goes from `MAR-GUELIZ` to `CAS-MAARIF` until the recipient collects it, and a third one is delivered at home in Casablanca at the second try. It can run again with the same accounts, at any time and on Sunday.
 
 4. Stop it:
 
@@ -307,7 +348,7 @@ To run one service alone, use `./mvnw spring-boot:run` from its folder.
 ```
 
 - `identity`: customer, staff, drivers, password, login, customer activation and JWT tests, on H2 with real transactions.
-- `shipment`: price, date and status unit tests, plus API tests on H2 (quote, creation, cancel, full paths, rounds, trips, arrivals, agency desk, simultaneous requests, access); the other services and Kafka are mocked.
+- `shipment`: price, date and status unit tests, plus API tests on H2 (quote, creation, cancel, full paths, rounds, trips, arrivals, agency desk, home deliveries, driver, simultaneous requests, access); the other services and Kafka are mocked.
 - `tracking`: controller, service and exception handler tests. `TrackingApplicationTests` needs the local MongoDB. The Kafka consumer test uses Testcontainers (Kafka, MongoDB) and runs only with `./mvnw test -Dtest=ShipmentEventConsumerIT`.
 - `network`: API, security, distance and starting data tests on H2.
 - `gateway`: application context test and route tests (`network`, `staff`).

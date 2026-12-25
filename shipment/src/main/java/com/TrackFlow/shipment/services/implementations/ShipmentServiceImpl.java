@@ -7,11 +7,13 @@ import com.TrackFlow.shipment.dtos.requests.QuoteRequest;
 import com.TrackFlow.shipment.dtos.response.AgentShipmentResponse;
 import com.TrackFlow.shipment.dtos.response.CustomerShipmentResponse;
 import com.TrackFlow.shipment.dtos.response.QuoteResponse;
+import com.TrackFlow.shipment.entities.DeliveryTry;
 import com.TrackFlow.shipment.entities.Shipment;
 import com.TrackFlow.shipment.entities.enums.DeliveryMode;
 import com.TrackFlow.shipment.exceptions.exceptons.InvalidShipmentException;
 import com.TrackFlow.shipment.exceptions.exceptons.ShipmentConflictException;
 import com.TrackFlow.shipment.exceptions.exceptons.ShipmentNotFoundException;
+import com.TrackFlow.shipment.repositories.DeliveryTryRepository;
 import com.TrackFlow.shipment.repositories.ShipmentRepository;
 import com.TrackFlow.shipment.security.Agent;
 import com.TrackFlow.shipment.security.CurrentUser;
@@ -23,6 +25,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -39,6 +42,7 @@ public class ShipmentServiceImpl implements ShipmentService {
     private final ShipmentFactory shipmentFactory;
     private final ShipmentWriter shipmentWriter;
     private final ShipmentRepository shipmentRepository;
+    private final DeliveryTryRepository deliveryTryRepository;
     private final DeliveryClock clock;
 
     @Override
@@ -143,7 +147,9 @@ public class ShipmentServiceImpl implements ShipmentService {
     }
 
     private AgentShipmentResponse toResponse(Shipment shipment, Agent agent) {
-        return AgentShipmentResponse.from(shipment, agent, clock.today());
+        List<DeliveryTry> tries = deliveryTryRepository
+                .findByShipmentTrackingNumberAndTakenAtIsNotNullOrderByTakenAt(shipment.getTrackingNumber());
+        return AgentShipmentResponse.from(shipment, tries, agent, clock.today());
     }
 
     private void checkStreetAddress(CreateShipmentRequest request) {

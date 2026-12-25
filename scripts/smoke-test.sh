@@ -2,6 +2,7 @@
 # The admin creates the staff of Marrakech and Casablanca. Each one chooses his password with the code received in Mailpit.
 # An agent creates a shipment twice with the same requestId and cancels it.
 # Then a second shipment goes from MAR-GUELIZ to CAS-MAARIF, until the recipient collects it.
+# A third one is delivered at home in Casablanca, at the second try.
 # It can run several times a day, at any time: each round starts at a time that is still free.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -64,7 +65,8 @@ choose_password() { # email
   before=$(last_code_mail "$1")
   response=$(send POST /auth/password/code "" "{\"email\":\"$1\"}")
   expect "$1 asks for a password code" "$response" "204"
-  for _ in {1..15}; do
+  # The first email after a start is slow
+  for _ in {1..30}; do
     mail=$(last_code_mail "$1")
     [[ "$mail" == "$before" ]] || break
     sleep 1
@@ -147,6 +149,44 @@ expect_status() { # expected status, step
   expect_equal "status after $2" "$(field "$response" status)" "$1"
 }
 
+create_parcel() { # delivery mode in json; the results are in tracking_number and parcels
+  local response
+  response=$(send POST /shipment/agent "$agent_token" "{\"requestId\":\"$(uuidgen)\",$people,
+    \"destinationAgencyId\":\"$destination_id\",\"weightKg\":3,$1}")
+  expect "agent of Marrakech creates a shipment" "$response" "201"
+  tracking_number=$(field "$response" trackingNumber)
+  parcels="\"trackingNumbers\":[\"$tracking_number\"]"
+}
+
+bring_to_casablanca() { # from the agency of Marrakech to the warehouse of Casablanca
+  local response trip_id
+  start_round "$dispatcher_mar_token" "$van_mar"
+  response=$(send POST /shipment/agent/desk/give "$agent_token" "{\"roundId\":\"$round_id\",$parcels}")
+  expect "agent of Marrakech gives the parcel to the van driver" "$response" "204"
+  response=$(send POST "/shipment/agent/$tracking_number/cancel" "$agent_token")
+  expect "agent cannot cancel a parcel on the road" "$response" "409"
+  confirm_all "$dispatcher_mar_token" "$round_id"
+  expect_status AT_ORIGIN_WAREHOUSE "the first round"
+
+  finish_old_transports "$dispatcher_cas_token" "$truck_mar"
+  response=$(send POST /shipment/dispatch/trips "$dispatcher_mar_token" \
+    "{\"destinationCityCode\":\"CAS\",\"driverId\":\"$truck_mar\",$parcels}")
+  expect "dispatcher of Marrakech starts a trip" "$response" "201"
+  trip_id=$(field "$response" id)
+  expect_status IN_TRANSIT "the departure of the trip"
+  confirm_all "$dispatcher_cas_token" "$trip_id"
+  expect_status AT_DESTINATION_WAREHOUSE "the trip"
+}
+
+go_out_for_delivery() { # the motorbike driver of Casablanca takes the parcel
+  local response
+  response=$(send POST /shipment/dispatch/homes/give "$dispatcher_cas_token" "{\"driverId\":\"$moto_cas\",$parcels}")
+  expect "dispatcher of Casablanca gives the parcel to the motorbike driver" "$response" "204"
+  response=$(send POST /shipment/driver/deliveries/take "$moto_cas_token" "{$parcels}")
+  expect "driver takes the parcel" "$response" "204"
+  expect_status OUT_FOR_DELIVERY "the departure of the driver"
+}
+
 response=$(login "$(read_env ADMIN_EMAIL)" "$(read_env ADMIN_PASSWORD)")
 expect "admin login" "$response" "200"
 admin_token=$(field "$response" accessToken)
@@ -171,6 +211,9 @@ employ DELIVERY_PERSON truck.mar@trackflow.local DR100002 "Tarik Truck" '"cityCo
 truck_mar=$staff_id
 employ DELIVERY_PERSON van.cas@trackflow.local DR100003 "Victor Van" '"cityCode":"CAS","driverType":"VAN"'
 van_cas=$staff_id
+employ DELIVERY_PERSON moto.cas@trackflow.local DR100005 "Mounir Motorbike" '"cityCode":"CAS","driverType":"MOTORBIKE"'
+moto_cas=$staff_id
+moto_cas_token=$token
 
 echo "--- a shipment canceled at its agency"
 response=$(send POST /customer/search "$agent_token" '{"idType":"CIN","idNumber":"cl200001"}')
@@ -200,32 +243,13 @@ expect "agent cancels the shipment" "$response" "200"
 expect_history "RECEIVED_AT_AGENCY CANCELED"
 
 echo "--- a shipment from $AGENCY_CODE to $DESTINATION_CODE, until its recipient"
-response=$(send POST /shipment/agent "$agent_token" "{\"requestId\":\"$(uuidgen)\",$people,
-  \"destinationAgencyId\":\"$destination_id\",\"deliveryMode\":\"AGENCY\",\"weightKg\":3}")
-expect "agent of Marrakech creates a shipment" "$response" "201"
-tracking_number=$(field "$response" trackingNumber)
-parcels="\"trackingNumbers\":[\"$tracking_number\"]"
+create_parcel '"deliveryMode":"AGENCY"'
 
 response=$(send GET "/staff/drivers?type=VAN" "$dispatcher_mar_token")
 expect "dispatcher of Marrakech reads his van drivers" "$response" "200"
 expect_equal "driver in the list" "$(jq --arg id "$van_mar" 'any(.[]; .id == $id)' <<<"${response%$'\n'*}")" true
 
-start_round "$dispatcher_mar_token" "$van_mar"
-response=$(send POST /shipment/agent/desk/give "$agent_token" "{\"roundId\":\"$round_id\",$parcels}")
-expect "agent of Marrakech gives the parcel to the van driver" "$response" "204"
-response=$(send POST "/shipment/agent/$tracking_number/cancel" "$agent_token")
-expect "agent cannot cancel a parcel on the road" "$response" "409"
-confirm_all "$dispatcher_mar_token" "$round_id"
-expect_status AT_ORIGIN_WAREHOUSE "the first round"
-
-finish_old_transports "$dispatcher_cas_token" "$truck_mar"
-response=$(send POST /shipment/dispatch/trips "$dispatcher_mar_token" \
-  "{\"destinationCityCode\":\"CAS\",\"driverId\":\"$truck_mar\",$parcels}")
-expect "dispatcher of Marrakech starts a trip" "$response" "201"
-trip_id=$(field "$response" id)
-expect_status IN_TRANSIT "the departure of the trip"
-confirm_all "$dispatcher_cas_token" "$trip_id"
-expect_status AT_DESTINATION_WAREHOUSE "the trip"
+bring_to_casablanca
 
 start_round "$dispatcher_cas_token" "$van_cas"
 response=$(send POST /shipment/agent/desk/receive "$agent_cas_token" "{$parcels}")
@@ -238,3 +262,28 @@ expect "agent of Casablanca calls the recipient" "$response" "201"
 response=$(send POST "/shipment/agent/$tracking_number/hand-over" "$agent_cas_token")
 expect "agent of Casablanca hands over the parcel" "$response" "200"
 expect_history "RECEIVED_AT_AGENCY AT_ORIGIN_WAREHOUSE IN_TRANSIT AT_DESTINATION_WAREHOUSE READY_TO_COLLECT DELIVERED"
+
+echo "--- a home delivery from $AGENCY_CODE to Casablanca, delivered at the second try"
+create_parcel '"deliveryMode":"HOME","streetAddress":"12 rue des Tests"'
+bring_to_casablanca
+
+go_out_for_delivery
+response=$(send POST "/shipment/driver/deliveries/$tracking_number/failed" "$moto_cas_token" '{"reason":"ABSENT"}')
+expect "driver does not find the recipient" "$response" "200"
+expect_equal "next step of the parcel" "$(field "$response" next)" TRY_AGAIN
+response=$(send POST /shipment/dispatch/homes/returns "$dispatcher_cas_token" "{\"driverId\":\"$moto_cas\",$parcels}")
+expect "dispatcher of Casablanca confirms the return" "$response" "204"
+expect_status AT_DESTINATION_WAREHOUSE "the first try"
+
+go_out_for_delivery
+response=$(send POST "/shipment/driver/deliveries/$tracking_number/delivered" "$moto_cas_token" \
+  '{"receivedBy":"RECIPIENT"}')
+expect "driver delivers the parcel" "$response" "204"
+expect_history "RECEIVED_AT_AGENCY AT_ORIGIN_WAREHOUSE IN_TRANSIT AT_DESTINATION_WAREHOUSE OUT_FOR_DELIVERY \
+DELIVERY_FAILED AT_DESTINATION_WAREHOUSE OUT_FOR_DELIVERY DELIVERED"
+response=$(send GET "/tracking/agent/shipment-historique/$tracking_number" "$agent_token")
+expect_equal "failure reason in the tracking" \
+  "$(jq -r 'map(.failureReason // empty) | join(" ")' <<<"${response%$'\n'*}")" ABSENT
+response=$(send GET "/shipment/agent/$tracking_number" "$agent_token")
+expect_equal "results of the tries" "$(jq -r '.tries | map(.result) | join(" ")' <<<"${response%$'\n'*}")" \
+  "FAILED DELIVERED"

@@ -49,7 +49,7 @@ public class RoundService {
 
     public RoundResponse start(StartRoundRequest request) {
         Dispatcher dispatcher = currentUser.dispatcher();
-        Driver driver = driverResolver.resolve(request.driverId(), DriverType.VAN);
+        Driver driver = driverResolver.resolve(request.driverId(), Set.of(DriverType.VAN));
         return transportStarter.startRound(request.time(), driver, dispatcher);
     }
 

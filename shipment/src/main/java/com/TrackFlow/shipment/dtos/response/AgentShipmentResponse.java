@@ -1,6 +1,7 @@
 package com.TrackFlow.shipment.dtos.response;
 
 import com.TrackFlow.shipment.entities.AgencySnapshot;
+import com.TrackFlow.shipment.entities.DeliveryTry;
 import com.TrackFlow.shipment.entities.Price;
 import com.TrackFlow.shipment.entities.Recipient;
 import com.TrackFlow.shipment.entities.Shipment;
@@ -34,11 +35,13 @@ public record AgentShipmentResponse(
         Instant givenBackAt,
         Instant createdAt,
         Instant updatedAt,
-        List<AgentAction> allowedActions
+        List<AgentAction> allowedActions,
+        List<DeliveryTryResponse> tries
 ) {
 
     /** The allowed actions depend on the agent who reads the shipment, and on the day. */
-    public static AgentShipmentResponse from(Shipment shipment, Agent agent, LocalDate today) {
+    public static AgentShipmentResponse from(Shipment shipment, List<DeliveryTry> tries, Agent agent,
+                                             LocalDate today) {
         return new AgentShipmentResponse(
                 shipment.getTrackingNumber(),
                 shipment.getStatus(),
@@ -58,7 +61,8 @@ public record AgentShipmentResponse(
                 shipment.getGivenBack() == null ? null : shipment.getGivenBack().at(),
                 shipment.getCreatedAt(),
                 shipment.getUpdatedAt(),
-                shipment.allowedActions(agent, today)
+                shipment.allowedActions(agent, today),
+                tries.stream().map(DeliveryTryResponse::from).toList()
         );
     }
 }

@@ -48,6 +48,7 @@ public class ShipmentEventConsumer {
                 .cityCode(event.cityCode())
                 .changedByName(event.changedByName())
                 .occurredAt(event.occurredAt())
+                .failureReason(event.failureReason())
                 .build());
     }
 }

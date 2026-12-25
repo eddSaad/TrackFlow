@@ -9,13 +9,14 @@ public record NextStep(NextStepType type, AgencySnapshot target) {
 
     public static final NextStep NONE = new NextStep(NextStepType.NONE, null);
 
-    public static NextStep of(ShipmentStatus status, Location location, DeliveryMode mode,
+    public static NextStep of(ShipmentStatus status, Location location, DeliveryMode mode, boolean goesToAgency,
                               AgencySnapshot origin, AgencySnapshot destination) {
         AgencySnapshot target = targetOf(status, origin, destination);
         NextStepType type = switch (location.type()) {
-            case ON_ROAD -> NextStepType.NONE;
+            case ON_ROAD, HOME -> NextStepType.NONE;
             case AGENCY -> atAgency(status, location.isAgency(target.agencyId()));
-            case WAREHOUSE -> atWarehouse(status, mode, location.cityCode().equals(target.cityCode()));
+            case WAREHOUSE -> atWarehouse(status, mode == DeliveryMode.HOME && !goesToAgency,
+                    location.cityCode().equals(target.cityCode()));
         };
         return type == NextStepType.NONE ? NONE : new NextStep(type, target);
     }
@@ -35,14 +36,14 @@ public record NextStep(NextStepType type, AgencySnapshot target) {
         };
     }
 
-    private static NextStepType atWarehouse(ShipmentStatus status, DeliveryMode mode, boolean inTargetCity) {
+    private static NextStepType atWarehouse(ShipmentStatus status, boolean toHome, boolean inTargetCity) {
         if (status == ShipmentStatus.DELIVERED) {
             return NextStepType.NONE;
         }
         if (!inTargetCity) {
             return NextStepType.TRIP;
         }
-        return mode == DeliveryMode.HOME && !goesBack(status) ? NextStepType.HOME_DELIVERY : NextStepType.ROUND;
+        return toHome && !goesBack(status) ? NextStepType.HOME_DELIVERY : NextStepType.ROUND;
     }
 
     private static boolean goesBack(ShipmentStatus status) {

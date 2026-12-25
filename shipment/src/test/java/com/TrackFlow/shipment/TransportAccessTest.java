@@ -17,10 +17,11 @@ import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-class TransportAccessTest extends TransportIntegrationTest {
+class TransportAccessTest extends HomeDeliveryIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"AGENT", "DELIVERY_PERSON", "CUSTOMER", "ADMIN"})
@@ -34,10 +35,16 @@ class TransportAccessTest extends TransportIntegrationTest {
         assertForbidden(role, agencyRequests());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"AGENT", "DISPATCHER", "CUSTOMER", "ADMIN"})
+    void driverUrls_areRefusedToOtherRoles(String role) throws Exception {
+        assertForbidden(role, driverRequests());
+    }
+
     @Test
     void newUrls_areRefusedWithoutToken() throws Exception {
-        for (MockHttpServletRequestBuilder request : Stream.concat(
-                dispatchRequests().stream(), agencyRequests().stream()).toList()) {
+        for (MockHttpServletRequestBuilder request : Stream.of(dispatchRequests(), agencyRequests(), driverRequests())
+                .flatMap(List::stream).toList()) {
             mockMvc.perform(request).andExpect(status().isUnauthorized());
         }
     }
@@ -91,7 +98,12 @@ class TransportAccessTest extends TransportIntegrationTest {
                 json(DISPATCH_API + "/rounds", "{\"time\":\"12:00\",\"driverId\":\"" + VAN + "\"}"),
                 json(DISPATCH_API + "/trips", "{\"destinationCityCode\":\"CAS\",\"driverId\":\"" + TRUCK
                         + "\",\"trackingNumbers\":[\"TF-1\"]}"),
-                json(DISPATCH_API + "/arrivals/" + UUID.randomUUID(), "{\"trackingNumbers\":[]}"));
+                json(DISPATCH_API + "/arrivals/" + UUID.randomUUID(), "{\"trackingNumbers\":[]}"),
+                get(HOMES), get(HOMES + "/returns"),
+                json(HOMES + "/give", "{\"driverId\":\"" + VAN + "\",\"trackingNumbers\":[\"TF-1\"]}"),
+                json(HOMES + "/returns", "{\"driverId\":\"" + VAN + "\",\"trackingNumbers\":[\"TF-1\"]}"),
+                put(HOMES + "/TF-1/address").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"streetAddress\":\"14 rue Neuve\"}"));
     }
 
     private static List<MockHttpServletRequestBuilder> agencyRequests() {
@@ -102,6 +114,13 @@ class TransportAccessTest extends TransportIntegrationTest {
                 post(AGENT_API + "/TF-1/hand-over"),
                 post(AGENT_API + "/TF-1/send-back"),
                 post(AGENT_API + "/TF-1/give-back"));
+    }
+
+    private static List<MockHttpServletRequestBuilder> driverRequests() {
+        return List.of(get(DELIVERIES), get(DRIVER_API + "/transport"),
+                json(DELIVERIES + "/take", "{\"trackingNumbers\":[\"TF-1\"]}"),
+                json(DELIVERIES + "/TF-1/delivered", "{\"receivedBy\":\"RECIPIENT\"}"),
+                json(DELIVERIES + "/TF-1/failed", "{\"reason\":\"ABSENT\"}"));
     }
 
     private static MockHttpServletRequestBuilder json(String url, String body) {

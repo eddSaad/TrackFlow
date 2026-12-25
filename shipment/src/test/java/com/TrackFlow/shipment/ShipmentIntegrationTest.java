@@ -102,6 +102,7 @@ abstract class ShipmentIntegrationTest {
     @BeforeEach
     void prepareDatabaseAndServices() {
         clock.set(LocalDateTime.of(2026, 12, 23, 14, 0));
+        jdbcTemplate.update("DELETE FROM delivery_try");
         jdbcTemplate.update("DELETE FROM recipient_call");
         jdbcTemplate.update("DELETE FROM transport_line");
         jdbcTemplate.update("DELETE FROM transport");

@@ -1,8 +1,9 @@
 package com.TrackFlow.shipment;
 
 import com.TrackFlow.shipment.dtos.clients.DriverResponse;
-import com.TrackFlow.shipment.entities.enums.DriverType;
+import com.TrackFlow.shipment.delivery.DeliveryClock;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.List;
@@ -15,10 +16,16 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Two people act at the same moment: one succeeds, the other gets 409. */
-class SimultaneousRequestsTest extends TransportIntegrationTest {
+class SimultaneousRequestsTest extends HomeDeliveryIntegrationTest {
+
+    @MockitoSpyBean
+    private DeliveryClock deliveryClock;
 
     @Test
     void sameParcelHandedOverTwice() throws Exception {
@@ -70,6 +77,96 @@ class SimultaneousRequestsTest extends TransportIntegrationTest {
         assertThat(count("SELECT COUNT(*) FROM transport")).isEqualTo(1);
     }
 
+    @Test
+    void sameParcelGivenToTwoDrivers() throws Exception {
+        String parcel = homeParcelInTheWarehouse();
+        bothDriversAreCheckedFirst();
+
+        assertOneAccepted(204,
+                () -> giveHome(MARRAKECH, MOTORBIKE, parcel),
+                () -> giveHome(MARRAKECH, OTHER_MOTORBIKE, parcel));
+
+        assertThat(count("SELECT COUNT(*) FROM delivery_try")).isEqualTo(1);
+    }
+
+    @Test
+    void sameParcelDeliveredTwice() throws Exception {
+        String parcel = homeParcelInTheWarehouse();
+        goOut(MARRAKECH, parcel);
+        bothReadTheParcelBeforeTheFirstSave();
+
+        assertOneAccepted(204, () -> deliver(MOUNIR, parcel), () -> deliver(MOUNIR, parcel));
+
+        assertThat(history(parcel)).filteredOn(line -> line.startsWith("DELIVERED")).hasSize(1);
+    }
+
+    @Test
+    void driverChangedWhileTheFirstDriverTakesTheParcel() throws Exception {
+        String parcel = homeParcelInTheWarehouse();
+        giveHome(MARRAKECH, MOTORBIKE, parcel).andExpect(status().isNoContent());
+        beforeTheNextSave(() -> giveHome(MARRAKECH, OTHER_MOTORBIKE, parcel).andExpect(status().isNoContent()));
+
+        take(MOUNIR, parcel).andExpect(status().isConflict());
+
+        assertPlace(parcel, "AT_ORIGIN_WAREHOUSE", "WAREHOUSE", "MAR");
+        getAs(MINA, DELIVERIES).andExpect(jsonPath("$.toTake[0].trackingNumber").value(parcel));
+    }
+
+    @Test
+    void parcelTakenWhileTheDispatcherChangesTheDriver() throws Exception {
+        String parcel = homeParcelInTheWarehouse();
+        giveHome(MARRAKECH, MOTORBIKE, parcel).andExpect(status().isNoContent());
+        // The clock is read after the parcel and its open try
+        doAnswer(call -> {
+            doCallRealMethod().when(deliveryClock).instant();
+            inAnotherThread(() -> take(MOUNIR, parcel).andExpect(status().isNoContent()));
+            return call.callRealMethod();
+        }).when(deliveryClock).instant();
+
+        giveHome(MARRAKECH, OTHER_MOTORBIKE, parcel).andExpect(status().isConflict());
+
+        assertPlace(parcel, "OUT_FOR_DELIVERY", "ON_ROAD", "MAR");
+        getAs(MOUNIR, DELIVERIES).andExpect(jsonPath("$.toDeliver[0].trackingNumber").value(parcel));
+    }
+
+    @Test
+    void parcelCanceledWhileTheDriverTakesIt() throws Exception {
+        String parcel = homeParcelInTheWarehouse();
+        giveHome(MARRAKECH, MOTORBIKE, parcel).andExpect(status().isNoContent());
+        beforeTheNextSave(() -> act(SARA, parcel, "cancel").andExpect(status().isOk()));
+
+        take(MOUNIR, parcel).andExpect(status().isConflict());
+
+        assertPlace(parcel, "CANCELED", "WAREHOUSE", "MAR");
+        assertThat(count("SELECT COUNT(*) FROM delivery_try WHERE taken_at IS NOT NULL")).isZero();
+    }
+
+    @Test
+    void parcelTakenWhileTheAgentCancelsIt() throws Exception {
+        String parcel = homeParcelInTheWarehouse();
+        giveHome(MARRAKECH, MOTORBIKE, parcel).andExpect(status().isNoContent());
+        beforeTheNextSave(() -> take(MOUNIR, parcel).andExpect(status().isNoContent()));
+
+        act(SARA, parcel, "cancel").andExpect(status().isConflict());
+
+        assertPlace(parcel, "OUT_FOR_DELIVERY", "ON_ROAD", "MAR");
+    }
+
+    /** The next request has read the parcel but not saved it when the other one is done. */
+    private void beforeTheNextSave(Callable<ResultActions> other) {
+        doAnswer(call -> {
+            doCallRealMethod().when(shipmentOutbox).addStatusChanged(any());
+            inAnotherThread(other);
+            return call.callRealMethod();
+        }).when(shipmentOutbox).addStatusChanged(any());
+    }
+
+    private static void inAnotherThread(Callable<ResultActions> request) throws Exception {
+        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
+            executor.submit(request).get(10, TimeUnit.SECONDS);
+        }
+    }
+
     private void bothReadTheParcelBeforeTheFirstSave() {
         CyclicBarrier bothRead = new CyclicBarrier(2);
         doAnswer(call -> {
@@ -79,9 +176,9 @@ class SimultaneousRequestsTest extends TransportIntegrationTest {
     }
 
     private void bothDriversAreCheckedFirst() {
-        List<DriverResponse> drivers = identityClient.getDrivers(DriverType.VAN);
+        List<DriverResponse> drivers = identityClient.getDrivers();
         CyclicBarrier bothChecked = new CyclicBarrier(2);
-        when(identityClient.getDrivers(DriverType.VAN)).thenAnswer(call -> {
+        when(identityClient.getDrivers()).thenAnswer(call -> {
             bothChecked.await(10, TimeUnit.SECONDS);
             return drivers;
         });

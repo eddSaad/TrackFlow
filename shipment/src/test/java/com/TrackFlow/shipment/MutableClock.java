@@ -1,6 +1,7 @@
 package com.TrackFlow.shipment;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -14,6 +15,10 @@ class MutableClock extends Clock {
 
     void set(LocalDateTime moment) {
         instant = moment.atZone(CASABLANCA).toInstant();
+    }
+
+    void forward(Duration duration) {
+        instant = instant.plus(duration);
     }
 
     @Override

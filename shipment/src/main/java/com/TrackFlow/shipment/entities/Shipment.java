@@ -1,13 +1,17 @@
 package com.TrackFlow.shipment.entities;
 
+import com.TrackFlow.shipment.entities.enums.AfterFailure;
 import com.TrackFlow.shipment.entities.enums.AgentAction;
 import com.TrackFlow.shipment.entities.enums.DeliveryMode;
+import com.TrackFlow.shipment.entities.enums.FailureReason;
 import com.TrackFlow.shipment.entities.enums.LocationType;
 import com.TrackFlow.shipment.entities.enums.MoveReason;
 import com.TrackFlow.shipment.entities.enums.NextStepType;
 import com.TrackFlow.shipment.entities.enums.ShipmentStatus;
 import com.TrackFlow.shipment.exceptions.exceptons.InvalidStatusTransitionException;
+import com.TrackFlow.shipment.exceptions.exceptons.ShipmentConflictException;
 import com.TrackFlow.shipment.security.Agent;
+import com.TrackFlow.shipment.security.Dispatcher;
 import com.TrackFlow.shipment.security.Employee;
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.CascadeType;
@@ -106,6 +110,27 @@ public class Shipment {
     /** Only for a HOME delivery. */
     private String streetAddress;
 
+    /** After a wrong address, until the dispatcher corrects it. */
+    @Column(nullable = false)
+    private boolean addressToCorrect;
+
+    /** Null when the address was never corrected. */
+    @Embedded
+    private AddressCorrection addressCorrection;
+
+    /** Failed home deliveries that count. */
+    @Column(nullable = false)
+    private int failedTries;
+
+    /** A HOME parcel that the recipient will collect at the agency. */
+    @Column(nullable = false)
+    private boolean goesToAgency;
+
+    /** Null when no home delivery failed. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private FailureReason lastFailureReason;
+
     @Column(nullable = false, precision = 5, scale = 2)
     private BigDecimal weightKg;
 
@@ -138,7 +163,7 @@ public class Shipment {
 
     public NextStep nextStep() {
         return givenBack == null
-                ? NextStep.of(status, location, deliveryMode, origin, destination)
+                ? nextStepAt(status, location)
                 : NextStep.NONE;
     }
 
@@ -149,7 +174,15 @@ public class Shipment {
 
     /** The next step if the parcel on the road arrived at the warehouse of this city. */
     public NextStep nextStepAfterArrival(String cityCode) {
-        return NextStep.of(status.atWarehouse(), Location.atWarehouse(cityCode), deliveryMode, origin, destination);
+        return nextStepAt(statusAtWarehouse(), Location.atWarehouse(cityCode));
+    }
+
+    /** Only for a parcel with a failed home delivery. */
+    public AfterFailure afterFailure() {
+        if (lastFailureReason == FailureReason.REFUSED) {
+            return AfterFailure.SENDER;
+        }
+        return goesToAgency ? AfterFailure.AGENCY : AfterFailure.TRY_AGAIN;
     }
 
     /** The agency where the parcel is, for the AGENCY location only. */
@@ -210,7 +243,7 @@ public class Shipment {
     /** The history line is empty when only the location changes. */
     public Optional<ShipmentStatusHistory> arriveAtWarehouse(String cityCode, Employee employee, Instant now) {
         location = Location.atWarehouse(cityCode);
-        return changeStatus(status.atWarehouse(), StatusChange.atWarehouse(cityCode, employee, now));
+        return changeStatus(statusAtWarehouse(), StatusChange.atWarehouse(cityCode, employee, now));
     }
 
     /** The history line is empty when only the location changes. */
@@ -223,6 +256,41 @@ public class Shipment {
             lastDayToCollect = lastDay;
         }
         return line;
+    }
+
+    public ShipmentStatusHistory leaveForDelivery(Employee driver, Instant now) {
+        location = Location.onRoad(location.cityCode());
+        return moveTo(ShipmentStatus.OUT_FOR_DELIVERY, StatusChange.onRoad(location.cityCode(), driver, now));
+    }
+
+    public ShipmentStatusHistory deliverAtHome(Employee driver, Instant now) {
+        location = Location.atHome(location.cityCode());
+        return moveTo(ShipmentStatus.DELIVERED, StatusChange.atHome(location.cityCode(), driver, now, null));
+    }
+
+    /** The driver keeps the parcel until the dispatcher confirms it at the warehouse. */
+    public ShipmentStatusHistory failDelivery(FailureReason reason, int maxTries, Employee driver, Instant now) {
+        ShipmentStatusHistory line = moveTo(ShipmentStatus.DELIVERY_FAILED,
+                StatusChange.atHome(location.cityCode(), driver, now, reason));
+        lastFailureReason = reason;
+        if (reason.isCountedAsTry()) {
+            failedTries++;
+        }
+        goesToAgency = reason == FailureReason.PREFERS_AGENCY || failedTries >= maxTries;
+        addressToCorrect = reason == FailureReason.WRONG_ADDRESS && !goesToAgency;
+        return line;
+    }
+
+    public void correctAddress(String newStreetAddress, Dispatcher dispatcher, Instant now) {
+        if (!destination.cityCode().equals(dispatcher.cityCode())) {
+            throw new AccessDeniedException("The recipient is in another city");
+        }
+        if (!addressToCorrect) {
+            throw new ShipmentConflictException("The address of this parcel is not to correct");
+        }
+        streetAddress = newStreetAddress;
+        addressToCorrect = false;
+        addressCorrection = new AddressCorrection(now, dispatcher.id(), dispatcher.name());
     }
 
     public ShipmentStatusHistory handOver(Agent agent, Instant now) {
@@ -268,6 +336,16 @@ public class Shipment {
 
     private boolean isReadyAtAgencyOf(Agent agent) {
         return status == ShipmentStatus.READY_TO_COLLECT && location.isAgency(agent.agencyId());
+    }
+
+    private NextStep nextStepAt(ShipmentStatus atStatus, Location atLocation) {
+        return NextStep.of(atStatus, atLocation, deliveryMode, goesToAgency, origin, destination);
+    }
+
+    /** A refused parcel goes back to its sender. */
+    private ShipmentStatus statusAtWarehouse() {
+        boolean refused = status == ShipmentStatus.DELIVERY_FAILED && lastFailureReason == FailureReason.REFUSED;
+        return refused ? ShipmentStatus.RETURNING : status.atWarehouse();
     }
 
     private Optional<ShipmentStatusHistory> changeStatus(ShipmentStatus next, StatusChange change) {

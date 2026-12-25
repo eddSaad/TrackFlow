@@ -1,7 +1,6 @@
 package com.TrackFlow.shipment;
 
 import com.TrackFlow.shipment.clients.IdentityClient;
-import com.TrackFlow.shipment.entities.enums.DriverType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -16,6 +15,8 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -207,6 +208,7 @@ class DispatchApiTest extends TransportIntegrationTest {
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(content().json("""
                         [{"id":"%s","type":"ROUND","state":"ON_ROAD","startCityCode":"MAR",
+                          "scheduledAt":"2026-12-23T17:00:00",
                           "driver":{"name":"Vera Van"}}]""".formatted(round)))
                 .andExpect(jsonPath("$[0].parcels[?(@.trackingNumber == '%s')].agencyName", pickedUp)
                         .value("Agence Guéliz"))
@@ -226,6 +228,7 @@ class DispatchApiTest extends TransportIntegrationTest {
 
         assertPlace(missing, "IN_TRANSIT", "ON_ROAD", "CAS");
         getAs(CASABLANCA, ARRIVALS)
+                .andExpect(jsonPath("$[0].scheduledAt").value(nullValue()))
                 .andExpect(jsonPath("$[0].state").value("BACK"))
                 .andExpect(jsonPath("$[0].driver.name").value("Tarik Truck"))
                 .andExpect(jsonPath("$[0].parcels[*].trackingNumber", contains(missing)))
@@ -296,14 +299,17 @@ class DispatchApiTest extends TransportIntegrationTest {
     @Test
     void identityUnavailable_returns503_andSavesNothing() throws Exception {
         String parcel = parcelInTheWarehouse(MAARIF);
-        when(identityClient.getDrivers(DriverType.INTERCITY)).thenThrow(answer(503, IdentityClient.class, "identity"));
-        when(identityClient.getDrivers(DriverType.VAN)).thenThrow(noAnswer(IdentityClient.class, "identity"));
+        reset(identityClient);
+        when(identityClient.getDrivers()).thenThrow(answer(503, IdentityClient.class, "identity"));
 
         assertRefused(503, startTrip(MARRAKECH, "CAS", TRUCK, parcel)
                 .andExpect(jsonPath("$.message").value("Identity service unavailable")));
+        verify(identityClient, times(3)).getDrivers();
+
+        reset(identityClient);
+        when(identityClient.getDrivers()).thenThrow(noAnswer(IdentityClient.class, "identity"));
         assertRefused(503, startRound(MARRAKECH, "17:00", VAN));
 
-        verify(identityClient, times(3)).getDrivers(DriverType.INTERCITY);
         assertPlace(parcel, "AT_ORIGIN_WAREHOUSE", "WAREHOUSE", "MAR");
     }
 

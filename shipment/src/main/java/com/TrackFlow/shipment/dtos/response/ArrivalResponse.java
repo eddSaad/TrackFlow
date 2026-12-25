@@ -9,15 +9,20 @@ import com.TrackFlow.shipment.entities.enums.TransportType;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
-/** A transport with the parcels that must still be confirmed at the warehouse. */
+/**
+ * A transport with the parcels that must still be confirmed at the warehouse.
+ * The planned day and time are only for a round.
+ */
 public record ArrivalResponse(
         UUID id,
         TransportType type,
         TransportState state,
         String startCityCode,
+        LocalDateTime scheduledAt,
         Instant departure,
         DriverResponse driver,
         List<Parcel> parcels
@@ -43,7 +48,8 @@ public record ArrivalResponse(
 
     public static ArrivalResponse from(Transport transport, List<TransportLine> lines) {
         return new ArrivalResponse(transport.getId(), transport.getType(), transport.state(),
-                transport.getStartCityCode(), transport.getDeparture(), DriverResponse.of(transport),
+                transport.getStartCityCode(), transport.getScheduledAt(), transport.getDeparture(),
+                DriverResponse.of(transport),
                 lines.stream().map(line -> Parcel.from(line, transport.arrivalCityCode())).toList());
     }
 }

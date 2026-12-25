@@ -1,5 +1,6 @@
 package com.TrackFlow.tracking.events;
 
+import com.TrackFlow.tracking.entities.enums.FailureReason;
 import com.TrackFlow.tracking.entities.enums.PlaceType;
 import com.TrackFlow.tracking.entities.enums.ShipmentStatus;
 
@@ -16,6 +17,7 @@ public record ShipmentStatusChangedEvent(
         String place,
         String cityCode,
         String changedByName,
-        Instant occurredAt
+        Instant occurredAt,
+        FailureReason failureReason
 ) {
 }

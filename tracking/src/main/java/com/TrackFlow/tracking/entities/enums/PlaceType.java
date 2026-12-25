@@ -4,5 +4,7 @@ package com.TrackFlow.tracking.entities.enums;
 public enum PlaceType {
     AGENCY,
     WAREHOUSE,
-    ROAD
+    ROAD,
+    /** At the address of the recipient. */
+    HOME
 }

@@ -1,6 +1,7 @@
 package com.TrackFlow.tracking.entities;
 
 
+import com.TrackFlow.tracking.entities.enums.FailureReason;
 import com.TrackFlow.tracking.entities.enums.PlaceType;
 import com.TrackFlow.tracking.entities.enums.ShipmentStatus;
 import lombok.AllArgsConstructor;
@@ -33,4 +34,7 @@ public class TrackingEvent {
     private String cityCode;
     private String changedByName;
     private Instant occurredAt;
+    /** Only for DELIVERY_FAILED. */
+    @Field(write = Field.Write.NON_NULL)
+    private FailureReason failureReason;
 }

@@ -1,6 +1,7 @@
 package com.TrackFlow.tracking;
 
 import com.TrackFlow.tracking.entities.TrackingEvent;
+import com.TrackFlow.tracking.entities.enums.FailureReason;
 import com.TrackFlow.tracking.entities.enums.PlaceType;
 import com.TrackFlow.tracking.entities.enums.ShipmentStatus;
 import com.TrackFlow.tracking.events.ShipmentCreatedEvent;
@@ -8,6 +9,7 @@ import com.TrackFlow.tracking.events.ShipmentStatusChangedEvent;
 import com.TrackFlow.tracking.repository.TrackingEventRepository;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,6 +24,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.utility.DockerImageName;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -67,7 +70,7 @@ class ShipmentEventConsumerIT {
     private ShipmentStatusChangedEvent changed(UUID eventId, String trackingNumber, UUID customerId) {
         return new ShipmentStatusChangedEvent(eventId, trackingNumber, customerId,
                 ShipmentStatus.RECEIVED_AT_AGENCY, ShipmentStatus.CANCELED,
-                PlaceType.AGENCY, "Agence Guéliz", "MAR", "Sara Agent", Instant.now());
+                PlaceType.AGENCY, "Agence Guéliz", "MAR", "Sara Agent", Instant.now(), null);
     }
 
     @Test
@@ -104,6 +107,28 @@ class ShipmentEventConsumerIT {
             assertThat(saved.getPreviousStatus()).isEqualTo(ShipmentStatus.RECEIVED_AT_AGENCY);
             assertThat(saved.getNewStatus()).isEqualTo(ShipmentStatus.CANCELED);
             assertThat(saved.getChangedByName()).isEqualTo("Sara Agent");
+            assertThat(saved.getFailureReason()).isNull();
+        });
+    }
+
+    @Test
+    void failedHomeDelivery_isStoredWithItsReason() {
+        UUID eventId = UUID.randomUUID();
+        // The JSON of the shipment service, not the class of this service
+        String json = """
+                {"eventId":"%s","trackingNumber":"TF-IT-6","customerId":"%s",
+                 "previousStatus":"OUT_FOR_DELIVERY","newStatus":"DELIVERY_FAILED","placeType":"HOME","place":null,
+                 "cityCode":"CAS","changedByName":"Mounir Motorbike","occurredAt":"2026-12-23T14:00:00Z",
+                 "failureReason":"WRONG_ADDRESS"}""".formatted(eventId, UUID.randomUUID());
+
+        kafkaTemplate.send(new ProducerRecord<>("shipment.status-changed", "TF-IT-6", new ObjectMapper().readTree(json)));
+
+        await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> {
+            assertThat(repository.findById(eventId)).isPresent();
+            TrackingEvent saved = repository.findById(eventId).orElseThrow();
+            assertThat(saved.getPlaceType()).isEqualTo(PlaceType.HOME);
+            assertThat(saved.getPlace()).isNull();
+            assertThat(saved.getFailureReason()).isEqualTo(FailureReason.WRONG_ADDRESS);
         });
     }
 

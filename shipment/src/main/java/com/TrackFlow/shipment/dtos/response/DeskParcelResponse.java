@@ -12,26 +12,23 @@ public record DeskParcelResponse(
         BigDecimal weightKg,
         MoveReason reason,
         DeliveryMode deliveryMode,
-        Person person,
+        PersonResponse person,
         TargetAgencyResponse target
 ) {
 
-    public record Person(String name, String phone) {
-    }
-
     /** The sender brought the parcel, or takes it back. */
     public static DeskParcelResponse withSender(Shipment shipment) {
-        return from(shipment, new Person(shipment.getSenderName(), shipment.getSenderPhone()));
+        return from(shipment, PersonResponse.senderOf(shipment));
     }
 
     /** The recipient, or the sender when the parcel goes back. */
     public static DeskParcelResponse withCollector(Shipment shipment) {
         return shipment.moveReason() == MoveReason.DELIVERY
-                ? from(shipment, new Person(shipment.getRecipient().name(), shipment.getRecipient().phone()))
+                ? from(shipment, PersonResponse.recipientOf(shipment))
                 : withSender(shipment);
     }
 
-    private static DeskParcelResponse from(Shipment shipment, Person person) {
+    private static DeskParcelResponse from(Shipment shipment, PersonResponse person) {
         return new DeskParcelResponse(shipment.getTrackingNumber(), shipment.getWeightKg(), shipment.moveReason(),
                 shipment.getDeliveryMode(), person, TargetAgencyResponse.of(shipment));
     }

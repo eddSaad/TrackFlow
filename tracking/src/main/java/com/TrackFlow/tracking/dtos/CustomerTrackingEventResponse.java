@@ -1,6 +1,7 @@
 package com.TrackFlow.tracking.dtos;
 
 import com.TrackFlow.tracking.entities.TrackingEvent;
+import com.TrackFlow.tracking.entities.enums.FailureReason;
 import com.TrackFlow.tracking.entities.enums.PlaceType;
 import com.TrackFlow.tracking.entities.enums.ShipmentStatus;
 
@@ -12,12 +13,14 @@ public record CustomerTrackingEventResponse(
         ShipmentStatus newStatus,
         PlaceType placeType,
         String cityCode,
-        Instant occurredAt
+        Instant occurredAt,
+        FailureReason failureReason
 ) {
 
     public static CustomerTrackingEventResponse from(TrackingEvent event) {
         return new CustomerTrackingEventResponse(
                 event.getPreviousStatus(), event.getNewStatus(),
-                event.getPlaceType(), event.getCityCode(), event.getOccurredAt());
+                event.getPlaceType(), event.getCityCode(), event.getOccurredAt(),
+                event.getFailureReason());
     }
 }

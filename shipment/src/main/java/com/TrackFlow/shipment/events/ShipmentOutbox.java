@@ -35,7 +35,8 @@ public class ShipmentOutbox {
         save(shipment, "SHIPMENT_STATUS_CHANGED", new ShipmentStatusChangedEvent(
                 UUID.randomUUID(), shipment.getTrackingNumber(), shipment.getCustomerId(),
                 line.getFromStatus(), line.getToStatus(),
-                change.placeType(), change.place(), change.cityCode(), change.changedByName(), change.changedAt()));
+                change.placeType(), change.place(), change.cityCode(), change.changedByName(), change.changedAt(),
+                change.failureReason()));
         log.info("Shipment {} status changed: {} -> {}",
                 shipment.getTrackingNumber(), line.getFromStatus(), line.getToStatus());
     }

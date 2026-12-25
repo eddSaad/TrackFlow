@@ -1,10 +1,12 @@
 package com.TrackFlow.shipment.services.implementations;
 
 import com.TrackFlow.shipment.delivery.DeliveryClock;
+import com.TrackFlow.shipment.entities.DeliveryTry;
 import com.TrackFlow.shipment.entities.Shipment;
 import com.TrackFlow.shipment.entities.ShipmentStatusHistory;
 import com.TrackFlow.shipment.events.ShipmentOutbox;
 import com.TrackFlow.shipment.exceptions.exceptons.ShipmentNotFoundException;
+import com.TrackFlow.shipment.repositories.DeliveryTryRepository;
 import com.TrackFlow.shipment.repositories.ShipmentRepository;
 import com.TrackFlow.shipment.security.Agent;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,7 @@ import java.util.function.Function;
 public class ShipmentWriter {
 
     private final ShipmentRepository shipmentRepository;
+    private final DeliveryTryRepository deliveryTryRepository;
     private final ShipmentOutbox shipmentOutbox;
     private final DeliveryClock clock;
 
@@ -32,9 +35,12 @@ public class ShipmentWriter {
         return saved;
     }
 
+    /** Also ends the home delivery that a driver has not started yet. */
     @Transactional
     public Shipment cancel(String trackingNumber, Agent agent) {
-        return changeStatus(trackingNumber, shipment -> shipment.cancel(agent, clock.instant()));
+        Shipment shipment = changeStatus(trackingNumber, parcel -> parcel.cancel(agent, clock.instant()));
+        deliveryTryRepository.findByOpenTrackingNumber(trackingNumber).ifPresent(DeliveryTry::close);
+        return shipment;
     }
 
     @Transactional

@@ -4,8 +4,8 @@ import com.TrackFlow.shipment.delivery.DeliveryClock;
 import com.TrackFlow.shipment.dtos.requests.StartTripRequest;
 import com.TrackFlow.shipment.dtos.response.TripParcelResponse;
 import com.TrackFlow.shipment.dtos.response.TripResponse;
-import com.TrackFlow.shipment.dtos.response.TripsResponse.Destination;
 import com.TrackFlow.shipment.dtos.response.TripsResponse;
+import com.TrackFlow.shipment.dtos.response.TripsResponse.Destination;
 import com.TrackFlow.shipment.entities.Driver;
 import com.TrackFlow.shipment.entities.Shipment;
 import com.TrackFlow.shipment.entities.Transport;
@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
@@ -45,7 +46,7 @@ public class TripService {
 
     public TripResponse start(StartTripRequest request) {
         Dispatcher dispatcher = currentUser.dispatcher();
-        Driver driver = driverResolver.resolve(request.driverId(), DriverType.INTERCITY);
+        Driver driver = driverResolver.resolve(request.driverId(), Set.of(DriverType.INTERCITY));
         return transportStarter.startTrip(
                 request.destinationCityCode(), request.trackingNumbers(), driver, dispatcher);
     }

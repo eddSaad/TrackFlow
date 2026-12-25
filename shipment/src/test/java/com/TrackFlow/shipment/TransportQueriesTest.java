@@ -1,11 +1,6 @@
 package com.TrackFlow.shipment;
 
-import jakarta.persistence.EntityManagerFactory;
-import org.hibernate.SessionFactory;
-import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,9 +10,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /** The number of queries of a list does not depend on the number of parcels. */
 class TransportQueriesTest extends TransportIntegrationTest {
-
-    @Autowired
-    private EntityManagerFactory entityManagerFactory;
 
     @Test
     void lists_needAsManyQueriesForOneParcelAsForFour() throws Exception {
@@ -58,15 +50,5 @@ class TransportQueriesTest extends TransportIntegrationTest {
                 countQueries(MARRAKECH, DISPATCH_API + "/arrivals"),
                 countQueries(SARA, DESK_API),
                 countQueries(AGENT_OF_DAOUDIATE, DESK_API));
-    }
-
-    private long countQueries(JwtRequestPostProcessor user, String url) throws Exception {
-        Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
-        statistics.setStatisticsEnabled(true);
-        statistics.clear();
-        getAs(user, url).andExpect(status().isOk());
-        long queries = statistics.getPrepareStatementCount();
-        statistics.setStatisticsEnabled(false);
-        return queries;
     }
 }

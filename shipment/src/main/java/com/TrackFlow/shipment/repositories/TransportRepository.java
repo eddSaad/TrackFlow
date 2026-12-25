@@ -22,6 +22,8 @@ public interface TransportRepository extends JpaRepository<Transport, UUID> {
 
     boolean existsByDriverOnRoadId(UUID driverId);
 
+    Optional<Transport> findByDriverOnRoadId(UUID driverId);
+
     List<Transport> findByTypeAndStartCityCodeAndDepartureGreaterThanEqualOrderByDeparture(
             TransportType type, String startCityCode, Instant since);
 

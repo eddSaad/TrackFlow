@@ -2,7 +2,9 @@ package com.TrackFlow.shipment.repositories;
 
 import com.TrackFlow.shipment.entities.Shipment;
 import com.TrackFlow.shipment.entities.enums.LocationType;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
@@ -20,6 +22,13 @@ public interface ShipmentRepository extends JpaRepository<Shipment, String> {
     // Always in the same order, so that two simultaneous requests cannot block each other
 
     List<Shipment> findByTrackingNumberInOrderByTrackingNumber(Collection<String> trackingNumbers);
+
+    /**
+     * For a change around a parcel that does not change the parcel itself: its new version makes
+     * a simultaneous change of the parcel fail.
+     */
+    @Lock(LockModeType.OPTIMISTIC_FORCE_INCREMENT)
+    List<Shipment> findWithNewVersionByTrackingNumberInOrderByTrackingNumber(Collection<String> trackingNumbers);
 
     List<Shipment> findByLocationTypeAndLocationCityCodeOrderByTrackingNumber(LocationType type, String cityCode);
 
