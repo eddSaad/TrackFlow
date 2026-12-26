@@ -158,7 +158,7 @@ warehouse ──given──▶ driver takes it ──▶ delivered to the recipi
 - The refund is saved in the shipment at the cancel, so new rates never change it.
 - In the answers for the agent, `cancelRefund` is what the sender would get back now (null when `CANCEL` is not allowed), and `settlement` (`type`, `amount`) is what is paid when the parcel is given back, for `CANCELED`, `RETURNING` and `RETURNED`.
 - One event for each amount, in the outbox with the change of the shipment. A refund of 0 has no event. `shipment` never calls `payment`: when `payment` is stopped the agencies still work, and the movements arrive when it starts again.
-- `payment` saves one movement for each event, with the id of the event: a duplicate is ignored. A movement is never updated or deleted. An invalid event goes to `shipment.cash.DLT` at once; after another failure there are 3 more tries, 1 second apart, before the dead-letter topic.
+- `payment` saves one movement for each event, with the id of the event: a duplicate is ignored. A movement is never updated or deleted. An invalid event goes to `shipment.cash.DLT` at once. When the database is unavailable, the event waits: a new try every 5 seconds, without limit, and never the dead-letter topic. After any other failure there are 3 more tries, 1 second apart, before the dead-letter topic.
 - The cash of the day is always the one of the agency of the JWT: `total` = `received` (`SHIPMENT_PAID` and `RETURN_FEE`) - `givenBack` (`REFUND`). The amounts are positive, the type gives the direction.
 - Settings:
 
@@ -168,7 +168,7 @@ warehouse ──given──▶ driver takes it ──▶ delivered to the recipi
   | `payment.time-zone` | `Africa/Casablanca` | Time zone of the cash days |
 
 **Screens** (`frontend`, in English, French and Arabic)
-- Agent, "My agency" (`/agent/desk`): parcels to send, arriving, ready to collect and to give back. On the page of a shipment: hand over, send back, give back, cancel, the calls to the recipient, the tries of a home delivery, and what happens next to the parcel.
+- Agent, "My agency" (`/agent/desk`): parcels to send, arriving, ready to collect and to give back. On the page of a shipment: hand over, send back, give back, cancel, the calls to the recipient, the tries of a home delivery, and what happens next to the parcel. The agent confirms the cash at the creation, and sees what to give or take before a cancel or a return. "Cash of the day" (`/agent/cash`): the movements of a day and what must be in the cash box.
 - Dispatcher (`/dispatcher`): agency rounds, with extra rounds at any time; receive parcels, by scanning or ticking them, also the failed deliveries that each driver brings back; evening trips; home deliveries (`/dispatcher/homes`): give the parcels to a motorbike or van driver, the late ones first, change the driver until the parcel is taken, and correct a wrong address.
 - Driver (`/driver`), made for a phone. What they see depends on their type: a motorbike has the home deliveries, a van has its round and the home deliveries, an intercity driver has the trip. They tick the parcels that they take, then open each one to call, see the map, and save the delivery or the reason of the failure. The round and the trip are to read only: the agencies and the dispatchers confirm the parcels.
 - When a parcel is refused (409), the page names it and offers to reload the list. Nothing was saved.

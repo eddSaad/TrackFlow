@@ -13,6 +13,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -93,28 +94,37 @@ class CashEventConsumerIT {
     }
 
     @Test
-    void databaseFailure_isTriedAgain_thenGoesToTheDeadLetterTopic() {
+    void databaseUnavailable_makesTheEventWait_andNeverGoToTheDeadLetterTopic(CapturedOutput output) {
         UUID eventId = UUID.randomUUID();
-        String event = event(eventId, "TF-IT-4", "SHIPMENT_PAID", "76.00");
-        doThrow(new DataAccessResourceFailureException("database down")).when(repository).existsById(eventId);
+        doThrow(databaseDown(), databaseDown(), databaseDown(), databaseDown(), databaseDown()).doReturn(false)
+                .when(repository).existsById(eventId);
 
-        kafkaTemplate.send(TOPIC, "TF-IT-4", event);
+        kafkaTemplate.send(TOPIC, "TF-IT-4", event(eventId, "TF-IT-4", "SHIPMENT_PAID", "76.00"));
 
-        assertThat(deadLetters("TF-IT-4", Duration.ofSeconds(20))).containsExactly(event);
-        verify(repository, times(4)).existsById(eventId);
-        assertThat(movements("TF-IT-4")).isEmpty();
+        // 5 failures: one more than what the other errors can have
+        await().atMost(Duration.ofSeconds(40)).untilAsserted(() ->
+                assertThat(movements("TF-IT-4")).containsExactly("SHIPMENT_PAID 76.00"));
+        verify(repository, times(6)).existsById(eventId);
+        assertThat(deadLetters("TF-IT-4", Duration.ofSeconds(2))).isEmpty();
+        assertThat(output).contains("Database unavailable, cash event waits: TF-IT-4").doesNotContain("Sara Agent");
     }
 
     @Test
-    void shortDatabaseFailure_isRepairedByTheNextTry() {
+    void otherError_isTriedAgainThreeTimes_thenGoesToTheDeadLetterTopic(CapturedOutput output) {
         UUID eventId = UUID.randomUUID();
-        doThrow(new DataAccessResourceFailureException("database down")).doReturn(false)
-                .when(repository).existsById(eventId);
+        String event = event(eventId, "TF-IT-5", "SHIPMENT_PAID", "76.00");
+        doThrow(new DataIntegrityViolationException("refused")).when(repository).existsById(eventId);
 
-        kafkaTemplate.send(TOPIC, "TF-IT-5", event(eventId, "TF-IT-5", "SHIPMENT_PAID", "76.00"));
+        kafkaTemplate.send(TOPIC, "TF-IT-5", event);
 
-        await().atMost(Duration.ofSeconds(20)).untilAsserted(() ->
-                assertThat(movements("TF-IT-5")).containsExactly("SHIPMENT_PAID 76.00"));
+        assertThat(deadLetters("TF-IT-5", Duration.ofSeconds(20))).containsExactly(event);
+        verify(repository, times(4)).existsById(eventId);
+        assertThat(movements("TF-IT-5")).isEmpty();
+        assertThat(output).doesNotContain("Sara Agent");
+    }
+
+    private static Exception databaseDown() {
+        return new DataAccessResourceFailureException("database down");
     }
 
     private List<String> movements(String trackingNumber) {
