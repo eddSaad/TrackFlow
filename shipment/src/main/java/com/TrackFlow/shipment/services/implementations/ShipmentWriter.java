@@ -6,6 +6,7 @@ import com.TrackFlow.shipment.entities.Shipment;
 import com.TrackFlow.shipment.entities.ShipmentStatusHistory;
 import com.TrackFlow.shipment.events.ShipmentOutbox;
 import com.TrackFlow.shipment.exceptions.exceptons.ShipmentNotFoundException;
+import com.TrackFlow.shipment.pricing.PricingProperties;
 import com.TrackFlow.shipment.repositories.DeliveryTryRepository;
 import com.TrackFlow.shipment.repositories.ShipmentRepository;
 import com.TrackFlow.shipment.security.Agent;
@@ -14,6 +15,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.function.Function;
 
 /** Saves a shipment, its history and its event in one short transaction. No other service is called here. */
@@ -25,6 +28,7 @@ public class ShipmentWriter {
     private final ShipmentRepository shipmentRepository;
     private final DeliveryTryRepository deliveryTryRepository;
     private final ShipmentOutbox shipmentOutbox;
+    private final PricingProperties pricingProperties;
     private final DeliveryClock clock;
 
     @Transactional
@@ -32,13 +36,15 @@ public class ShipmentWriter {
         ShipmentStatusHistory line = shipment.start(agent, clock.instant());
         Shipment saved = shipmentRepository.save(shipment);
         shipmentOutbox.addCreated(line);
+        shipmentOutbox.addCash(shipment, shipment.payment(), agent, line.getChange().changedAt());
         return saved;
     }
 
     /** Also ends the home delivery that a driver has not started yet. */
     @Transactional
-    public Shipment cancel(String trackingNumber, Agent agent) {
-        Shipment shipment = changeStatus(trackingNumber, parcel -> parcel.cancel(agent, clock.instant()));
+    public Shipment cancel(String trackingNumber, BigDecimal refund, Agent agent) {
+        Shipment shipment = changeStatus(trackingNumber, parcel ->
+                parcel.cancel(refund, pricingProperties.warehouseCancelFee(), agent, clock.instant()));
         deliveryTryRepository.findByOpenTrackingNumber(trackingNumber).ifPresent(DeliveryTry::close);
         return shipment;
     }
@@ -53,10 +59,12 @@ public class ShipmentWriter {
         return changeStatus(trackingNumber, shipment -> shipment.sendBack(agent, clock.today(), clock.instant()));
     }
 
+    /** The only moment when a refund or a return fee is paid. */
     @Transactional
-    public Shipment giveBack(String trackingNumber, Agent agent) {
+    public Shipment giveBack(String trackingNumber, BigDecimal amount, Agent agent) {
         Shipment shipment = find(trackingNumber);
-        shipment.giveBack(agent, clock.instant());
+        Instant now = clock.instant();
+        shipmentOutbox.addCash(shipment, shipment.giveBack(amount, agent, now), agent, now);
         log.info("Shipment {} given back to the sender", trackingNumber);
         return shipment;
     }

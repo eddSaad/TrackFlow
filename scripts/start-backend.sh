@@ -14,11 +14,12 @@ TIMEOUT_SECONDS=180
 JAVA_OPTIONS=(-Xmx256m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1)
 
 # In the order of their start
-SERVICES=(discovery identity network notification shipment tracking gateway)
+SERVICES=(discovery identity network notification shipment tracking payment gateway)
 declare -A PORTS=([discovery]=8761 [identity]=8081 [network]=8086 [notification]=8084
-                  [shipment]=8085 [tracking]=8082 [gateway]=8083)
+                  [shipment]=8085 [tracking]=8082 [payment]=8087 [gateway]=8083)
 declare -A CONTAINERS=([identity]="oracle" [network]="oracle" [notification]="mailpit"
-                       [shipment]="oracle kafka" [tracking]="kafka tracking-mongo")
+                       [shipment]="oracle kafka" [tracking]="kafka tracking-mongo"
+                       [payment]="oracle kafka")
 declare -A CONTAINER_PORTS=([oracle]=1521 [kafka]=9092 [tracking-mongo]=27017 [mailpit]=1025)
 
 fail() { echo "FAILED: $1" >&2; exit 1; }

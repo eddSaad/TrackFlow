@@ -142,7 +142,7 @@ class HomeDeliveryPathTest extends HomeDeliveryIntegrationTest {
 
         String trip = startedTrip(CASABLANCA, "MAR", parcel);
         confirm(MARRAKECH, trip, parcel).andExpect(status().isNoContent());
-        assertGivenBackToTheSender(parcel);
+        assertGivenBackToTheSender(parcel, "35");
         assertThat(shipment(parcel)).containsEntry("failed_tries", 0);
     }
 
@@ -153,7 +153,7 @@ class HomeDeliveryPathTest extends HomeDeliveryIntegrationTest {
         failedTry(MARRAKECH, parcel, "REFUSED", "SENDER");
 
         assertPlace(parcel, "RETURNING", "WAREHOUSE", "MAR");
-        assertGivenBackToTheSender(parcel);
+        assertGivenBackToTheSender(parcel, "25");
     }
 
     @Test
@@ -223,7 +223,7 @@ class HomeDeliveryPathTest extends HomeDeliveryIntegrationTest {
         String parcel = homeParcelInTheWarehouse();
         giveHome(MARRAKECH, MOTORBIKE, parcel).andExpect(status().isNoContent());
 
-        act(SARA, parcel, "cancel").andExpect(status().isOk()).andExpect(jsonPath("$.tries", empty()));
+        cancel(SARA, parcel, "25").andExpect(status().isOk()).andExpect(jsonPath("$.tries", empty()));
 
         take(MOUNIR, parcel).andExpect(status().isConflict()).andExpect(jsonPath("$.trackingNumbers", contains(parcel)));
         getAs(MOUNIR, DELIVERIES).andExpect(jsonPath("$.toTake", empty()));
@@ -237,7 +237,7 @@ class HomeDeliveryPathTest extends HomeDeliveryIntegrationTest {
         String parcel = homeParcelInTheWarehouse();
         goOut(MARRAKECH, parcel);
 
-        act(SARA, parcel, "cancel").andExpect(status().isConflict());
+        cancel(SARA, parcel, "25").andExpect(status().isConflict());
 
         deliver(MOUNIR, parcel).andExpect(status().isNoContent());
     }
@@ -257,11 +257,12 @@ class HomeDeliveryPathTest extends HomeDeliveryIntegrationTest {
         giveHome(dispatcher, MOTORBIKE, parcel).andExpect(status().isConflict());
     }
 
-    /** The parcel is at the warehouse of Marrakech. */
-    private void assertGivenBackToTheSender(String parcel) throws Exception {
+    /** The parcel is at the warehouse of Marrakech. The home delivery is not part of the return fee. */
+    private void assertGivenBackToTheSender(String parcel, String returnFee) throws Exception {
         bringTo(MARRAKECH, SARA, "17:00", parcel);
         assertPlace(parcel, "RETURNED", "AGENCY", "MAR");
-        act(SARA, parcel, "give-back").andExpect(status().isOk());
+        giveBack(SARA, parcel, returnFee).andExpect(status().isOk());
+        assertThat(cashEvents(parcel)).contains("RETURN_FEE " + returnFee + ".00").hasSize(2);
     }
 
     private List<String> reasons(String parcel) {

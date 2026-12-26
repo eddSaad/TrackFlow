@@ -14,7 +14,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class PriceCalculatorTest {
 
     private final PriceCalculator calculator = new PriceCalculator(new PricingProperties(
-            new BigDecimal("25"), new BigDecimal("5"), new BigDecimal("3"), new BigDecimal("10"), 300, new BigDecimal("20")));
+            new BigDecimal("25"), new BigDecimal("5"), new BigDecimal("3"), new BigDecimal("10"), 300, new BigDecimal("20"),
+            new BigDecimal("20")));
 
     @ParameterizedTest(name = "{0} km, {1} kg, {2} = {6} MAD")
     @CsvSource({

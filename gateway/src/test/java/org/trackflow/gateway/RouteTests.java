@@ -28,13 +28,13 @@ class RouteTests {
     private JwtDecoder jwtDecoder;
 
     @ParameterizedTest
-    @CsvSource({"/v1/api/network/regions", "/v1/api/staff"})
+    @CsvSource({"/v1/api/network/regions", "/v1/api/staff", "/v1/api/payment/agent/day"})
     void route_withoutToken_returns401(String path) throws Exception {
         assertThat(send(request(path)).statusCode()).isEqualTo(401);
     }
 
     @ParameterizedTest
-    @CsvSource({"/v1/api/network/regions, network", "/v1/api/staff, identity"})
+    @CsvSource({"/v1/api/network/regions, network", "/v1/api/staff, identity", "/v1/api/payment/agent/day, payment"})
     void route_whenServiceIsDown_returnsTheFallback(String path, String service) throws Exception {
         when(jwtDecoder.decode("test")).thenReturn(Jwt.withTokenValue("test")
                 .header("alg", "none").subject("user").claim("roles", List.of("AGENT")).build());

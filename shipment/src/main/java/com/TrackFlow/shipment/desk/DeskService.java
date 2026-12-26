@@ -4,6 +4,7 @@ import com.TrackFlow.shipment.delivery.DeliveryClock;
 import com.TrackFlow.shipment.delivery.DeliveryProperties;
 import com.TrackFlow.shipment.dtos.response.DeskParcelResponse;
 import com.TrackFlow.shipment.dtos.response.DeskResponse.Arriving;
+import com.TrackFlow.shipment.dtos.response.DeskResponse.GiveBack;
 import com.TrackFlow.shipment.dtos.response.DeskResponse.Ready;
 import com.TrackFlow.shipment.dtos.response.DeskResponse.Round;
 import com.TrackFlow.shipment.dtos.response.DeskResponse;
@@ -61,10 +62,11 @@ public class DeskService {
         Map<NextStepType, List<Shipment>> parcels = shipmentRepository.findStoredInAgency(agent.agencyId()).stream()
                 .collect(Collectors.groupingBy(parcel -> parcel.nextStep().type()));
         return new DeskResponse(
-                toParcels(parcels.getOrDefault(NextStepType.TO_WAREHOUSE, List.of())),
+                parcels.getOrDefault(NextStepType.TO_WAREHOUSE, List.of()).stream()
+                        .map(DeskParcelResponse::withSender).toList(),
                 lineRepository.findUnconfirmedToAgency(agent.agencyId()).stream().map(Arriving::from).toList(),
                 toReady(parcels.getOrDefault(NextStepType.COLLECT, List.of())),
-                toParcels(parcels.getOrDefault(NextStepType.GIVE_BACK, List.of())),
+                parcels.getOrDefault(NextStepType.GIVE_BACK, List.of()).stream().map(GiveBack::from).toList(),
                 findRoundsOnRoad(agent.cityCode()));
     }
 
@@ -130,9 +132,5 @@ public class DeskService {
         return parcels.stream()
                 .map(parcel -> Ready.from(parcel, calls.getOrDefault(parcel.getTrackingNumber(), 0)))
                 .toList();
-    }
-
-    private List<DeskParcelResponse> toParcels(List<Shipment> parcels) {
-        return parcels.stream().map(DeskParcelResponse::withSender).toList();
     }
 }

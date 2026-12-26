@@ -6,6 +6,8 @@ import com.TrackFlow.shipment.dtos.response.AgentShipmentResponse;
 import com.TrackFlow.shipment.dtos.response.CustomerShipmentResponse;
 import com.TrackFlow.shipment.dtos.response.QuoteResponse;
 
+import java.math.BigDecimal;
+
 public interface ShipmentService {
 
     QuoteResponse quote(QuoteRequest request);
@@ -14,7 +16,7 @@ public interface ShipmentService {
 
     AgentShipmentResponse getForAgent(String trackingNumber);
 
-    AgentShipmentResponse cancel(String trackingNumber);
+    AgentShipmentResponse cancel(String trackingNumber, BigDecimal refund);
 
     /** The recipient collects the parcel. */
     AgentShipmentResponse handOver(String trackingNumber);
@@ -22,8 +24,8 @@ public interface ShipmentService {
     /** The recipient did not come: the parcel returns to its origin agency. */
     AgentShipmentResponse sendBack(String trackingNumber);
 
-    /** The sender takes back a returned or canceled parcel. */
-    AgentShipmentResponse giveBack(String trackingNumber);
+    /** The sender takes back a returned or canceled parcel, and gets his refund or pays the return fee. */
+    AgentShipmentResponse giveBack(String trackingNumber, BigDecimal amount);
 
     CustomerShipmentResponse getForCustomer(String trackingNumber);
 

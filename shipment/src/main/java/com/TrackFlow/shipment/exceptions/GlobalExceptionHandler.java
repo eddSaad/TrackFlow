@@ -2,6 +2,7 @@ package com.TrackFlow.shipment.exceptions;
 
 import com.TrackFlow.shipment.dtos.exceptions.ExceptionDTO;
 import com.TrackFlow.shipment.dtos.exceptions.ParcelConflictDTO;
+import com.TrackFlow.shipment.dtos.exceptions.WrongAmountDTO;
 import com.TrackFlow.shipment.exceptions.exceptons.InvalidDriverException;
 import com.TrackFlow.shipment.exceptions.exceptons.InvalidShipmentException;
 import com.TrackFlow.shipment.exceptions.exceptons.InvalidStatusTransitionException;
@@ -9,6 +10,7 @@ import com.TrackFlow.shipment.exceptions.exceptons.ParcelConflictException;
 import com.TrackFlow.shipment.exceptions.exceptons.ShipmentConflictException;
 import com.TrackFlow.shipment.exceptions.exceptons.ShipmentNotFoundException;
 import com.TrackFlow.shipment.exceptions.exceptons.TransportNotFoundException;
+import com.TrackFlow.shipment.exceptions.exceptons.WrongAmountException;
 import feign.FeignException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.ConcurrencyFailureException;
@@ -83,6 +85,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ParcelConflictDTO> handleParcelConflict(ParcelConflictException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ParcelConflictDTO(Instant.now(), ex.getMessage(), ex.getTrackingNumbers()));
+    }
+
+    @ExceptionHandler(WrongAmountException.class)
+    public ResponseEntity<WrongAmountDTO> handleWrongAmount(WrongAmountException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new WrongAmountDTO(Instant.now(), ex.getMessage(), ex.getExpectedAmount()));
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

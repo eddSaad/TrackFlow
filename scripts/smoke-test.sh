@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # The admin creates the staff of Marrakech and Casablanca. Each one chooses his password with the code received in Mailpit.
-# An agent creates a shipment twice with the same requestId and cancels it.
+# An agent creates a shipment twice with the same requestId, cancels it and gives it back with its refund.
 # Then a second shipment goes from MAR-GUELIZ to CAS-MAARIF, until the recipient collects it.
 # A third one is delivered at home in Casablanca, at the second try.
+# Each creation pays the price of its quote. At the end, the cash of the day of MAR-GUELIZ has all these amounts.
 # It can run several times a day, at any time: each round starts at a time that is still free.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -37,6 +38,47 @@ agency_id_of() { # agency code, response with a list of agencies
 expect_equal() { # what, value, expected value
   [[ "$2" == "$3" ]] || { echo "FAILED: $1 is $2 instead of $3"; exit 1; }
   echo "OK: $1 is $3"
+}
+
+expect_wrong_amount() { # step, response, right amount
+  expect "$1" "$2" "409"
+  expect_equal "right amount in the answer" "$(centimes "$(field "$2" expectedAmount)")" "$(centimes "$3")"
+}
+
+# The amounts are compared in centimes, without decimals
+centimes() { jq -n "$1 * 100 | round"; }
+
+cash_of() { # date; the total of the agency, in centimes
+  centimes "$(field "$(send GET "/payment/agent/day?date=$1" "$agent_token")" total)"
+}
+
+# In centimes. The script can run around midnight, so the cash of two days can count
+cash_since_start() {
+  local today total
+  today=$(field "$(send GET /payment/agent/day "$agent_token")" date)
+  total=$(cash_of "$start_day")
+  [[ "$today" == "$start_day" ]] || total=$((total + $(cash_of "$today")))
+  echo "$total"
+}
+
+expect_cash() { # step; the cash increased by expected_cash since the start
+  local increase
+  for _ in {1..15}; do
+    increase=$(($(cash_since_start) - start_cash))
+    if [[ "$increase" == "$expected_cash" ]]; then
+      echo "OK: cash of $AGENCY_CODE after $1 is $increase centimes more than at the start"
+      return
+    fi
+    sleep 2
+  done
+  echo "FAILED: cash of $AGENCY_CODE after $1 increased by $increase centimes instead of $expected_cash"; exit 1
+}
+
+quote() { # parcel in json; the result is in total
+  local response
+  response=$(send POST /shipment/agent/quote "$agent_token" "{$1}")
+  expect "agent asks for a price" "$response" "200"
+  total=$(field "$response" price.total)
 }
 
 expect_history() { # all the statuses of the shipment, in order
@@ -149,11 +191,13 @@ expect_status() { # expected status, step
   expect_equal "status after $2" "$(field "$response" status)" "$1"
 }
 
-create_parcel() { # delivery mode in json; the results are in tracking_number and parcels
-  local response
-  response=$(send POST /shipment/agent "$agent_token" "{\"requestId\":\"$(uuidgen)\",$people,
-    \"destinationAgencyId\":\"$destination_id\",\"weightKg\":3,$1}")
+create_parcel() { # delivery mode, street address; the results are in tracking_number and parcels
+  local response parcel="\"destinationAgencyId\":\"$destination_id\",\"weightKg\":3,\"deliveryMode\":\"$1\""
+  quote "$parcel"
+  response=$(send POST /shipment/agent "$agent_token" \
+    "{\"requestId\":\"$(uuidgen)\",$people,$parcel,\"cashReceived\":$total${2:+,\"streetAddress\":\"$2\"}}")
   expect "agent of Marrakech creates a shipment" "$response" "201"
+  expected_cash=$((expected_cash + $(centimes "$total")))
   tracking_number=$(field "$response" trackingNumber)
   parcels="\"trackingNumbers\":[\"$tracking_number\"]"
 }
@@ -163,7 +207,7 @@ bring_to_casablanca() { # from the agency of Marrakech to the warehouse of Casab
   start_round "$dispatcher_mar_token" "$van_mar"
   response=$(send POST /shipment/agent/desk/give "$agent_token" "{\"roundId\":\"$round_id\",$parcels}")
   expect "agent of Marrakech gives the parcel to the van driver" "$response" "204"
-  response=$(send POST "/shipment/agent/$tracking_number/cancel" "$agent_token")
+  response=$(send POST "/shipment/agent/$tracking_number/cancel" "$agent_token" "{\"refund\":$total}")
   expect "agent cannot cancel a parcel on the road" "$response" "409"
   confirm_all "$dispatcher_mar_token" "$round_id"
   expect_status AT_ORIGIN_WAREHOUSE "the first round"
@@ -215,19 +259,26 @@ employ DELIVERY_PERSON moto.cas@trackflow.local DR100005 "Mounir Motorbike" '"ci
 moto_cas=$staff_id
 moto_cas_token=$token
 
+response=$(send GET /payment/agent/day "$agent_token")
+expect "agent reads the cash of the day" "$response" "200"
+start_day=$(field "$response" date)
+start_cash=$(centimes "$(field "$response" total)")
+expected_cash=0
+
 echo "--- a shipment canceled at its agency"
 response=$(send POST /customer/search "$agent_token" '{"idType":"CIN","idNumber":"cl200001"}')
 expect "agent searches the customer (404 = first run)" "$response" "200 404"
 
 parcel="\"destinationAgencyId\":\"$destination_id\",\"deliveryMode\":\"HOME\",\"weightKg\":12"
-response=$(send POST /shipment/agent/quote "$agent_token" "{$parcel}")
-expect "agent asks for a price" "$response" "200"
-total=$(field "$response" price.total)
+quote "$parcel"
 
 people="\"sender\":{\"idType\":\"CIN\",\"idNumber\":\"CL200001\",\"firstName\":\"Omar\",\"lastName\":\"Client\",
     \"phone\":\"+212600000002\",\"email\":\"client@trackflow.local\"},
   \"recipient\":{\"name\":\"Hind Recipient\",\"phone\":\"+212600000003\"}"
-shipment="{\"requestId\":\"$(uuidgen)\",$parcel,\"streetAddress\":\"12 rue des Tests\",$people}"
+shipment="\"requestId\":\"$(uuidgen)\",$parcel,\"streetAddress\":\"12 rue des Tests\",$people"
+response=$(send POST /shipment/agent "$agent_token" "{$shipment,\"cashReceived\":1}")
+expect_wrong_amount "agent sends a wrong amount" "$response" "$total"
+shipment="{$shipment,\"cashReceived\":$total}"
 response=$(send POST /shipment/agent "$agent_token" "$shipment")
 expect "agent creates a shipment from $AGENCY_CODE to $DESTINATION_CODE" "$response" "201"
 tracking_number=$(field "$response" trackingNumber)
@@ -237,13 +288,25 @@ response=$(send POST /shipment/agent "$agent_token" "$shipment")
 expect "agent sends the same request again" "$response" "200"
 expect_equal "tracking number of the second answer" "$(field "$response" trackingNumber)" "$tracking_number"
 expect_history RECEIVED_AT_AGENCY
+expected_cash=$(centimes "$total")
+expect_cash "the creation"
 
-response=$(send POST "/shipment/agent/$tracking_number/cancel" "$agent_token")
+response=$(send GET "/shipment/agent/$tracking_number" "$agent_token")
+refund=$(field "$response" cancelRefund)
+expect_equal "refund at the agency, in centimes" "$(centimes "$refund")" "$(centimes "$total")"
+response=$(send POST "/shipment/agent/$tracking_number/cancel" "$agent_token" '{"refund":1}')
+expect_wrong_amount "agent sends a wrong refund" "$response" "$refund"
+response=$(send POST "/shipment/agent/$tracking_number/cancel" "$agent_token" "{\"refund\":$refund}")
 expect "agent cancels the shipment" "$response" "200"
+expect_equal "settlement" "$(field "$response" settlement.type)" REFUND
 expect_history "RECEIVED_AT_AGENCY CANCELED"
+response=$(send POST "/shipment/agent/$tracking_number/give-back" "$agent_token" "{\"amount\":$refund}")
+expect "agent gives the parcel and the refund back" "$response" "200"
+expected_cash=0
+expect_cash "the refund"
 
 echo "--- a shipment from $AGENCY_CODE to $DESTINATION_CODE, until its recipient"
-create_parcel '"deliveryMode":"AGENCY"'
+create_parcel AGENCY
 
 response=$(send GET "/staff/drivers?type=VAN" "$dispatcher_mar_token")
 expect "dispatcher of Marrakech reads his van drivers" "$response" "200"
@@ -264,7 +327,7 @@ expect "agent of Casablanca hands over the parcel" "$response" "200"
 expect_history "RECEIVED_AT_AGENCY AT_ORIGIN_WAREHOUSE IN_TRANSIT AT_DESTINATION_WAREHOUSE READY_TO_COLLECT DELIVERED"
 
 echo "--- a home delivery from $AGENCY_CODE to Casablanca, delivered at the second try"
-create_parcel '"deliveryMode":"HOME","streetAddress":"12 rue des Tests"'
+create_parcel HOME "12 rue des Tests"
 bring_to_casablanca
 
 go_out_for_delivery
@@ -287,3 +350,4 @@ expect_equal "failure reason in the tracking" \
 response=$(send GET "/shipment/agent/$tracking_number" "$agent_token")
 expect_equal "results of the tries" "$(jq -r '.tries | map(.result) | join(" ")' <<<"${response%$'\n'*}")" \
   "FAILED DELIVERED"
+expect_cash "all the shipments"

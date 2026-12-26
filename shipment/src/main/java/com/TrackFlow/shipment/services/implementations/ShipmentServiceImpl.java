@@ -13,6 +13,8 @@ import com.TrackFlow.shipment.entities.enums.DeliveryMode;
 import com.TrackFlow.shipment.exceptions.exceptons.InvalidShipmentException;
 import com.TrackFlow.shipment.exceptions.exceptons.ShipmentConflictException;
 import com.TrackFlow.shipment.exceptions.exceptons.ShipmentNotFoundException;
+import com.TrackFlow.shipment.exceptions.exceptons.WrongAmountException;
+import com.TrackFlow.shipment.pricing.PricingProperties;
 import com.TrackFlow.shipment.repositories.DeliveryTryRepository;
 import com.TrackFlow.shipment.repositories.ShipmentRepository;
 import com.TrackFlow.shipment.security.Agent;
@@ -25,6 +27,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -43,6 +46,7 @@ public class ShipmentServiceImpl implements ShipmentService {
     private final ShipmentWriter shipmentWriter;
     private final ShipmentRepository shipmentRepository;
     private final DeliveryTryRepository deliveryTryRepository;
+    private final PricingProperties pricingProperties;
     private final DeliveryClock clock;
 
     @Override
@@ -72,9 +76,9 @@ public class ShipmentServiceImpl implements ShipmentService {
 
     @Override
     @PreAuthorize("hasRole('AGENT')")
-    public AgentShipmentResponse cancel(String trackingNumber) {
+    public AgentShipmentResponse cancel(String trackingNumber, BigDecimal refund) {
         Agent agent = currentUser.agentWithAgency();
-        return toResponse(shipmentWriter.cancel(trackingNumber, agent), agent);
+        return toResponse(shipmentWriter.cancel(trackingNumber, refund, agent), agent);
     }
 
     @Override
@@ -93,9 +97,9 @@ public class ShipmentServiceImpl implements ShipmentService {
 
     @Override
     @PreAuthorize("hasRole('AGENT')")
-    public AgentShipmentResponse giveBack(String trackingNumber) {
+    public AgentShipmentResponse giveBack(String trackingNumber, BigDecimal amount) {
         Agent agent = currentUser.agentWithAgency();
-        return toResponse(shipmentWriter.giveBack(trackingNumber, agent), agent);
+        return toResponse(shipmentWriter.giveBack(trackingNumber, amount, agent), agent);
     }
 
     @Override
@@ -106,11 +110,15 @@ public class ShipmentServiceImpl implements ShipmentService {
                 .orElseThrow(() -> new ShipmentNotFoundException(trackingNumber));
     }
 
-    /** The network rules come before the identity service, so that a refused shipment never creates a customer. */
+    /**
+     * The network rules and the amount come before the identity service, so that a refused shipment
+     * never creates a customer.
+     */
     private CreationResult createNew(CreateShipmentRequest request, Agent agent) {
         checkStreetAddress(request);
         Quote quote = shipmentQuoter.quote(
                 agent.agencyId(), request.destinationAgencyId(), request.deliveryMode(), request.weightKg());
+        WrongAmountException.throwIfDifferent(request.cashReceived(), quote.price().total());
         CustomerResponse sender = customerResolver.resolve(request.sender());
         return save(request, quote, sender, agent);
     }
@@ -149,7 +157,8 @@ public class ShipmentServiceImpl implements ShipmentService {
     private AgentShipmentResponse toResponse(Shipment shipment, Agent agent) {
         List<DeliveryTry> tries = deliveryTryRepository
                 .findByShipmentTrackingNumberAndTakenAtIsNotNullOrderByTakenAt(shipment.getTrackingNumber());
-        return AgentShipmentResponse.from(shipment, tries, agent, clock.today());
+        return AgentShipmentResponse.from(
+                shipment, tries, agent, clock.today(), pricingProperties.warehouseCancelFee());
     }
 
     private void checkStreetAddress(CreateShipmentRequest request) {

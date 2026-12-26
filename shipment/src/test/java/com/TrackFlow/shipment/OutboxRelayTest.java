@@ -30,7 +30,8 @@ class OutboxRelayTest {
     private OutboxRelay relay;
 
     @ParameterizedTest
-    @CsvSource({"SHIPMENT_CREATED,shipment.created", "SHIPMENT_STATUS_CHANGED,shipment.status-changed"})
+    @CsvSource({"SHIPMENT_CREATED,shipment.created", "SHIPMENT_STATUS_CHANGED,shipment.status-changed",
+            "SHIPMENT_CASH,shipment.cash"})
     void event_isSentToItsTopic_withTheTrackingNumberAsKey(String eventType, String topic) {
         OutboxEvent event = waitingEvent(eventType);
         when(kafkaTemplate.send(topic, "TF-1", "{}")).thenReturn(CompletableFuture.completedFuture(null));

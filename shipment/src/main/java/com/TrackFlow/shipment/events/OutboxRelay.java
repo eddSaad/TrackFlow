@@ -56,6 +56,7 @@ public class OutboxRelay {
         return switch (eventType) {
             case "SHIPMENT_CREATED" -> "shipment.created";
             case "SHIPMENT_STATUS_CHANGED" -> "shipment.status-changed";
+            case "SHIPMENT_CASH" -> "shipment.cash";
 
             default -> throw new IllegalArgumentException(
                     "Unknown event type: " + eventType

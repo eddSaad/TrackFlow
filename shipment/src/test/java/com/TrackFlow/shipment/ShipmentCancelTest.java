@@ -1,16 +1,14 @@
 package com.TrackFlow.shipment;
 
+import com.TrackFlow.shipment.entities.OutboxEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
-import org.springframework.test.web.servlet.ResultActions;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasSize;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -20,7 +18,7 @@ class ShipmentCancelTest extends ShipmentIntegrationTest {
     void agentOfTheOriginAgency_cancels() throws Exception {
         String trackingNumber = createdTrackingNumber();
 
-        cancel(agent("Colleague", GUELIZ), trackingNumber).andExpect(status().isOk())
+        cancel(agent("Colleague", GUELIZ), trackingNumber, "76").andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELED"))
                 .andExpect(jsonPath("$.allowedActions", contains("GIVE_BACK")));
 
@@ -39,14 +37,14 @@ class ShipmentCancelTest extends ShipmentIntegrationTest {
     void agentOfAnotherAgency_isRefused() throws Exception {
         String trackingNumber = createdTrackingNumber();
 
-        cancel(AGENT_OF_MAARIF, trackingNumber).andExpect(status().isForbidden());
+        cancel(AGENT_OF_MAARIF, trackingNumber, "76").andExpect(status().isForbidden());
 
         assertStatus(trackingNumber, "RECEIVED_AT_AGENCY");
     }
 
     @Test
     void agentWithoutAgency_isRefused() throws Exception {
-        cancel(agent("No Agency", null), createdTrackingNumber()).andExpect(status().isForbidden());
+        cancel(agent("No Agency", null), createdTrackingNumber(), "76").andExpect(status().isForbidden());
     }
 
     @Test
@@ -54,23 +52,24 @@ class ShipmentCancelTest extends ShipmentIntegrationTest {
         String trackingNumber = createdTrackingNumber();
         setStatus(trackingNumber, "IN_TRANSIT");
 
-        cancel(SARA, trackingNumber).andExpect(status().isConflict());
+        cancel(SARA, trackingNumber, "76").andExpect(status().isConflict());
 
         assertStatus(trackingNumber, "IN_TRANSIT");
-        assertThat(outboxEventRepository.count()).isEqualTo(1);
+        assertThat(outboxEventRepository.findAll()).extracting(OutboxEvent::getEventType)
+                .containsExactlyInAnyOrder("SHIPMENT_CREATED", "SHIPMENT_CASH");
     }
 
     @Test
     void canceledShipment_isNotCanceledAgain() throws Exception {
         String trackingNumber = createdTrackingNumber();
-        cancel(SARA, trackingNumber).andExpect(status().isOk());
+        cancel(SARA, trackingNumber, "76").andExpect(status().isOk());
 
-        cancel(SARA, trackingNumber).andExpect(status().isConflict());
+        cancel(SARA, trackingNumber, "76").andExpect(status().isConflict());
     }
 
     @Test
     void unknownShipment_returns404() throws Exception {
-        cancel(SARA, "TF-UNKNOWN").andExpect(status().isNotFound());
+        cancel(SARA, "TF-UNKNOWN", "76").andExpect(status().isNotFound());
     }
 
     @ParameterizedTest(name = "{0}: cancel allowed = {1}")
@@ -83,10 +82,6 @@ class ShipmentCancelTest extends ShipmentIntegrationTest {
                 .andExpect(jsonPath("$.allowedActions", hasSize(cancelAllowed ? 1 : 0)));
         readAs(AGENT_OF_MAARIF, trackingNumber).andExpect(status().isOk())
                 .andExpect(jsonPath("$.allowedActions", empty()));
-    }
-
-    private ResultActions cancel(JwtRequestPostProcessor user, String trackingNumber) throws Exception {
-        return mockMvc.perform(post(AGENT_API + "/" + trackingNumber + "/cancel").with(user));
     }
 
     private void setStatus(String trackingNumber, String status) {

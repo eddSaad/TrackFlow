@@ -2,6 +2,7 @@ package com.TrackFlow.shipment.entities;
 
 import com.TrackFlow.shipment.entities.enums.AfterFailure;
 import com.TrackFlow.shipment.entities.enums.AgentAction;
+import com.TrackFlow.shipment.entities.enums.CashType;
 import com.TrackFlow.shipment.entities.enums.DeliveryMode;
 import com.TrackFlow.shipment.entities.enums.FailureReason;
 import com.TrackFlow.shipment.entities.enums.LocationType;
@@ -10,6 +11,7 @@ import com.TrackFlow.shipment.entities.enums.NextStepType;
 import com.TrackFlow.shipment.entities.enums.ShipmentStatus;
 import com.TrackFlow.shipment.exceptions.exceptons.InvalidStatusTransitionException;
 import com.TrackFlow.shipment.exceptions.exceptons.ShipmentConflictException;
+import com.TrackFlow.shipment.exceptions.exceptons.WrongAmountException;
 import com.TrackFlow.shipment.security.Agent;
 import com.TrackFlow.shipment.security.Dispatcher;
 import com.TrackFlow.shipment.security.Employee;
@@ -143,6 +145,10 @@ public class Shipment {
     @Embedded
     private Price price;
 
+    /** Set when the shipment is canceled, so that new rates never change it. */
+    @Column(precision = 10, scale = 2)
+    private BigDecimal refundAmount;
+
     @Column(nullable = false, updatable = false)
     private UUID createdById;
 
@@ -200,7 +206,7 @@ public class Shipment {
 
     public List<AgentAction> allowedActions(Agent agent, LocalDate today) {
         List<AgentAction> actions = new ArrayList<>();
-        if (isFromAgencyOf(agent) && isCancelable()) {
+        if (isCancelableBy(agent)) {
             actions.add(AgentAction.CANCEL);
         }
         if (isReadyAtAgencyOf(agent)) {
@@ -216,17 +222,41 @@ public class Shipment {
         return actions;
     }
 
+    /** What the sender paid when he brought the parcel. */
+    public CashAmount payment() {
+        return new CashAmount(CashType.SHIPMENT_PAID, price.total());
+    }
+
+    /** What the sender would get back now, empty when this agent cannot cancel. */
+    public Optional<BigDecimal> cancelRefund(Agent agent, BigDecimal warehouseCancelFee) {
+        return isCancelableBy(agent) ? Optional.of(refundNow(warehouseCancelFee)) : Optional.empty();
+    }
+
+    /** What is paid when the parcel is given back to the sender, empty when the parcel does not go back. */
+    public Optional<CashAmount> settlement() {
+        return switch (status) {
+            case CANCELED -> Optional.of(new CashAmount(CashType.REFUND, refundAmount));
+            case RETURNING, RETURNED -> Optional.of(new CashAmount(CashType.RETURN_FEE, price.returnFee()));
+            default -> Optional.empty();
+        };
+    }
+
     /** Sets the first status. The parcel is at its origin agency. */
     public ShipmentStatusHistory start(Agent agent, Instant now) {
         location = Location.atAgency(origin);
         return record(null, ShipmentStatus.RECEIVED_AT_AGENCY, StatusChange.atAgency(origin, agent, now));
     }
 
-    public ShipmentStatusHistory cancel(Agent agent, Instant now) {
+    /** @param refund what the agent saw: refused when the real refund changed meanwhile */
+    public ShipmentStatusHistory cancel(BigDecimal refund, BigDecimal warehouseCancelFee, Agent agent, Instant now) {
         checkOriginAgency(agent);
         if (location.type() == LocationType.ON_ROAD) {
             throw new InvalidStatusTransitionException("The parcel is on the road");
         }
+        checkTransitionTo(ShipmentStatus.CANCELED);
+        BigDecimal realRefund = refundNow(warehouseCancelFee);
+        WrongAmountException.throwIfDifferent(refund, realRefund);
+        refundAmount = realRefund;
         return moveTo(ShipmentStatus.CANCELED, StatusChange.atAgency(origin, agent, now));
     }
 
@@ -306,13 +336,21 @@ public class Shipment {
         return moveTo(ShipmentStatus.RETURNING, StatusChange.atAgency(destination, agent, now));
     }
 
-    /** The status does not change. */
-    public void giveBack(Agent agent, Instant now) {
+    /**
+     * The status does not change.
+     *
+     * @param amount what the agent saw
+     * @return what is really paid
+     */
+    public CashAmount giveBack(BigDecimal amount, Agent agent, Instant now) {
         checkOriginAgency(agent);
         if (nextStep().type() != NextStepType.GIVE_BACK) {
             throw new InvalidStatusTransitionException("The parcel cannot be given back to the sender now");
         }
+        CashAmount settlement = settlement().orElseThrow();
+        WrongAmountException.throwIfDifferent(amount, settlement.amount());
         givenBack = new GivenBack(now, agent.id(), agent.name());
+        return settlement;
     }
 
     public void checkReadyAtAgencyOf(Agent agent) {
@@ -330,8 +368,15 @@ public class Shipment {
         }
     }
 
-    private boolean isCancelable() {
-        return location.type() != LocationType.ON_ROAD && status.canTransitionTo(ShipmentStatus.CANCELED);
+    private boolean isCancelableBy(Agent agent) {
+        return isFromAgencyOf(agent)
+                && location.type() != LocationType.ON_ROAD
+                && status.canTransitionTo(ShipmentStatus.CANCELED);
+    }
+
+    /** The transport to the warehouse is not paid back. */
+    private BigDecimal refundNow(BigDecimal warehouseCancelFee) {
+        return location.type() == LocationType.WAREHOUSE ? price.totalWithout(warehouseCancelFee) : price.total();
     }
 
     private boolean isReadyAtAgencyOf(Agent agent) {
@@ -353,10 +398,14 @@ public class Shipment {
     }
 
     private ShipmentStatusHistory moveTo(ShipmentStatus next, StatusChange change) {
+        checkTransitionTo(next);
+        return record(status, next, change);
+    }
+
+    private void checkTransitionTo(ShipmentStatus next) {
         if (!status.canTransitionTo(next)) {
             throw new InvalidStatusTransitionException("Invalid status transition: " + status + " -> " + next);
         }
-        return record(status, next, change);
     }
 
     private ShipmentStatusHistory record(ShipmentStatus previous, ShipmentStatus next, StatusChange change) {

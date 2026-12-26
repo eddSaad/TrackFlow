@@ -1,5 +1,6 @@
 package com.TrackFlow.shipment.dtos.response;
 
+import com.TrackFlow.shipment.entities.CashAmount;
 import com.TrackFlow.shipment.entities.Shipment;
 import com.TrackFlow.shipment.entities.Transport;
 import com.TrackFlow.shipment.entities.TransportLine;
@@ -16,7 +17,7 @@ public record DeskResponse(
         List<DeskParcelResponse> toSend,
         List<Arriving> arriving,
         List<Ready> ready,
-        List<DeskParcelResponse> giveBack,
+        List<GiveBack> giveBack,
         List<Round> rounds
 ) {
 
@@ -32,6 +33,14 @@ public record DeskResponse(
 
         public static Ready from(Shipment shipment, int calls) {
             return new Ready(DeskParcelResponse.withCollector(shipment), shipment.getLastDayToCollect(), calls);
+        }
+    }
+
+    /** The settlement is the refund or the return fee, paid when the sender takes the parcel. */
+    public record GiveBack(@JsonUnwrapped DeskParcelResponse parcel, CashAmount settlement) {
+
+        public static GiveBack from(Shipment shipment) {
+            return new GiveBack(DeskParcelResponse.withSender(shipment), shipment.settlement().orElseThrow());
         }
     }
 

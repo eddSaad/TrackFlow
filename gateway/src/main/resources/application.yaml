@@ -131,6 +131,27 @@ spring:
                     id: networkCB
                     fallbackUri: forward:/fallback/network
 
+            - id: payment
+              uri: lb://payment
+              predicates:
+                - Path=/v1/api/payment/**
+              filters:
+                - name: Retry
+                  args:
+                    retries: 3
+                    methods: GET
+                    statuses: BAD_GATEWAY, SERVICE_UNAVAILABLE, GATEWAY_TIMEOUT
+                    exceptions: java.io.IOException, java.util.concurrent.TimeoutException
+                    backoff:
+                      firstBackoff: 100ms
+                      maxBackoff: 1s
+                      factor: 2
+                      basedOnPreviousValue: false
+                - name: CircuitBreaker
+                  args:
+                    id: paymentCB
+                    fallbackUri: forward:/fallback/payment
+
 
 # --- Niveau racine (et non sous "spring:") ---
 
@@ -166,6 +187,8 @@ resilience4j:
         baseConfig: default
       networkCB:
         baseConfig: default
+      paymentCB:
+        baseConfig: default
       identityCB:
         baseConfig: default
         failureRateThreshold: 40   # plus strict : l'authentification est critique
@@ -179,6 +202,8 @@ resilience4j:
       trackingCB:
         timeoutDuration: 3s
       networkCB:
+        timeoutDuration: 3s
+      paymentCB:
         timeoutDuration: 3s
       identityCB:
         timeoutDuration: 5s

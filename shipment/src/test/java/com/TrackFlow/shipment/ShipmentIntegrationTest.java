@@ -5,8 +5,12 @@ import com.TrackFlow.shipment.clients.NetworkClient;
 import com.TrackFlow.shipment.dtos.clients.AgencyResponse;
 import com.TrackFlow.shipment.dtos.clients.CustomerResponse;
 import com.TrackFlow.shipment.dtos.clients.DistanceResponse;
+import com.TrackFlow.shipment.entities.OutboxEvent;
+import com.TrackFlow.shipment.entities.enums.DeliveryMode;
 import com.TrackFlow.shipment.events.OutboxRelay;
 import com.TrackFlow.shipment.events.ShipmentOutbox;
+import com.TrackFlow.shipment.pricing.PriceCalculator;
+import com.TrackFlow.shipment.pricing.PricingProperties;
 import com.TrackFlow.shipment.repositories.OutboxEventRepository;
 import com.TrackFlow.shipment.repositories.ShipmentRepository;
 import com.TrackFlow.shipment.services.interfaces.TrackingNumberGenerator;
@@ -36,7 +40,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -64,6 +70,10 @@ abstract class ShipmentIntegrationTest {
     protected static final UUID CLOSED_AGENCY = UUID.randomUUID();
     protected static final UUID CUSTOMER_ID = UUID.randomUUID();
 
+    private static final PriceCalculator PRICES = new PriceCalculator(new PricingProperties(
+            new BigDecimal("25"), new BigDecimal("5"), new BigDecimal("3"), new BigDecimal("10"), 300,
+            new BigDecimal("20"), new BigDecimal("20")));
+
     protected static final JwtRequestPostProcessor SARA = agent("Sara Agent", GUELIZ);
     protected static final JwtRequestPostProcessor AGENT_OF_MAARIF = agent("Nadia Other", MAARIF);
 
@@ -90,6 +100,8 @@ abstract class ShipmentIntegrationTest {
     protected TrackingNumberGenerator trackingNumberGenerator;
     @MockitoSpyBean
     protected ShipmentOutbox shipmentOutbox;
+    @MockitoSpyBean
+    protected PricingProperties pricingProperties;
     @MockitoBean
     protected IdentityClient identityClient;
     @MockitoBean
@@ -135,14 +147,27 @@ abstract class ShipmentIntegrationTest {
 
     protected static String creationBody(UUID requestId, UUID destinationAgencyId, String deliveryMode,
                                          String streetAddress, String weightKg) {
+        return creationBody(requestId, destinationAgencyId, deliveryMode, streetAddress, weightKg,
+                rightPrice(destinationAgencyId, deliveryMode, weightKg));
+    }
+
+    protected static String creationBody(UUID requestId, UUID destinationAgencyId, String deliveryMode,
+                                         String streetAddress, String weightKg, String cashReceived) {
         return """
                 {"requestId":"%s",
                  "sender":{"idType":"CIN","idNumber":"CL200001","firstName":"Omar","lastName":"Client",
                            "phone":"+212600000002","email":"client@example.com"},
                  "recipient":{"name":"Hind Recipient","phone":"0611111111","email":"hind@example.com"},
-                 "destinationAgencyId":"%s","deliveryMode":"%s","streetAddress":%s,"weightKg":%s}"""
+                 "destinationAgencyId":"%s","deliveryMode":"%s","streetAddress":%s,"weightKg":%s,
+                 "cashReceived":%s}"""
                 .formatted(requestId, destinationAgencyId, deliveryMode,
-                        streetAddress == null ? null : '"' + streetAddress + '"', weightKg);
+                        streetAddress == null ? null : '"' + streetAddress + '"', weightKg, cashReceived);
+    }
+
+    private static String rightPrice(UUID destinationAgencyId, String deliveryMode, String weightKg) {
+        BigDecimal weight = weightKg.equals("null") ? BigDecimal.ONE : new BigDecimal(weightKg);
+        int distanceKm = destinationAgencyId.equals(MAARIF) ? 285 : 0;
+        return PRICES.calculate(distanceKm, weight, DeliveryMode.valueOf(deliveryMode)).total().toPlainString();
     }
 
     protected static String homeDeliveryBody(UUID requestId) {
@@ -159,6 +184,24 @@ abstract class ShipmentIntegrationTest {
 
     protected ResultActions readAs(JwtRequestPostProcessor user, String trackingNumber) throws Exception {
         return mockMvc.perform(get(AGENT_API + "/" + trackingNumber).with(user));
+    }
+
+    protected ResultActions cancel(JwtRequestPostProcessor user, String trackingNumber, String refund) throws Exception {
+        return postAs(user, "/" + trackingNumber + "/cancel", "{\"refund\":" + refund + "}");
+    }
+
+    protected ResultActions giveBack(JwtRequestPostProcessor user, String trackingNumber, String amount) throws Exception {
+        return postAs(user, "/" + trackingNumber + "/give-back", "{\"amount\":" + amount + "}");
+    }
+
+    /** The cash events of a shipment: type and amount. */
+    protected List<String> cashEvents(String trackingNumber) {
+        return outboxEventRepository.findAll().stream()
+                .filter(event -> event.getEventType().equals("SHIPMENT_CASH"))
+                .filter(event -> event.getAggregateId().equals(trackingNumber))
+                .map(OutboxEvent::getPayload)
+                .map(payload -> payload.replaceFirst(".*\"type\":\"(\\w+)\",\"amount\":([\\d.]+),.*", "$1 $2"))
+                .toList();
     }
 
     /** A new shipment of Sara, from Guéliz to Maârif. */

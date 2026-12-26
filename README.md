@@ -20,8 +20,10 @@ The backend is split into independent Spring Boot microservices behind an API ga
           ▼                    ▼                        │
    ┌──────────────┐     shipment.created ───────────────┤
    │ notification │     shipment.status-changed ────────┘
-   │ (SMTP email) │
-   └──────────────┘
+   │ (SMTP email) │     shipment.cash ──────────▶ ┌──────────────┐
+   └──────────────┘                               │   payment    │◀── gateway
+                                                  │   (Oracle)   │
+                                                  └──────────────┘
 ```
 
 `identity` and `shipment` also call `network` with REST: `identity` to check where an employee works, `shipment` to check the agencies and measure the distance.
@@ -34,6 +36,7 @@ The backend is split into independent Spring Boot microservices behind an API ga
 | `tracking` | 8082 | Consumes shipment events, serves the tracking timeline | MongoDB |
 | `notification` | 8084 | Sends verification codes by email (internal, service-to-service only) | none |
 | `network` | 8086 | Regions, cities, warehouses, agencies, estimated distance between cities | Oracle (own `NETWORK` schema) |
+| `payment` | 8087 | Keeps every amount received or given back at the agencies, serves the cash of the day | Oracle (own `PAYMENT` schema) |
 | `discovery` | 8761 | Eureka server | none |
 
 Infrastructure for local development (`docker-compose.yaml`): Oracle Free, Kafka (KRaft, single node), MongoDB 7, Mailpit (local SMTP, web UI on port 8025).
@@ -57,6 +60,7 @@ Infrastructure for local development (`docker-compose.yaml`): Oracle Free, Kafka
   | Home delivery | 20 |
 
   Example: 12 kg from Marrakech to Casablanca (285 km), delivered at home: 25 + 10 + 21 + 20 = 76 MAD.
+- Without payment, a parcel is not accepted: see "Cash" below.
 - Expected delivery date (`shipment.delivery.*`): 1 day of preparation, 1 day per 400 km started and 1 day for a home delivery. Sundays do not count. After 17:00 (Africa/Casablanca) or on a Sunday, the reception counts from the next day that is not a Sunday.
 - Status lifecycle enforced in the domain model; an invalid transition returns HTTP 409.
 
@@ -141,6 +145,28 @@ warehouse ──given──▶ driver takes it ──▶ delivered to the recipi
   | `shipment.homes.max-weight-kg.motorbike` | `20` | Maximum weight of a parcel for a motorbike |
   | `shipment.homes.max-weight-kg.van` | `100` | Maximum weight of a parcel for a van |
 
+**Cash** (`shipment` → Kafka → `payment`)
+- `shipment` decides every amount, in MAD with 2 decimals:
+
+  | Type | Amount | When the cash moves |
+  |---|---|---|
+  | `SHIPMENT_PAID` | total price | at the creation |
+  | `REFUND` | canceled at the agency: total price. Canceled at the origin warehouse: total price minus 20, never below 0 | when the parcel is given back to the sender |
+  | `RETURN_FEE` | base and distance of the saved price, without the extra weight and the home delivery | when the parcel is given back to the sender |
+
+- The agent sends the amount that he saw: `cashReceived` at the creation, `refund` for a cancel, `amount` to give back. When it is not the right one, the answer is 409 with `message` and `expectedAmount`, and nothing is saved: at the creation, not even the customer. A parcel that reached the warehouse meanwhile is an example.
+- The refund is saved in the shipment at the cancel, so new rates never change it.
+- In the answers for the agent, `cancelRefund` is what the sender would get back now (null when `CANCEL` is not allowed), and `settlement` (`type`, `amount`) is what is paid when the parcel is given back, for `CANCELED`, `RETURNING` and `RETURNED`.
+- One event for each amount, in the outbox with the change of the shipment. A refund of 0 has no event. `shipment` never calls `payment`: when `payment` is stopped the agencies still work, and the movements arrive when it starts again.
+- `payment` saves one movement for each event, with the id of the event: a duplicate is ignored. A movement is never updated or deleted. An invalid event goes to `shipment.cash.DLT` at once; after another failure there are 3 more tries, 1 second apart, before the dead-letter topic.
+- The cash of the day is always the one of the agency of the JWT: `total` = `received` (`SHIPMENT_PAID` and `RETURN_FEE`) - `givenBack` (`REFUND`). The amounts are positive, the type gives the direction.
+- Settings:
+
+  | Property | Value | Meaning |
+  |---|---|---|
+  | `shipment.pricing.warehouse-cancel-fee` | `20` | Kept from the refund of a parcel canceled at the origin warehouse |
+  | `payment.time-zone` | `Africa/Casablanca` | Time zone of the cash days |
+
 **Screens** (`frontend`, in English, French and Arabic)
 - Agent, "My agency" (`/agent/desk`): parcels to send, arriving, ready to collect and to give back. On the page of a shipment: hand over, send back, give back, cancel, the calls to the recipient, the tries of a home delivery, and what happens next to the parcel.
 - Dispatcher (`/dispatcher`): agency rounds, with extra rounds at any time; receive parcels, by scanning or ticking them, also the failed deliveries that each driver brings back; evening trips; home deliveries (`/dispatcher/homes`): give the parcels to a motorbike or van driver, the late ones first, change the driver until the parcel is taken, and correct a wrong address.
@@ -148,11 +174,11 @@ warehouse ──given──▶ driver takes it ──▶ delivered to the recipi
 - When a parcel is refused (409), the page names it and offers to reload the list. Nothing was saved.
 - The routes are in `frontend/README.md`.
 
-**Events** (`shipment` → Kafka → `tracking`)
-- Topics: `shipment.created`, `shipment.status-changed`, keyed by tracking number (ordering per shipment).
+**Events** (`shipment` → Kafka → `tracking` and `payment`)
+- Topics: `shipment.created`, `shipment.status-changed` and `shipment.cash` (read by `payment`), keyed by tracking number (ordering per shipment).
 - Transactional outbox: the event is saved in the same transaction as the shipment, then a relay sends it to Kafka every 2 seconds. Producer: `acks=all`, idempotence enabled.
 - An event is sent only when the status changes, not for a change of location.
-- The events carry the status, the type and name of the place, the city code, the name of the employee and the reason of a failed home delivery. They never contain the recipient, a phone, an email or an address.
+- The events of `tracking` carry the status, the type and name of the place, the city code, the name of the employee and the reason of a failed home delivery. They never contain the recipient, a phone, an email or an address.
 - `tracking` stores one `TrackingEvent` document per event, using the `eventId` as the document id. A replayed event raises a duplicate-key error and is ignored.
 - Failed consumption: retried 3 times with a 1 second back-off, then sent to the dead-letter topics `shipment.created.DLT` and `shipment.status-changed.DLT`.
 - Timeline endpoints return events ordered by time; customers only see the timeline of their own shipments, without the name of the agency and the employee, but with the type of place.
@@ -186,8 +212,8 @@ warehouse ──given──▶ driver takes it ──▶ delivered to the recipi
 - Distance: straight line × 1.3, rounded to the nearest km.
 
 **Gateway** (`gateway`)
-- Routes: `/v1/api/auth/**`, `/v1/api/staff/**` and `/v1/api/customer/**` → identity, `/v1/api/shipment/**` → shipment, `/v1/api/tracking/**` → tracking, `/v1/api/network/**` → network.
-- Resilience4j circuit breaker on the shipment, tracking and network routes (10-call window, 5 minimum calls, 50 % failure threshold, 10 s open state). When open, a fallback returns HTTP 503 with a JSON message.
+- Routes: `/v1/api/auth/**`, `/v1/api/staff/**` and `/v1/api/customer/**` → identity, `/v1/api/shipment/**` → shipment, `/v1/api/tracking/**` → tracking, `/v1/api/network/**` → network, `/v1/api/payment/**` → payment.
+- Resilience4j circuit breaker on the shipment, tracking, network and payment routes (10-call window, 5 minimum calls, 50 % failure threshold, 10 s open state). When open, a fallback returns HTTP 503 with a JSON message.
 - Timeouts: 2 s connect, 10 s read.
 - `X-Correlation-ID` filter: validates or generates the ID, puts it in the logging context, returns it in the response and forwards it downstream.
 - CORS with configurable origins (`cors.allowed-origins`).
@@ -217,15 +243,15 @@ All paths below are called through the gateway.
 | POST | `/v1/api/customer/search` | `AGENT` | Find a customer by ID; 404 when unknown |
 | POST | `/v1/api/customer/find-or-create` | `AGENT` | Find or create a customer by ID; 409 when the ID belongs to another name |
 | POST | `/v1/api/shipment/agent/quote` | `AGENT` | Distance, price and expected delivery date; saves nothing |
-| POST | `/v1/api/shipment/agent` | `AGENT` | Create a shipment; the same `requestId` returns the first one |
-| GET | `/v1/api/shipment/agent/{trackingNumber}` | `AGENT` | Read any shipment, with the `allowedActions` of the agent, the `tries` of a home delivery, `addressToCorrect` and `goesToAgency` |
-| POST | `/v1/api/shipment/agent/{trackingNumber}/cancel` | `AGENT` of the origin agency | Cancel a shipment before it leaves the origin warehouse; 409 while it is on the road |
+| POST | `/v1/api/shipment/agent` | `AGENT` | Create a shipment, with `cashReceived` equal to the total price; the same `requestId` returns the first one |
+| GET | `/v1/api/shipment/agent/{trackingNumber}` | `AGENT` | Read any shipment, with the `allowedActions` of the agent, `cancelRefund`, `settlement`, the `tries` of a home delivery, `addressToCorrect` and `goesToAgency` |
+| POST | `/v1/api/shipment/agent/{trackingNumber}/cancel` | `AGENT` of the origin agency | Cancel a shipment before it leaves the origin warehouse: `refund`; 409 while it is on the road |
 | POST | `/v1/api/shipment/agent/{trackingNumber}/hand-over` | `AGENT` of the agency of the parcel | The recipient collects the parcel |
 | POST | `/v1/api/shipment/agent/{trackingNumber}/send-back` | `AGENT` of the agency of the parcel | Send it back, after the last day to collect it |
-| POST | `/v1/api/shipment/agent/{trackingNumber}/give-back` | `AGENT` of the origin agency | Give a returned or canceled parcel to the sender |
+| POST | `/v1/api/shipment/agent/{trackingNumber}/give-back` | `AGENT` of the origin agency | Give a returned or canceled parcel to the sender: `amount` of the refund or of the return fee |
 | GET | `/v1/api/shipment/agent/{trackingNumber}/calls` | `AGENT` | Calls to the recipient |
 | POST | `/v1/api/shipment/agent/{trackingNumber}/calls` | `AGENT` of the agency of the parcel | Add a call: `result` (`ANSWERED`, `NO_ANSWER`, `WRONG_NUMBER`) and an optional `note` |
-| GET | `/v1/api/shipment/agent/desk` | `AGENT` | Parcels to send, arriving, ready and to give back, and the rounds on the road |
+| GET | `/v1/api/shipment/agent/desk` | `AGENT` | Parcels to send, arriving, ready and to give back (with their `settlement`), and the rounds on the road |
 | POST | `/v1/api/shipment/agent/desk/give` | `AGENT` | Give parcels to a round: `roundId`, `trackingNumbers` |
 | POST | `/v1/api/shipment/agent/desk/receive` | `AGENT` | Confirm parcels that arrive: `trackingNumbers` |
 | GET | `/v1/api/shipment/dispatch/rounds` | `DISPATCHER` | Rounds of today, started or to prepare |
@@ -247,6 +273,7 @@ All paths below are called through the gateway.
 | GET | `/v1/api/shipment/client/{trackingNumber}` | `CUSTOMER` | Read one of your own shipments |
 | GET | `/v1/api/tracking/agent/shipment-historique/{trackingNumber}` | `AGENT` | Full timeline |
 | GET | `/v1/api/tracking/customer/shipment-historique/{trackingNumber}` | `CUSTOMER` | Timeline of your own shipment |
+| GET | `/v1/api/payment/agent/day?date={yyyy-MM-dd}&onlyMine={true or false}` | `AGENT` | Cash of one day at the agency of the agent, latest first; today by default, 400 for a date in the future |
 | GET | `/v1/api/network/regions` | logged in | Regions |
 | GET | `/v1/api/network/cities?region={code}` | logged in | Cities; `region` is optional |
 | GET | `/v1/api/network/cities/{code}` | logged in | One city |
@@ -273,7 +300,7 @@ All paths below are called through the gateway.
 | Codes by email | 6 digits, `SecureRandom`, hashed at rest, 5-minute expiry, usable once, 5 wrong tries at most. Emails are masked in the responses. |
 | Sessions | Stateless, CSRF disabled |
 | Errors | JSON error bodies through custom authentication-entry-point and access-denied handlers, plus a global exception handler per service |
-| Log hygiene | No personal data in the logs, only ids, tracking numbers and statuses. The gateway only accepts correlation IDs matching `[A-Za-z0-9_-]{1,64}` |
+| Log hygiene | No personal data in the logs, only ids, tracking numbers, statuses and amounts. The gateway only accepts correlation IDs matching `[A-Za-z0-9_-]{1,64}` |
 
 ## Getting started
 
@@ -300,15 +327,17 @@ Prerequisites: Java 21.0.13 or later (older versions still have Morocco at UTC+1
    | `identity` | `JWT_SECRET`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` |
    | `shipment` | `JWT_SECRET`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` |
    | `network` | `JWT_SECRET`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (user `network`) |
+   | `payment` | `JWT_SECRET`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (user `payment`) |
    | `tracking` | `JWT_SECRET`, `MONGO_URI` |
    | `notification` | `JWT_SECRET`; optional `FRONT_URL` for the links in the emails (default `http://localhost:4200`) |
 
    `JWT_SECRET` is read as a Base64 string.
 
-   A new Oracle volume gets the `NETWORK` schema from `scripts/oracle/`. On an older volume, create it once:
+   A new Oracle volume gets the `NETWORK` and `PAYMENT` schemas from `scripts/oracle/`. On an older volume, run the script of each missing schema once, after `docker compose up -d oracle`:
 
    ```bash
    docker compose exec -T oracle bash < scripts/oracle/01-create-network-user.sh
+   docker compose exec -T oracle bash < scripts/oracle/02-create-payment-user.sh
    ```
 
 3. Start the backend:
@@ -326,7 +355,9 @@ Prerequisites: Java 21.0.13 or later (older versions still have Morocco at UTC+1
    scripts/start-backend.sh identity network notification gateway
    ```
 
-   With all the services running, `scripts/smoke-test.sh` checks the main paths: the admin creates the staff of Marrakech and Casablanca, each one chooses a password with the code received in Mailpit, an agent creates a shipment and cancels it, then another shipment goes from `MAR-GUELIZ` to `CAS-MAARIF` until the recipient collects it, and a third one is delivered at home in Casablanca at the second try. It can run again with the same accounts, at any time and on Sunday.
+   `payment` is optional: list the other services to start without it. The agencies work, only the cash of the day answers 503.
+
+   With all the services running, `scripts/smoke-test.sh` checks the main paths: the admin creates the staff of Marrakech and Casablanca, each one chooses a password with the code received in Mailpit, an agent creates a shipment, cancels it and gives it back with its refund, then another shipment goes from `MAR-GUELIZ` to `CAS-MAARIF` until the recipient collects it, and a third one is delivered at home in Casablanca at the second try. Each creation pays the price of its quote, and at the end the cash of the day of `MAR-GUELIZ` must have increased by the exact amount. It can run again with the same accounts, at any time and on Sunday.
 
 4. Stop it:
 
@@ -340,7 +371,7 @@ To run one service alone, use `./mvnw spring-boot:run` from its folder.
 
    All emails can be read in Mailpit at http://localhost:8025.
 
-`identity`, `shipment` and `network` update their schema at startup (`spring.jpa.hibernate.ddl-auto=update`). `identity` creates the first admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD` when none exists.
+`identity`, `shipment`, `network` and `payment` update their schema at startup (`spring.jpa.hibernate.ddl-auto=update`). `identity` creates the first admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD` when none exists.
 
 ## Tests
 
@@ -349,10 +380,11 @@ To run one service alone, use `./mvnw spring-boot:run` from its folder.
 ```
 
 - `identity`: customer, staff, drivers, password, login, customer activation and JWT tests, on H2 with real transactions.
-- `shipment`: price, date and status unit tests, plus API tests on H2 (quote, creation, cancel, full paths, rounds, trips, arrivals, agency desk, home deliveries, driver, simultaneous requests, access); the other services and Kafka are mocked.
+- `shipment`: price, date and status unit tests, plus API tests on H2 (quote, creation, cancel, full paths, rounds, trips, arrivals, agency desk, home deliveries, driver, cash, simultaneous requests, access); the other services and Kafka are mocked.
 - `tracking`: controller, service and exception handler tests. `TrackingApplicationTests` needs the local MongoDB. The Kafka consumer test uses Testcontainers (Kafka, MongoDB) and runs only with `./mvnw test -Dtest=ShipmentEventConsumerIT`.
 - `network`: API, security, distance and starting data tests on H2.
-- `gateway`: application context test and route tests (`network`, `staff`).
+- `payment`: consumer, cash of the day and access tests on H2. The test with a real Kafka uses Testcontainers and runs only with `./mvnw test -Dtest=CashEventConsumerIT`.
+- `gateway`: application context test and route tests (`network`, `staff`, `payment`).
 - `notification`: email tests.
 - `discovery`: application context test only.
 - `frontend`: `npm test -- --watch=false`, pages tested in the real router with a fake backend.

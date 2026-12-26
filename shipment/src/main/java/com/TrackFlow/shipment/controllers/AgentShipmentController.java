@@ -1,6 +1,8 @@
 package com.TrackFlow.shipment.controllers;
 
+import com.TrackFlow.shipment.dtos.requests.CancelRequest;
 import com.TrackFlow.shipment.dtos.requests.CreateShipmentRequest;
+import com.TrackFlow.shipment.dtos.requests.GiveBackRequest;
 import com.TrackFlow.shipment.dtos.requests.QuoteRequest;
 import com.TrackFlow.shipment.dtos.response.AgentShipmentResponse;
 import com.TrackFlow.shipment.dtos.response.QuoteResponse;
@@ -52,7 +54,8 @@ public class AgentShipmentController {
     @Operation(
             summary = "Create a shipment",
             description = "Creates a shipment received at the agency of the agent. The price, the date, the origin and "
-                    + "the status are set by the server. The same requestId sent again returns the first shipment."
+                    + "the status are set by the server. cashReceived must be the total price. "
+                    + "The same requestId sent again returns the first shipment."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Shipment created"),
@@ -61,7 +64,8 @@ public class AgentShipmentController {
                     content = @Content),
             @ApiResponse(responseCode = "403", description = "No agency is assigned to the agent", content = @Content),
             @ApiResponse(responseCode = "409", description = "The ID belongs to another name, the agency of the agent is "
-                    + "not active, or the requestId was used by another agent", content = @Content),
+                    + "not active, the requestId was used by another agent, or cashReceived is not the total price: "
+                    + "then the body has the expectedAmount", content = @Content),
             @ApiResponse(responseCode = "503", description = "Network or identity service unavailable", content = @Content)
     })
     @PostMapping
@@ -87,20 +91,24 @@ public class AgentShipmentController {
 
     @Operation(
             summary = "Cancel a shipment",
-            description = "Reserved for the agents of the origin agency, before the shipment leaves the origin warehouse."
+            description = "Reserved for the agents of the origin agency, before the shipment leaves the origin warehouse. "
+                    + "The refund is paid when the parcel is given back."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Shipment canceled"),
+            @ApiResponse(responseCode = "400", description = "Missing or invalid refund", content = @Content),
             @ApiResponse(responseCode = "403", description = "The agent is not in the origin agency", content = @Content),
             @ApiResponse(responseCode = "404", description = "Shipment not found", content = @Content),
-            @ApiResponse(responseCode = "409", description = "The status does not allow it, or the parcel is on the road",
+            @ApiResponse(responseCode = "409", description = "The status does not allow it, the parcel is on the road, "
+                    + "or the refund is not the right one: then the body has the expectedAmount",
                     content = @Content)
     })
     @PostMapping("/{trackingNumber}/cancel")
     public ResponseEntity<AgentShipmentResponse> cancel(
             @Parameter(description = "Shipment tracking number", required = true)
-            @PathVariable String trackingNumber) {
-        return ResponseEntity.ok(shipmentService.cancel(trackingNumber));
+            @PathVariable String trackingNumber,
+            @Valid @RequestBody CancelRequest request) {
+        return ResponseEntity.ok(shipmentService.cancel(trackingNumber, request.refund()));
     }
 
     @Operation(
@@ -140,19 +148,22 @@ public class AgentShipmentController {
 
     @Operation(
             summary = "Give a returned or canceled parcel back to the sender",
-            description = "Reserved for the origin agency. The status does not change."
+            description = "Reserved for the origin agency. The status does not change. The refund or the return fee is paid now."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Parcel given back"),
+            @ApiResponse(responseCode = "400", description = "Missing or invalid amount", content = @Content),
             @ApiResponse(responseCode = "403", description = "The agent is not in the origin agency", content = @Content),
             @ApiResponse(responseCode = "404", description = "Shipment not found", content = @Content),
-            @ApiResponse(responseCode = "409", description = "The parcel is not in its origin agency, or was already given back",
+            @ApiResponse(responseCode = "409", description = "The parcel is not in its origin agency, was already given back, "
+                    + "or the amount is not the right one: then the body has the expectedAmount",
                     content = @Content)
     })
     @PostMapping("/{trackingNumber}/give-back")
     public ResponseEntity<AgentShipmentResponse> giveBack(
             @Parameter(description = "Shipment tracking number", required = true)
-            @PathVariable String trackingNumber) {
-        return ResponseEntity.ok(shipmentService.giveBack(trackingNumber));
+            @PathVariable String trackingNumber,
+            @Valid @RequestBody GiveBackRequest request) {
+        return ResponseEntity.ok(shipmentService.giveBack(trackingNumber, request.amount()));
     }
 }

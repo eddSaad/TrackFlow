@@ -133,7 +133,7 @@ class SimultaneousRequestsTest extends HomeDeliveryIntegrationTest {
     void parcelCanceledWhileTheDriverTakesIt() throws Exception {
         String parcel = homeParcelInTheWarehouse();
         giveHome(MARRAKECH, MOTORBIKE, parcel).andExpect(status().isNoContent());
-        beforeTheNextSave(() -> act(SARA, parcel, "cancel").andExpect(status().isOk()));
+        beforeTheNextSave(() -> cancel(SARA, parcel, "25").andExpect(status().isOk()));
 
         take(MOUNIR, parcel).andExpect(status().isConflict());
 
@@ -147,9 +147,40 @@ class SimultaneousRequestsTest extends HomeDeliveryIntegrationTest {
         giveHome(MARRAKECH, MOTORBIKE, parcel).andExpect(status().isNoContent());
         beforeTheNextSave(() -> take(MOUNIR, parcel).andExpect(status().isNoContent()));
 
-        act(SARA, parcel, "cancel").andExpect(status().isConflict());
+        cancel(SARA, parcel, "25").andExpect(status().isConflict());
 
         assertPlace(parcel, "OUT_FOR_DELIVERY", "ON_ROAD", "MAR");
+    }
+
+    @Test
+    void parcelReachesTheWarehouseWhileTheAgentCancelsIt() throws Exception {
+        String parcel = parcel(MAARIF);
+        beforeTheNextSave(() -> {
+            collectAt(MARRAKECH, SARA, "12:00", parcel);
+            return readAs(SARA, parcel).andExpect(jsonPath("$.cancelRefund").value(15));
+        });
+
+        cancel(SARA, parcel, "35").andExpect(status().isConflict());
+
+        assertPlace(parcel, "AT_ORIGIN_WAREHOUSE", "WAREHOUSE", "MAR");
+        assertThat(shipment(parcel)).containsEntry("refund_amount", null);
+    }
+
+    @Test
+    void sameParcelGivenBackByTwoAgents() throws Exception {
+        String parcel = parcel(MAARIF);
+        cancel(SARA, parcel, "35").andExpect(status().isOk());
+        CyclicBarrier bothRead = new CyclicBarrier(2);
+        doAnswer(call -> {
+            bothRead.await(10, TimeUnit.SECONDS);
+            return call.callRealMethod();
+        }).when(shipmentOutbox).addCash(any(), any(), any(), any());
+
+        assertOneAccepted(200,
+                () -> giveBack(SARA, parcel, "35"),
+                () -> giveBack(agent("Colleague", GUELIZ), parcel, "35"));
+
+        assertThat(cashEvents(parcel)).containsExactlyInAnyOrder("SHIPMENT_PAID 35.00", "REFUND 35.00");
     }
 
     /** The next request has read the parcel but not saved it when the other one is done. */

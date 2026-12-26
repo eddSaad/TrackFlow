@@ -1,15 +1,18 @@
 package com.TrackFlow.shipment.events;
 
+import com.TrackFlow.shipment.entities.CashAmount;
 import com.TrackFlow.shipment.entities.OutboxEvent;
 import com.TrackFlow.shipment.entities.Shipment;
 import com.TrackFlow.shipment.entities.ShipmentStatusHistory;
 import com.TrackFlow.shipment.entities.StatusChange;
 import com.TrackFlow.shipment.repositories.OutboxEventRepository;
+import com.TrackFlow.shipment.security.Agent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Instant;
 import java.util.UUID;
 
 /** Saves the events in the transaction of the caller. OutboxRelay sends them to Kafka later. */
@@ -39,6 +42,17 @@ public class ShipmentOutbox {
                 change.failureReason()));
         log.info("Shipment {} status changed: {} -> {}",
                 shipment.getTrackingNumber(), line.getFromStatus(), line.getToStatus());
+    }
+
+    /** An amount of 0 moves no cash, so it has no event. */
+    public void addCash(Shipment shipment, CashAmount cash, Agent agent, Instant paidAt) {
+        if (cash.amount().signum() == 0) {
+            return;
+        }
+        save(shipment, "SHIPMENT_CASH", new ShipmentCashEvent(
+                UUID.randomUUID(), shipment.getTrackingNumber(), cash.type(), cash.amount(),
+                agent.agencyId(), agent.id(), agent.name(), paidAt));
+        log.info("Shipment {} cash: {} {} MAD", shipment.getTrackingNumber(), cash.type(), cash.amount());
     }
 
     private void save(Shipment shipment, String eventType, Object event) {

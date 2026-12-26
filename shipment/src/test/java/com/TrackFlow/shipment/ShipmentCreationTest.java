@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -73,8 +74,7 @@ class ShipmentCreationTest extends ShipmentIntegrationTest {
                 .containsEntry("changed_by_name", "Sara Agent")
                 .containsKey("changed_by_id");
 
-        OutboxEvent event = onlyEvent();
-        assertThat(event.getEventType()).isEqualTo("SHIPMENT_CREATED");
+        OutboxEvent event = onlyEvent("SHIPMENT_CREATED");
         assertThat(event.getAggregateId()).isEqualTo(trackingNumber);
         assertThat(event.getPayload())
                 .contains("eventId", trackingNumber, CUSTOMER_ID.toString(), "\"newStatus\":\"RECEIVED_AT_AGENCY\"",
@@ -100,6 +100,58 @@ class ShipmentCreationTest extends ShipmentIntegrationTest {
                 .andExpect(jsonPath("$.price.total").value(76))
                 .andExpect(jsonPath("$.expectedDeliveryDate").value("2026-12-26"))
                 .andExpect(jsonPath("$.origin.agencyId").value(GUELIZ.toString()));
+    }
+
+    // --- cash ---
+
+    @Test
+    void creation_savesTheCashEvent() throws Exception {
+        String trackingNumber = createdTrackingNumber();
+
+        OutboxEvent event = onlyEvent("SHIPMENT_CASH");
+        assertThat(event.getAggregateId()).isEqualTo(trackingNumber);
+        assertThat(event.getPayload())
+                .contains("eventId", "\"trackingNumber\":\"" + trackingNumber + "\"", "\"type\":\"SHIPMENT_PAID\"",
+                        "\"amount\":76.00", "\"agencyId\":\"" + GUELIZ + "\"", "\"agentId\":", "\"agentName\":\"Sara Agent\"",
+                        "\"occurredAt\":\"2026-12-23T14:00:00Z\"")
+                .doesNotContain("Hind", "0611111111", "Omar", "+212600000002", "@example.com", "rue des Tests");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"75.99", "76.01", "0", "55"})
+    void wrongAmount_isRefusedWithTheRightOne(String cashReceived) throws Exception {
+        assertRefused(409, create(SARA, homeBodyWithCash(cashReceived))
+                .andExpect(jsonPath("$.expectedAmount").value(76))
+                .andExpect(jsonPath("$.message").value("The right amount is 76.00 MAD")));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"null", "-76", "76.001", "\"cash\""})
+    void missingOrInvalidAmount_isRefused(String cashReceived) throws Exception {
+        assertRefused(400, create(SARA, homeBodyWithCash(cashReceived)));
+    }
+
+    @Test
+    void absentAmount_isRefused() throws Exception {
+        assertRefused(400, create(SARA, homeBodyWithCash("76").replaceFirst(",\\s*\"cashReceived\":76", "")));
+    }
+
+    @Test
+    void sameAmountWithOtherDecimals_isAccepted() throws Exception {
+        create(SARA, homeBodyWithCash("76.0")).andExpect(status().isCreated());
+    }
+
+    @Test
+    void failureAfterTheCashEvent_savesNothing() throws Exception {
+        doAnswer(call -> {
+            call.callRealMethod();
+            throw new IllegalStateException("failure at the end of the transaction");
+        }).when(shipmentOutbox).addCash(any(), any(), any(), any());
+
+        create(SARA, homeDeliveryBody(UUID.randomUUID())).andExpect(status().isInternalServerError());
+
+        assertThat(shipmentRepository.count()).isZero();
+        assertThat(outboxEventRepository.count()).isZero();
     }
 
     // --- refusals: identity is never called, so no customer is created ---
@@ -240,7 +292,7 @@ class ShipmentCreationTest extends ShipmentIntegrationTest {
         assertThat(jdbcTemplate.queryForList("SELECT shipment_id FROM shipment_status_history", String.class))
                 .containsExactlyInAnyOrder(USED_NUMBER, FREE_NUMBER);
         assertThat(outboxEventRepository.findAll()).extracting(OutboxEvent::getAggregateId)
-                .containsExactlyInAnyOrder(USED_NUMBER, FREE_NUMBER);
+                .containsExactlyInAnyOrder(USED_NUMBER, USED_NUMBER, FREE_NUMBER, FREE_NUMBER);
     }
 
     @Test
@@ -297,10 +349,15 @@ class ShipmentCreationTest extends ShipmentIntegrationTest {
 
     // --- steps ---
 
+    private static String homeBodyWithCash(String cashReceived) {
+        return creationBody(UUID.randomUUID(), MAARIF, "HOME", "12 rue des Tests", "12", cashReceived);
+    }
+
     private void assertRefused(int status, ResultActions result) throws Exception {
         result.andExpect(status().is(status));
         verifyNoInteractions(identityClient);
         assertThat(shipmentRepository.count()).isZero();
+        assertThat(outboxEventRepository.count()).isZero();
     }
 
     private Map<String, Object> shipmentRow(String trackingNumber) {
@@ -310,11 +367,15 @@ class ShipmentCreationTest extends ShipmentIntegrationTest {
     private void assertOneShipment() {
         List<Shipment> shipments = shipmentRepository.findAll();
         assertThat(shipments).hasSize(1);
-        assertThat(onlyEvent().getAggregateId()).isEqualTo(shipments.getFirst().getTrackingNumber());
+        String trackingNumber = shipments.getFirst().getTrackingNumber();
+        assertThat(onlyEvent("SHIPMENT_CREATED").getAggregateId()).isEqualTo(trackingNumber);
+        assertThat(onlyEvent("SHIPMENT_CASH").getAggregateId()).isEqualTo(trackingNumber);
     }
 
-    private OutboxEvent onlyEvent() {
-        List<OutboxEvent> events = outboxEventRepository.findAll();
+    private OutboxEvent onlyEvent(String type) {
+        List<OutboxEvent> events = outboxEventRepository.findAll().stream()
+                .filter(event -> event.getEventType().equals(type))
+                .toList();
         assertThat(events).hasSize(1);
         return events.getFirst();
     }

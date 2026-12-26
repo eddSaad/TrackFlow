@@ -31,7 +31,7 @@ class DeskApiTest extends TransportIntegrationTest {
         collectAt(MARRAKECH, SARA, "11:00", arriving);
         String toSend = parcel(MAARIF);
         String canceled = parcel(MAARIF);
-        act(SARA, canceled, "cancel").andExpect(status().isOk());
+        cancel(SARA, canceled, "35").andExpect(status().isOk());
         String round = startedRound(MARRAKECH, "12:00");
         addCall(AGENT_OF_DAOUDIATE, ready, "{\"result\":\"NO_ANSWER\"}");
         addCall(AGENT_OF_DAOUDIATE, ready, "{\"result\":\"ANSWERED\"}");
@@ -40,7 +40,7 @@ class DeskApiTest extends TransportIntegrationTest {
                 .andExpect(jsonPath("$.arriving", empty())).andExpect(jsonPath("$.ready", empty()))
                 .andExpect(content().json("""
                         {"toSend":[{"trackingNumber":"%s","weightKg":3,"reason":"DELIVERY"}],
-                         "giveBack":[{"trackingNumber":"%s","reason":"CANCELED"}],
+                         "giveBack":[{"trackingNumber":"%s","reason":"CANCELED","settlement":{"type":"REFUND","amount":35}}],
                          "rounds":[{"id":"%s","time":"12:00","driverName":"Vera Van"}]}"""
                         .formatted(toSend, canceled, round)));
         getAs(AGENT_OF_DAOUDIATE, DESK_API)
@@ -60,7 +60,7 @@ class DeskApiTest extends TransportIntegrationTest {
         String arriving = parcel(DAOUDIATE);
         collectAt(MARRAKECH, SARA, "11:00", arriving);
         parcel(MAARIF);
-        act(SARA, parcel(MAARIF), "cancel").andExpect(status().isOk());
+        cancel(SARA, parcel(MAARIF), "35").andExpect(status().isOk());
         startedRound(MARRAKECH, "12:00");
 
         assertPerson(SARA, "toSend", OMAR, "Agence Maârif", "CAS");
@@ -163,7 +163,7 @@ class DeskApiTest extends TransportIntegrationTest {
         give(SARA, startedRound(MARRAKECH, "12:00"), parcel).andExpect(status().isNoContent());
 
         readAs(SARA, parcel).andExpect(jsonPath("$.allowedActions", empty()));
-        act(SARA, parcel, "cancel").andExpect(status().isConflict());
+        cancel(SARA, parcel, "35").andExpect(status().isConflict());
 
         assertPlace(parcel, "RECEIVED_AT_AGENCY", "ON_ROAD", "MAR");
     }
@@ -172,7 +172,7 @@ class DeskApiTest extends TransportIntegrationTest {
     void handOverAndSendBack_areReservedForTheAgencyOfTheParcel() throws Exception {
         String parcel = parcel(MAARIF);
         act(SARA, parcel, "hand-over").andExpect(status().isConflict());
-        act(SARA, parcel, "give-back").andExpect(status().isConflict());
+        giveBack(SARA, parcel, "35").andExpect(status().isConflict());
         moveToMaarif(parcel);
         clock.set(LocalDateTime.of(2027, 2, 1, 9, 0));
 

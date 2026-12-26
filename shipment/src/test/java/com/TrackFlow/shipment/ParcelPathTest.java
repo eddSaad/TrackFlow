@@ -93,13 +93,15 @@ class ParcelPathTest extends TransportIntegrationTest {
         bringTo(MARRAKECH, SARA, "12:00", parcel);
         assertPlace(parcel, "RETURNED", "AGENCY", "MAR");
 
-        getAs(SARA, DESK_API).andExpect(jsonPath("$.giveBack[0].reason").value("RETURN"));
-        act(AGENT_OF_MAARIF, parcel, "give-back").andExpect(status().isForbidden());
-        act(SARA, parcel, "give-back").andExpect(status().isOk())
+        getAs(SARA, DESK_API).andExpect(jsonPath("$.giveBack[0].reason").value("RETURN"))
+                .andExpect(jsonPath("$.giveBack[0].settlement.type").value("RETURN_FEE"))
+                .andExpect(jsonPath("$.giveBack[0].settlement.amount").value(35));
+        giveBack(AGENT_OF_MAARIF, parcel, "35").andExpect(status().isForbidden());
+        giveBack(SARA, parcel, "35").andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("RETURNED"))
                 .andExpect(jsonPath("$.givenBackAt").value("2027-01-08T09:00:00Z"))
                 .andExpect(jsonPath("$.allowedActions", empty()));
-        act(SARA, parcel, "give-back").andExpect(status().isConflict());
+        giveBack(SARA, parcel, "35").andExpect(status().isConflict());
         getAs(SARA, DESK_API).andExpect(jsonPath("$.giveBack", empty()));
 
         // The return on the road and in the warehouses changes the location only
@@ -114,7 +116,7 @@ class ParcelPathTest extends TransportIntegrationTest {
     void canceledAtTheOriginWarehouse_goesBackToItsAgency() throws Exception {
         String parcel = parcel(MAARIF);
         collectAt(MARRAKECH, SARA, "12:00", parcel);
-        act(SARA, parcel, "cancel").andExpect(status().isOk())
+        cancel(SARA, parcel, "15").andExpect(status().isOk())
                 .andExpect(jsonPath("$.allowedActions", empty()));
         assertPlace(parcel, "CANCELED", "WAREHOUSE", "MAR");
 
@@ -125,7 +127,7 @@ class ParcelPathTest extends TransportIntegrationTest {
         readAs(SARA, parcel)
                 .andExpect(jsonPath("$.lastDayToCollect").value(nullValue()))
                 .andExpect(jsonPath("$.allowedActions", contains("GIVE_BACK")));
-        act(SARA, parcel, "give-back").andExpect(status().isOk())
+        giveBack(SARA, parcel, "15").andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELED"));
     }
 
