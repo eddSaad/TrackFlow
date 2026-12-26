@@ -1,0 +1,21 @@
+<ng-container *transloco="let t">
+  @let amount = t('units.mad', { value: (cash()?.amount ?? 0 | localNumber: language()) });
+  @let params = { person: person(), amount };
+  <app-confirm-dialog
+    [heading]="t(texts() + '.title', params)"
+    [action]="t(texts() + '.action')"
+    [closeLabel]="t(texts() + '.back')"
+    [check]="settings().person ? t(textKey('check'), params) : undefined"
+    [danger]="settings().danger ?? false"
+    [request]="request()"
+    [specificErrors]="{ forbidden: texts() + '.forbidden' }"
+    (done)="done.emit($event)"
+    (outdated)="outdated.emit()"
+    (closed)="closed.emit()"
+  >
+    @if (cash()) {
+      <p class="cash">{{ t(textKey('cash'), params) }}</p>
+    }
+    <p class="text">{{ t(textKey('text')) }}</p>
+  </app-confirm-dialog>
+</ng-container>

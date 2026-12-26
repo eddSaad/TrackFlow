@@ -7,10 +7,19 @@ import { CityNamePipe } from '../../../../shared/format/city-name.pipe';
 import { LocalDayPipe, LocalNumberPipe } from '../../../../shared/format/locale-format.pipes';
 import { Icon } from '../../../../shared/ui/icon/icon';
 import { PriceLines } from '../../price-lines/price-lines';
+import { CashFacts } from './cash-facts';
 
 @Component({
   selector: 'app-details-card',
-  imports: [CityNamePipe, Icon, LocalDayPipe, LocalNumberPipe, PriceLines, TranslocoDirective],
+  imports: [
+    CashFacts,
+    CityNamePipe,
+    Icon,
+    LocalDayPipe,
+    LocalNumberPipe,
+    PriceLines,
+    TranslocoDirective,
+  ],
   templateUrl: './details-card.html',
   styleUrl: './details-card.scss',
 })

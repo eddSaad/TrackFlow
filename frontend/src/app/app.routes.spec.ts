@@ -28,6 +28,7 @@ describe('routes of the employees', () => {
     ['DISPATCHER', '/dispatcher/trips', '/dispatcher/trips'],
     ['DISPATCHER', '/dispatcher/homes', '/dispatcher/homes'],
     ['AGENT', '/agent/desk', '/agent/desk'],
+    ['AGENT', '/agent/cash', '/agent/cash'],
   ])('%s opens %s', async (role, url, expected) => {
     expect(await open(url, role)).toBe(expected);
   });
@@ -44,6 +45,7 @@ describe('routes of the employees', () => {
     ['DELIVERY_PERSON', '/dispatcher', '/driver/log-in-again'],
     ['DISPATCHER', '/agent/desk', '/dispatcher/rounds'],
     ['ADMIN', '/agent/desk', '/admin/agencies'],
+    ['DISPATCHER', '/agent/cash', '/dispatcher/rounds'],
     ['CUSTOMER', '/agent/desk', '/customer'],
     ['DELIVERY_PERSON', '/agent/desk', '/driver/log-in-again'],
     ['DISPATCHER', '/driver/deliveries', '/dispatcher/rounds'],

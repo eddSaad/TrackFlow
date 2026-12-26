@@ -1,3 +1,4 @@
+import { Settlement } from '../shipments/settlement';
 import { TripParcel } from './parcel.models';
 
 /** The recipient when he collects the parcel, or else the sender. */
@@ -15,6 +16,10 @@ export interface ReadyParcel extends DeskParcel {
   calls: number;
 }
 
+export interface ReturnedParcel extends DeskParcel {
+  settlement: Settlement;
+}
+
 /** A round of the city that is on the road. The time is such as "12:00". */
 export interface DeskRound {
   id: string;
@@ -26,6 +31,6 @@ export interface Desk {
   toSend: DeskParcel[];
   arriving: ArrivingParcel[];
   ready: ReadyParcel[];
-  giveBack: DeskParcel[];
+  giveBack: ReturnedParcel[];
   rounds: DeskRound[];
 }

@@ -24,6 +24,7 @@ src/app/core/network/    regions, cities and agencies API, agency code
 src/app/core/staff/   staff API and models
 src/app/core/customers/  customer search by ID
 src/app/core/shipments/  shipment and tracking APIs, calls, models
+src/app/core/payments/  cash of the day: API and models
 src/app/core/transports/ agency desk and dispatch APIs, models
 src/app/core/deliveries/ home deliveries: APIs of the driver and of the dispatcher, maximum weights, models
 src/app/core/time/    day and time of the agencies (Africa/Casablanca)
@@ -38,9 +39,10 @@ src/app/features/     pages: auth (login, activate, set-password), agent, dispat
 | Route                                | Page                                                          | Access                                |
 | ------------------------------------ | ------------------------------------------------------------- | ------------------------------------- |
 | `/set-password`                      | first password of an employee, or a new one                   | public                                |
-| `/agent/shipments/new`               | create a shipment, see its price and its tracking number      | AGENT                                 |
+| `/agent/shipments/new`               | create a shipment: price, cash received, tracking number      | AGENT                                 |
 | `/agent/shipments/:trackingNumber`   | details, history, calls and actions of a shipment             | AGENT                                 |
 | `/agent/desk`                        | parcels of the agency: to send, arriving, ready, to give back | AGENT                                 |
+| `/agent/cash`                        | cash received and given back at the agency, one day at a time | AGENT                                 |
 | `/dispatcher/rounds`                 | send the rounds of the agencies, planned or extra             | DISPATCHER                            |
 | `/dispatcher/arrivals`               | confirm the parcels of a van, a truck or a failed delivery    | DISPATCHER                            |
 | `/dispatcher/trips`                  | choose the parcels and start the trips to other cities        | DISPATCHER                            |

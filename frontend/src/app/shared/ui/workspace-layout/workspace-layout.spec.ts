@@ -42,6 +42,7 @@ describe('WorkspaceLayout', () => {
     ['/agent/shipments', en.agent.menu.findShipment],
     ['/agent/shipments/TF-1', en.agent.menu.findShipment],
     ['/agent/desk', en.agent.menu.desk],
+    ['/agent/cash?date=2026-12-26', en.agent.menu.cash],
     ['/dispatcher/rounds', en.dispatcher.menu.rounds],
     ['/dispatcher/arrivals', en.dispatcher.menu.arrivals],
     ['/dispatcher/trips', en.dispatcher.menu.trips],

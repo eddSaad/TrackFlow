@@ -162,4 +162,13 @@
   .user {
     display: none;
   }
+
+  // Two links in each row: four in one row are cut.
+  .menu__links {
+    flex-wrap: wrap;
+  }
+
+  .menu__links .menu__item {
+    flex-basis: 40%;
+  }
 }

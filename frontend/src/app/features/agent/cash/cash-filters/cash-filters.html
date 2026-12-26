@@ -1,0 +1,28 @@
+<ng-container *transloco="let t; prefix: 'agent.cash'">
+  <div class="field day">
+    <label for="cash-day">{{ t('day') }}</label>
+    <input
+      #field
+      class="field__input"
+      id="cash-day"
+      type="date"
+      [value]="day()"
+      [max]="today()"
+      [attr.aria-invalid]="refused()"
+      [attr.aria-describedby]="refused() ? 'cash-day-error' : null"
+      (change)="choose(field.value)"
+    />
+    @if (refused()) {
+      <p class="field__error" id="cash-day-error" role="alert">{{ t('dayRefused') }}</p>
+    }
+  </div>
+  <app-choice-buttons
+    [label]="t('who')"
+    [choices]="[
+      { value: false, label: t('allAgency') },
+      { value: true, label: t('onlyMine') },
+    ]"
+    [value]="onlyMine()"
+    (valueChange)="onlyMineChange.emit($event)"
+  />
+</ng-container>

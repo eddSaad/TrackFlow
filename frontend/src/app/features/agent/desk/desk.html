@@ -4,12 +4,7 @@
   @if (!agencyId()) {
     <app-page-header [heading]="heading" />
     <main class="page">
-      <app-notice
-        icon="alert"
-        tone="warning"
-        [heading]="t('noAgency.title')"
-        [text]="t('noAgency.text')"
-      />
+      <app-no-agency-notice />
     </main>
   } @else {
     <app-work-page [heading]="heading" [lists]="lists" [loaded]="desk() !== undefined">
@@ -42,7 +37,10 @@
           <div class="panel" appTabPanel="giveBack" [tabs]="tabs">
             @if (current.giveBack.length > 0) {
               <p class="help">{{ t('desk.giveBack.help') }}</p>
-              <app-desk-table [parcels]="current.giveBack" [columns]="['sender', 'reason']" />
+              <app-desk-table
+                [parcels]="current.giveBack"
+                [columns]="['sender', 'reason', 'money']"
+              />
             } @else {
               <p class="help">{{ t('desk.giveBack.empty') }}</p>
             }

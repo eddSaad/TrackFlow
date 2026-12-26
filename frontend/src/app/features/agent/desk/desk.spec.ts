@@ -3,6 +3,7 @@ import { SessionStore } from '../../../core/auth/session-store';
 import { fakeToken } from '../../../core/auth/fake-token.testing';
 import { TRANSLATIONS } from '../../../core/i18n/translations.testing';
 import { FAKE_CITIES, GUELIZ } from '../../../core/network/network.testing';
+import { REFUND, RETURN_FEE } from '../../../core/shipments/shipment.testing';
 import { networkDay } from '../../../core/time/network-time';
 import { Desk } from '../../../core/transports/desk.models';
 import { fakeDesk, fakeDeskParcel } from '../../../core/transports/transport.testing';
@@ -243,19 +244,29 @@ describe('DeskPage', () => {
     expect(badges).toEqual([0, 1, 1, 1]);
   });
 
-  it('shows why a parcel goes back to its sender', async () => {
+  it('shows why a parcel goes back to its sender, and what the agent takes or gives', async () => {
     await open({
       giveBack: [
-        fakeDeskParcel('TF-1', { reason: 'RETURN' }),
-        fakeDeskParcel('TF-2', { reason: 'CANCELED' }),
+        { ...fakeDeskParcel('TF-1', { reason: 'RETURN' }), settlement: RETURN_FEE },
+        { ...fakeDeskParcel('TF-2', { reason: 'CANCELED' }), settlement: REFUND },
+        {
+          ...fakeDeskParcel('TF-3', { reason: 'CANCELED' }),
+          settlement: { ...REFUND, amount: 0 },
+        },
       ],
     });
     await page.openTab(en.giveBack.tab);
 
+    expect(page.panel.textContent).toContain(en.giveBack.help);
     expect(page.cells).toEqual([
-      ['TF-1', SENDER, parcelTexts.reasons.RETURN],
-      ['TF-2', SENDER, parcelTexts.reasons.CANCELED],
+      ['TF-1', SENDER, parcelTexts.reasons.RETURN, 'Take 35 MAD'],
+      ['TF-2', SENDER, parcelTexts.reasons.CANCELED, 'Give back 27 MAD'],
+      ['TF-3', SENDER, parcelTexts.reasons.CANCELED, 'Nothing to give back'],
     ]);
+    const tones = [...page.panel.querySelectorAll('app-settlement-badge app-badge')].map(
+      ({ className }) => className,
+    );
+    expect(new Set(tones).size).toBe(3);
   });
 
   it('moves between the tabs with the arrow keys', async () => {

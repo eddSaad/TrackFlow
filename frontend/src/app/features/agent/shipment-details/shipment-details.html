@@ -3,6 +3,16 @@
   <main class="page details">
     <app-shipment-search [trackingNumber]="trackingNumber()" />
     <app-success-message [message]="success()" />
+    @if (changedAmount(); as expected) {
+      @let amount = t('units.mad', { value: (expected.amount | localNumber: language()) });
+      <app-notice
+        role="alert"
+        icon="alert"
+        tone="warning"
+        [heading]="t('agent.amountChanged.title', { amount })"
+        [text]="t('agent.amountChanged.text')"
+      />
+    }
 
     @if (loadError(); as error) {
       <section class="card message">
@@ -54,6 +64,7 @@
           [shipment]="current"
           [action]="confirmed"
           (done)="finish(confirmed, current, $event)"
+          (amountChanged)="askAgain($event)"
           (outdated)="reload()"
           (closed)="action.set(null)"
         />

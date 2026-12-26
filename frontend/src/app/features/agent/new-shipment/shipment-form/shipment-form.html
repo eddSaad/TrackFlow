@@ -50,14 +50,31 @@
       [cities]="places()?.cities ?? []"
       [quote]="quote"
     />
+    @if (price(); as current) {
+      <app-cash-payment
+        [total]="current.total"
+        [missing]="cashMissing()"
+        [(received)]="cashReceived"
+      />
+    }
+    @if (changedTotal(); as total) {
+      @let amount = t('units.mad', { value: (total | localNumber: language()) });
+      <app-notice
+        role="alert"
+        icon="alert"
+        tone="warning"
+        [heading]="t('agent.payment.changed.title', { amount })"
+        [text]="t('agent.payment.changed.text')"
+      />
+    }
     @if (error(); as apiError) {
       <app-error-notice [error]="apiError" [specific]="specificErrors" />
     }
     <button
       class="button submit"
       type="submit"
-      [class.submit--waiting]="!hasPrice()"
-      [disabled]="!hasPrice() || shipmentForm().submitting()"
+      [class.submit--waiting]="!price()"
+      [disabled]="!price() || shipmentForm().submitting()"
     >
       @if (shipmentForm().submitting()) {
         <span class="spinner" aria-hidden="true"></span>

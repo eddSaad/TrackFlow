@@ -4,7 +4,7 @@ import { TRANSLATIONS } from '../../../core/i18n/translations.testing';
 import { FAKE_CITIES, FAKE_REGIONS, GUELIZ, MAARIF } from '../../../core/network/network.testing';
 import { NewShipment, Shipment } from '../../../core/shipments/shipment.models';
 import { FAKE_NUMBER, FAKE_QUOTE, fakeShipment } from '../../../core/shipments/shipment.testing';
-import { PageForTests } from '../../../shared/testing/page.testing';
+import { PageForTests, textOf } from '../../../shared/testing/page.testing';
 import { NewShipmentPage } from './new-shipment';
 
 const URL = '/agent/shipments/new';
@@ -98,8 +98,12 @@ describe('NewShipmentPage', () => {
     }
     await page.fill({ weight: '12' });
     await answerQuote();
+    cashBox()!.click();
+    await page.settle();
   }
 
+  const cashBox = () =>
+    page.element.querySelector<HTMLInputElement>('app-cash-payment input[type=checkbox]');
   const submitButton = () => page.element.querySelector<HTMLButtonElement>('[type=submit]')!;
   const has = (id: string) => page.element.querySelector(`#${id}`) !== null;
   const error = (id: string) => page.element.querySelector(`#${id}-error`)?.textContent;
@@ -428,6 +432,7 @@ describe('NewShipmentPage', () => {
       await fillAll('HOME');
       await page.choose('AGENCY');
       await answerQuote();
+      cashBox()!.click();
       await page.fill({ 'sender-email': '' });
       await submit();
 
@@ -446,6 +451,7 @@ describe('NewShipmentPage', () => {
         deliveryMode: 'AGENCY',
         streetAddress: null,
         weightKg: 12,
+        cashReceived: 76,
       });
     });
 
@@ -512,8 +518,10 @@ describe('NewShipmentPage', () => {
       await fillAll();
       await submit();
       const first = await failWith503();
+      expect(cashBox()!.checked).toBe(true);
       await submit();
       const second = await answerCreation(200);
+      expect(second.cashReceived).toBe(76);
       expect(second.requestId).toBe(first.requestId);
 
       await page.click(en.agent.created.another);
@@ -532,6 +540,110 @@ describe('NewShipmentPage', () => {
       await page.settle();
       return request.request.body as NewShipment;
     }
+  });
+
+  describe('payment', () => {
+    const payment = en.agent.payment;
+    const NEW_QUOTE = { ...FAKE_QUOTE, price: { ...FAKE_QUOTE.price, total: 79 } };
+
+    beforeEach(async () => {
+      await open();
+      await fillAll();
+    });
+
+    it('asks to confirm the total of the quote', () => {
+      expect(page.element.textContent).toContain(payment.rule);
+      expect(textOf(cashBox()!.closest('label')!)).toBe('I received 76 MAD in cash');
+    });
+
+    it('creates nothing without the tick, and moves the focus to it', async () => {
+      cashBox()!.click();
+      await submit();
+
+      page.backend.expectNone(CREATE);
+      expect(error('cash-received')).toBe(payment.missing);
+      expect(document.activeElement).toBe(cashBox());
+      expect(cashBox()!.getAttribute('aria-describedby')).toBe('cash-received-error');
+
+      cashBox()!.click();
+      await page.settle();
+      expect(error('cash-received')).toBeUndefined();
+    });
+
+    it('shows the missing tick with the errors of the fields, and focuses the first field', async () => {
+      cashBox()!.click();
+      await page.fill({ 'recipient-name': '' });
+      await submit();
+
+      expect(error('cash-received')).toBe(payment.missing);
+      expect(document.activeElement?.id).toBe('recipient-name');
+    });
+
+    it.each<[string, () => Promise<void>]>([
+      ['weight', () => page.fill({ weight: '13' })],
+      ['delivery mode', () => page.choose('HOME')],
+    ])('removes the box, then the tick, when the %s changes', async (_name, change) => {
+      await change();
+      expect(cashBox()).toBeNull();
+
+      await answerQuote();
+      expect(cashBox()!.checked).toBe(false);
+    });
+
+    it('removes the box when the agency changes', async () => {
+      await page.fill({ region: 'MS' });
+      expect(cashBox()).toBeNull();
+    });
+
+    it('on a wrong amount, shows the new price and asks for a new tick', async () => {
+      await submit();
+      await page.fail('POST', CREATE, 409, { expectedAmount: 79 });
+
+      expect(page.alert).toContain('The price is now 79 MAD.');
+      expect(page.alert).toContain(payment.changed.text);
+      expect(page.element.textContent).not.toContain(text.otherName.title);
+      expect(panel()).not.toContain('76 MAD');
+      expect(cashBox()).toBeNull();
+      expect(submitButton().disabled).toBe(true);
+
+      (await waitForQuote()).flush(NEW_QUOTE);
+      await page.settle();
+      expect(page.alert).toContain('The price is now 79 MAD.');
+      expect(cashBox()!.checked).toBe(false);
+      for (const [id, value] of [
+        ['id-number', 'CL200001'],
+        ['sender-phone', OMAR.phone],
+        ['recipient-phone', '0611111111'],
+        ['agency', MAARIF.id],
+        ['weight', '12'],
+      ]) {
+        expect(page.value(id)).toBe(value);
+      }
+      await submit();
+      page.backend.expectNone(CREATE);
+
+      cashBox()!.click();
+      await submit();
+      expect((await answerCreation()).cashReceived).toBe(79);
+    });
+
+    it('forgets the message about the price when another one is asked', async () => {
+      await submit();
+      await page.fail('POST', CREATE, 409, { expectedAmount: 79 });
+      await page.fill({ weight: '13' });
+
+      expect(page.alert).toBeUndefined();
+      await answerQuote();
+    });
+
+    it('keeps the price and the tick on another 409', async () => {
+      await submit();
+      await page.fail('POST', CREATE, 409);
+
+      expect(page.alert).toContain(text.otherName.title);
+      expect(cashBox()!.checked).toBe(true);
+      await waitForNoQuote();
+    });
   });
 
   describe('result', () => {
@@ -564,6 +676,16 @@ describe('NewShipmentPage', () => {
       expect(created().querySelector('a')?.getAttribute('href')).toBe(
         `/agent/shipments/${FAKE_NUMBER}`,
       );
+    });
+
+    it('says that it was paid, and leads to the cash of the day', async () => {
+      await answerCreation();
+
+      expect(created().textContent).toContain('76 MAD paid in cash');
+      const link = [...created().querySelectorAll('a')].find(
+        (candidate) => textOf(candidate) === en.agent.created.cash,
+      );
+      expect(link?.getAttribute('href')).toBe('/agent/cash');
     });
 
     it('on a 200, says that the shipment was already registered', async () => {

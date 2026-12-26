@@ -28,8 +28,9 @@ export class ShipmentApi {
     return this.http.get<Shipment>(shipmentUrl(trackingNumber));
   }
 
-  cancel(trackingNumber: string): Observable<Shipment> {
-    return this.act(trackingNumber, 'cancel');
+  /** The refund is the one that the agent saw. The backend refuses it if it is no longer right. */
+  cancel(trackingNumber: string, refund: number | null): Observable<Shipment> {
+    return this.act(trackingNumber, 'cancel', { refund });
   }
 
   /** The recipient takes the parcel. */
@@ -42,9 +43,9 @@ export class ShipmentApi {
     return this.act(trackingNumber, 'send-back');
   }
 
-  /** The sender takes the parcel. Its status does not change. */
-  giveBack(trackingNumber: string): Observable<Shipment> {
-    return this.act(trackingNumber, 'give-back');
+  /** The sender takes the parcel, and the amount of the settlement is paid. The status does not change. */
+  giveBack(trackingNumber: string, amount: number | null): Observable<Shipment> {
+    return this.act(trackingNumber, 'give-back', { amount });
   }
 
   /** Calls to the recipient, oldest first. */
@@ -56,8 +57,12 @@ export class ShipmentApi {
     return this.http.post<Call>(`${shipmentUrl(trackingNumber)}/calls`, call);
   }
 
-  private act(trackingNumber: string, action: string): Observable<Shipment> {
-    return this.http.post<Shipment>(`${shipmentUrl(trackingNumber)}/${action}`, null);
+  private act(
+    trackingNumber: string,
+    action: string,
+    body: object | null = null,
+  ): Observable<Shipment> {
+    return this.http.post<Shipment>(`${shipmentUrl(trackingNumber)}/${action}`, body);
   }
 }
 

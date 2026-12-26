@@ -1,0 +1,42 @@
+.hint {
+  align-self: center;
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.filters {
+  flex: 1 1 100%;
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+
+  &__main {
+    flex: 999 1 520px;
+    min-inline-size: 0;
+  }
+
+  &__side {
+    flex: 1 1 300px;
+    min-inline-size: 0;
+  }
+}
+
+.day {
+  padding: 20px 16px 16px;
+}
+
+.empty,
+.rule {
+  margin: 0;
+  padding: 16px;
+  border-block-start: 1px solid var(--color-line);
+}
+
+.rule {
+  color: var(--color-muted);
+  font-size: 15px;
+}

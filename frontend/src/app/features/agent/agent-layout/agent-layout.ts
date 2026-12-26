@@ -6,6 +6,7 @@ import {
 
 const NEW_SHIPMENT_URL = '/agent/shipments/new';
 const DESK_URL = '/agent/desk';
+const CASH_URL = '/agent/cash';
 
 @Component({
   selector: 'app-agent-layout',
@@ -32,6 +33,12 @@ export class AgentLayout {
       label: 'agent.menu.findShipment',
       // Also for the details of a shipment.
       isCurrent: (url) => url.startsWith('/agent/shipments') && !url.startsWith(NEW_SHIPMENT_URL),
+    },
+    {
+      url: CASH_URL,
+      icon: 'cash',
+      label: 'agent.menu.cash',
+      isCurrent: (url) => url.startsWith(CASH_URL),
     },
   ];
 }

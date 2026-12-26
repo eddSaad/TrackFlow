@@ -4,9 +4,11 @@ import {
   DestroyRef,
   inject,
   input,
+  linkedSignal,
   output,
   ResourceRef,
   signal,
+  viewChild,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { form, FormRoot } from '@angular/forms/signals';
@@ -14,13 +16,18 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { switchMap, timer } from 'rxjs';
 import { SessionStore } from '../../../../core/auth/session-store';
 import { ApiError, toApiError } from '../../../../core/http/api-error';
+import { expectedAmountOf } from '../../../../core/http/expected-amount';
 import { valueOf } from '../../../../core/http/resource';
 import { untilDestroyed } from '../../../../core/http/until-destroyed';
+import { LanguageService } from '../../../../core/i18n/language.service';
 import { NetworkApi } from '../../../../core/network/network-api';
 import { ShipmentApi } from '../../../../core/shipments/shipment-api';
 import { CreationResult, QuoteRequest } from '../../../../core/shipments/shipment.models';
+import { LocalNumberPipe } from '../../../../shared/format/locale-format.pipes';
 import { ErrorNotice, SpecificErrors } from '../../../../shared/ui/notice/error-notice';
+import { Notice } from '../../../../shared/ui/notice/notice';
 import { TextField } from '../../../../shared/ui/text-field/text-field';
+import { CashPayment } from './cash-payment/cash-payment';
 import { DestinationSection } from './destination-section/destination-section';
 import { FormSection } from './form-section/form-section';
 import { PricePanel } from './price-panel/price-panel';
@@ -33,10 +40,13 @@ const QUOTE_DELAY_MS = 400;
 @Component({
   selector: 'app-shipment-form',
   imports: [
+    CashPayment,
     DestinationSection,
     ErrorNotice,
     FormRoot,
     FormSection,
+    LocalNumberPipe,
+    Notice,
     PricePanel,
     SenderSection,
     TextField,
@@ -49,6 +59,8 @@ export class ShipmentForm {
   private readonly networkApi = inject(NetworkApi);
   private readonly shipmentApi = inject(ShipmentApi);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly cashPayment = viewChild(CashPayment);
+  protected readonly language = inject(LanguageService).current;
 
   readonly network = input.required<ResourceRef<ShipmentNetwork | undefined>>();
   readonly created = output<CreationResult>();
@@ -69,7 +81,10 @@ export class ShipmentForm {
     {
       submission: {
         action: () => this.create(),
-        onInvalid: () => this.focusFirstError(),
+        onInvalid: () => {
+          this.cashMissing.set(!this.cashReceived());
+          this.focusFirstError();
+        },
       },
     },
   );
@@ -97,22 +112,53 @@ export class ShipmentForm {
     stream: ({ params }) =>
       timer(QUOTE_DELAY_MS).pipe(switchMap(() => this.shipmentApi.quote(params))),
   });
-  protected readonly hasPrice = computed(() => this.quote.hasValue());
+  protected readonly price = computed(() => valueOf(this.quote)?.price);
+
+  /** Each new price needs a new tick. */
+  protected readonly cashReceived = linkedSignal({ source: this.price, computation: () => false });
+  protected readonly cashMissing = linkedSignal({
+    source: () => [this.price(), this.cashReceived()],
+    computation: () => false,
+  });
+  /** Total that the backend expects instead of the one that the agent confirmed. */
+  protected readonly changedTotal = linkedSignal<QuoteRequest | undefined, number | null>({
+    source: this.quoteRequest,
+    computation: () => null,
+  });
 
   private async create(): Promise<void> {
-    if (!this.hasPrice()) {
+    const price = this.price();
+    if (!price) {
+      return;
+    }
+    if (!this.cashReceived()) {
+      this.cashMissing.set(true);
+      this.cashPayment()?.focus();
       return;
     }
     this.error.set(null);
+    this.changedTotal.set(null);
     try {
-      const request = this.shipmentApi.create(toNewShipment(this.draft(), this.requestId));
+      const shipment = toNewShipment(this.draft(), this.requestId, price.total);
+      const request = this.shipmentApi.create(shipment);
       const result = await untilDestroyed(request, this.destroyRef);
       if (result) {
         this.created.emit(result);
       }
     } catch (error) {
-      this.error.set(toApiError(error));
+      const expectedTotal = expectedAmountOf(error);
+      if (expectedTotal === null) {
+        this.error.set(toApiError(error));
+      } else {
+        this.changedTotal.set(expectedTotal);
+        this.askForNewPrice();
+      }
     }
+  }
+
+  private askForNewPrice(): void {
+    this.quote.set(undefined); // a reload alone would keep the old price on the page
+    this.quote.reload();
   }
 
   private focusFirstError(): void {

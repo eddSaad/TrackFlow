@@ -6,15 +6,15 @@ import { SessionStore } from '../../../core/auth/session-store';
 import { valueOf } from '../../../core/http/resource';
 import { NetworkApi } from '../../../core/network/network-api';
 import { CreationResult } from '../../../core/shipments/shipment.models';
-import { Notice } from '../../../shared/ui/notice/notice';
 import { PageHeader } from '../../../shared/ui/page-header/page-header';
+import { NoAgencyNotice } from '../own-agency/no-agency-notice';
 import { ShipmentCreated } from './shipment-created/shipment-created';
 import { ShipmentForm } from './shipment-form/shipment-form';
 
 /** The form, then its result. Each new form is a new component, so it starts empty. */
 @Component({
   selector: 'app-new-shipment',
-  imports: [Notice, PageHeader, ShipmentCreated, ShipmentForm, TranslocoDirective],
+  imports: [NoAgencyNotice, PageHeader, ShipmentCreated, ShipmentForm, TranslocoDirective],
   templateUrl: './new-shipment.html',
 })
 export class NewShipmentPage {

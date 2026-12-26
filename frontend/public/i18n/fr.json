@@ -139,7 +139,8 @@
       "label": "Agent",
       "newShipment": "Nouvelle expédition",
       "findShipment": "Rechercher un colis",
-      "desk": "Mon agence"
+      "desk": "Mon agence",
+      "cash": "Caisse du jour"
     },
     "noAgency": {
       "title": "Aucune agence n’est associée à votre compte.",
@@ -227,6 +228,16 @@
         "text": "Demandez à un administrateur."
       }
     },
+    "payment": {
+      "title": "Paiement",
+      "rule": "Sans paiement, nous ne prenons pas le colis.",
+      "received": "J’ai reçu {{amount}} en espèces",
+      "missing": "Encaissez l’argent, puis cochez cette case.",
+      "changed": {
+        "title": "Le prix est maintenant de {{amount}}.",
+        "text": "Rien n’a été enregistré. Encaissez le bon montant, puis créez l’expédition."
+      }
+    },
     "created": {
       "title": "Expédition créée",
       "alreadyRegistered": {
@@ -234,8 +245,10 @@
         "text": "Vérifiez les détails ci-dessous."
       },
       "number": "Écrivez ce numéro sur le colis et donnez-le à l’expéditeur",
+      "paid": "{{amount}} payés en espèces",
       "open": "Ouvrir l’expédition",
       "another": "Nouvelle expédition",
+      "cash": "Voir la caisse du jour",
       "copy": "Copier le numéro",
       "copied": "Numéro copié.",
       "copyFailed": "Le numéro n’a pas pu être copié. Sélectionnez-le et copiez-le vous-même."
@@ -245,15 +258,42 @@
       "retry": "Réessayer",
       "title": "Détails"
     },
+    "settlement": {
+      "paid": "Payé en espèces",
+      "waiting": {
+        "REFUND": "{{amount}} à rendre",
+        "RETURN_FEE": "{{amount}} à payer pour le retour",
+        "NOTHING": "Rien à rendre"
+      },
+      "finished": {
+        "REFUND": "{{amount}} rendus",
+        "RETURN_FEE": "{{amount}} payés pour le retour",
+        "NOTHING": "Rien à rendre"
+      }
+    },
+    "amountChanged": {
+      "title": "Le montant a changé : il est maintenant de {{amount}}.",
+      "text": "Rien n’a été enregistré. Vérifiez le nouveau montant, puis confirmez à nouveau."
+    },
     "cancel": {
       "action": "Annuler l’expédition",
       "title": "Annuler cette expédition ?",
-      "text": "L’expéditeur reprend le colis dans votre agence avec une pièce d’identité. Cette action est définitive.",
+      "text": {
+        "REFUND": "L’expéditeur reprend le colis dans votre agence avec une pièce d’identité. Il reçoit l’argent quand il reprend le colis, pas maintenant. Cette action est définitive.",
+        "NOTHING": "L’expéditeur reprend le colis dans votre agence avec une pièce d’identité. Cette action est définitive."
+      },
       "back": "Retour",
-      "done": "L’expédition a été annulée. L’historique l’affiche dans quelques secondes.",
+      "done": {
+        "REFUND": "L’expédition a été annulée. Rendez {{amount}} quand l’expéditeur reprend le colis. L’historique l’affiche dans quelques secondes.",
+        "NOTHING": "L’expédition a été annulée. Il n’y a rien à rendre. L’historique l’affiche dans quelques secondes."
+      },
       "forbidden": {
         "title": "Vous ne pouvez pas annuler cette expédition.",
         "text": "Seule l’agence de départ peut annuler cette expédition."
+      },
+      "cash": {
+        "REFUND": "À rendre avec le colis : {{amount}}",
+        "NOTHING": "Rien à rendre avec le colis"
       }
     },
     "history": {
@@ -319,8 +359,11 @@
       },
       "giveBack": {
         "tab": "À rendre",
-        "help": "Ouvrez un colis quand son expéditeur vient le reprendre.",
-        "empty": "Il n’y a aucun colis à rendre."
+        "help": "Ouvrez un colis quand son expéditeur vient le reprendre. Vérifiez la pièce d’identité : l’argent et le colis changent de main en même temps.",
+        "empty": "Il n’y a aucun colis à rendre.",
+        "REFUND": "Rendre {{amount}}",
+        "RETURN_FEE": "Encaisser {{amount}}",
+        "NOTHING": "Rien à rendre"
       }
     },
     "handOver": {
@@ -338,13 +381,30 @@
     "giveBack": {
       "action": "Rendre à l’expéditeur",
       "title": "Rendre le colis à {{person}} ?",
-      "text": "L’expéditeur repart avec le colis. Cette action est définitive.",
-      "check": "J’ai vérifié la pièce d’identité : le nom est {{person}}",
+      "text": {
+        "REFUND": "L’expéditeur repart avec le colis et l’argent. Cette action est définitive.",
+        "RETURN_FEE": "S’il ne paie pas, l’agence garde le colis. L’expéditeur repart avec le colis. Cette action est définitive.",
+        "NOTHING": "L’expéditeur repart avec le colis. Cette action est définitive."
+      },
+      "check": {
+        "REFUND": "J’ai vérifié la pièce d’identité de {{person}} et rendu {{amount}}",
+        "RETURN_FEE": "J’ai vérifié la pièce d’identité de {{person}} et reçu {{amount}}",
+        "NOTHING": "J’ai vérifié la pièce d’identité de {{person}}"
+      },
       "back": "Retour",
-      "done": "Le colis a été rendu à l’expéditeur.",
+      "done": {
+        "REFUND": "Le colis et {{amount}} ont été rendus à l’expéditeur.",
+        "RETURN_FEE": "Le colis a été rendu à l’expéditeur, qui a payé {{amount}}.",
+        "NOTHING": "Le colis a été rendu à l’expéditeur."
+      },
       "forbidden": {
         "title": "Vous ne pouvez pas rendre ce colis.",
         "text": "Seule l’agence de départ peut le rendre."
+      },
+      "cash": {
+        "REFUND": "À donner à ⁨{{person}}⁩ : {{amount}}",
+        "RETURN_FEE": "À recevoir de ⁨{{person}}⁩ : {{amount}}",
+        "NOTHING": "Rien à rendre à {{person}}"
       }
     },
     "sendBack": {
@@ -421,6 +481,40 @@
       "recipient": "Le destinataire",
       "driver": "Livreur",
       "date": "Date"
+    },
+    "cash": {
+      "title": "Caisse du jour",
+      "titleOf": "Caisse du jour : {{name}}, {{city}}",
+      "delay": "Un nouveau montant peut mettre quelques secondes à apparaître.",
+      "day": "Jour",
+      "dayRefused": "Choisissez un jour, aujourd’hui au plus tard.",
+      "who": "Caisse de",
+      "allAgency": "Toute l’agence",
+      "onlyMine": "Moi seulement",
+      "empty": "Il n’y a aucun mouvement ce jour-là.",
+      "rule": "Une ligne n’est jamais modifiée ni supprimée. Un remboursement est une nouvelle ligne.",
+      "columns": {
+        "time": "Heure",
+        "parcel": "Colis",
+        "why": "Motif",
+        "agent": "Agent",
+        "amount": "Montant"
+      },
+      "types": {
+        "SHIPMENT_PAID": "Nouvelle expédition",
+        "REFUND": "Remboursement",
+        "RETURN_FEE": "Frais de retour"
+      },
+      "in": "reçu",
+      "out": "rendu",
+      "received": "Reçu",
+      "givenBack": "Rendu",
+      "inTheBox": "Doit être dans la caisse",
+      "myTotal": "Mon total",
+      "unavailable": {
+        "title": "La caisse ne peut pas être affichée maintenant.",
+        "text": "Vous pouvez toujours créer des expéditions."
+      }
     }
   },
   "dialog": {
@@ -662,7 +756,8 @@
       "calls": "Appels",
       "expected": "Livraison prévue",
       "failedTries": "Essais échoués",
-      "driver": "Chauffeur"
+      "driver": "Chauffeur",
+      "money": "Argent"
     }
   },
   "dispatcher": {

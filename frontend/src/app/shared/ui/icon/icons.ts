@@ -5,6 +5,7 @@ export const ICONS = {
   box: 'M21 8 12 3 3 8v8l9 5 9-5V8ZM3 8l9 5 9-5M12 13v8',
   calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   cancel: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM9 9l6 6M15 9l-6 6',
+  cash: 'M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6.5 12v.1M17.5 12v.1',
   check: 'M5 12.5 10 17.5 19 7.5',
   logout: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9',
   phone:

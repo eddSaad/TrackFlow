@@ -141,7 +141,11 @@ export function toQuoteRequest({ destination, weight }: ShipmentDraft): QuoteReq
   };
 }
 
-export function toNewShipment(draft: ShipmentDraft, requestId: string): NewShipment {
+export function toNewShipment(
+  draft: ShipmentDraft,
+  requestId: string,
+  cashReceived: number,
+): NewShipment {
   const { sender, recipient, destination } = draft;
   return {
     ...toQuoteRequest(draft),
@@ -160,5 +164,6 @@ export function toNewShipment(draft: ShipmentDraft, requestId: string): NewShipm
       email: recipient.email.trim() || null,
     },
     streetAddress: destination.deliveryMode === 'HOME' ? destination.streetAddress.trim() : null,
+    cashReceived,
   };
 }

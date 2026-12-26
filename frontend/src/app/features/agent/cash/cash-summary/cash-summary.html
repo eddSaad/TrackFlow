@@ -1,0 +1,16 @@
+<dl class="lines" *transloco="let t">
+  <div class="lines__item">
+    <dt>{{ t('agent.cash.received') }}</dt>
+    <dd>{{ t('units.mad', { value: cash().received | localNumber: language() }) }}</dd>
+  </div>
+  <div class="lines__item">
+    <dt>{{ t('agent.cash.givenBack') }}</dt>
+    <dd>{{ t('units.mad', { value: cash().givenBack | localNumber: language() }) }}</dd>
+  </div>
+  <div class="total">
+    <dt>{{ t(onlyMine() ? 'agent.cash.myTotal' : 'agent.cash.inTheBox') }}</dt>
+    <dd class="total__value">
+      {{ t('units.mad', { value: cash().total | localNumber: language() }) }}
+    </dd>
+  </div>
+</dl>

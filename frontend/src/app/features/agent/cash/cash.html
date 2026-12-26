@@ -1,0 +1,41 @@
+<ng-container *transloco="let t; prefix: 'agent'">
+  @let place = agency();
+  @let heading = place ? t('cash.titleOf', place) : t('cash.title');
+  @if (!agencyId()) {
+    <app-page-header [heading]="heading" />
+    <main class="page">
+      <app-no-agency-notice />
+    </main>
+  } @else {
+    <app-work-page
+      [heading]="heading"
+      [lists]="movements"
+      [loaded]="cash() !== undefined"
+      [specificErrors]="errors"
+    >
+      <p pageAction class="hint">{{ t('cash.delay') }}</p>
+      <app-cash-filters
+        pageAction
+        class="filters"
+        [day]="day()"
+        [onlyMine]="onlyMine()"
+        (dayChange)="filterBy({ date: $event })"
+        (onlyMineChange)="filterBy({ onlyMine: $event || null })"
+      />
+      @if (cash(); as current) {
+        <div class="columns">
+          <section class="card columns__main">
+            <h2 class="card__title day">{{ current.date | localDay: language() : 'long' }}</h2>
+            @if (current.movements.length > 0) {
+              <app-cash-table [movements]="current.movements" />
+            } @else {
+              <p class="empty">{{ t('cash.empty') }}</p>
+            }
+            <p class="rule">{{ t('cash.rule') }}</p>
+          </section>
+          <app-cash-summary class="card columns__side" [cash]="current" [onlyMine]="onlyMine()" />
+        </div>
+      }
+    </app-work-page>
+  }
+</ng-container>

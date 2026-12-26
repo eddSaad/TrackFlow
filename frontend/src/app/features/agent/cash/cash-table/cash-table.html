@@ -1,0 +1,43 @@
+<table class="table" *transloco="let t">
+  <thead>
+    <tr>
+      <th scope="col">{{ t('agent.cash.columns.time') }}</th>
+      <th scope="col">{{ t('agent.cash.columns.parcel') }}</th>
+      <th scope="col">{{ t('agent.cash.columns.why') }}</th>
+      <th scope="col">{{ t('agent.cash.columns.agent') }}</th>
+      <th scope="col">{{ t('agent.cash.columns.amount') }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (movement of movements(); track $index) {
+      @let signed = signedAmount(movement);
+      <tr>
+        <td class="time" [attr.data-label]="t('agent.cash.columns.time')">
+          {{ timeOf(movement) }}
+        </td>
+        <th scope="row">
+          <a
+            class="table__code"
+            dir="ltr"
+            [routerLink]="['/agent/shipments', movement.trackingNumber]"
+            >{{ movement.trackingNumber }}</a
+          >
+        </th>
+        <td [attr.data-label]="t('agent.cash.columns.why')">
+          {{ t('agent.cash.types.' + movement.type) }}
+        </td>
+        <td [attr.data-label]="t('agent.cash.columns.agent')">
+          <bdi>{{ movement.agentName }}</bdi>
+        </td>
+        <td [attr.data-label]="t('agent.cash.columns.amount')">
+          <strong class="amount" [class.amount--out]="signed < 0">
+            {{ t('units.mad', { value: signed | localNumber: language() : 'exceptZero' }) }}
+          </strong>
+          <span class="table__details">
+            {{ t(signed < 0 ? 'agent.cash.out' : 'agent.cash.in') }}
+          </span>
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>

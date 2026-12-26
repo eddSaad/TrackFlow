@@ -53,7 +53,9 @@ export class RoundTimePipe implements PipeTransform {
 
 @Pipe({ name: 'localNumber' })
 export class LocalNumberPipe implements PipeTransform {
-  transform(value: number, language: Language): string {
-    return new Intl.NumberFormat(LOCALES[language], { maximumFractionDigits: 3 }).format(value);
+  /** With `exceptZero`, a positive number has its sign too, on the right side in every language. */
+  transform(value: number, language: Language, signDisplay?: 'exceptZero'): string {
+    const options: Intl.NumberFormatOptions = { maximumFractionDigits: 3, signDisplay };
+    return new Intl.NumberFormat(LOCALES[language], options).format(value);
   }
 }

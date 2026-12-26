@@ -90,4 +90,5 @@
   </dl>
   <h3 class="price">{{ t('agent.facts.price') }}</h3>
   <app-price-lines [price]="current.price" [distanceKm]="current.distanceKm" />
+  <app-cash-facts [shipment]="current" />
 </ng-container>

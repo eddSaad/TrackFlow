@@ -1,4 +1,5 @@
 import { DeliveryTry, FailureReason } from './delivery.models';
+import { Settlement } from './settlement';
 
 export const SHIPMENT_STATUSES = [
   'CREATED',
@@ -78,6 +79,10 @@ export interface Shipment extends Quote {
   lastDayToCollect: string | null;
   /** Null until the sender takes back a returned or canceled parcel. */
   givenBackAt: string | null;
+  /** What the sender would get back now. Null when the shipment cannot be canceled. */
+  cancelRefund: number | null;
+  /** Null until the parcel must go back to its sender. */
+  settlement: Settlement | null;
   createdAt: string;
   updatedAt: string;
   allowedActions: AgentAction[];
@@ -98,6 +103,8 @@ export interface NewShipment extends QuoteRequest {
   };
   recipient: Recipient;
   streetAddress: string | null;
+  /** The total of the quote. The backend refuses any other amount. */
+  cashReceived: number;
 }
 
 export interface CreationResult {

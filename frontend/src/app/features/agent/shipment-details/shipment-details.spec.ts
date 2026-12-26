@@ -1,11 +1,16 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+  TestRequest,
+} from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { TRANSLATIONS, translationsForTests } from '../../../core/i18n/translations.testing';
 import { FAKE_CITIES } from '../../../core/network/network.testing';
 import { Shipment, ShipmentStatus, TrackingEvent } from '../../../core/shipments/shipment.models';
+import { Settlement } from '../../../core/shipments/settlement';
 import { DeliveryTry } from '../../../core/shipments/delivery.models';
 import { Call } from '../../../core/shipments/call.models';
 import {
@@ -13,6 +18,8 @@ import {
   fakeCall,
   fakeEvent,
   fakeShipment,
+  REFUND,
+  RETURN_FEE,
 } from '../../../core/shipments/shipment.testing';
 import { textOf } from '../../../shared/testing/page.testing';
 import { installDialogForTests } from '../../../shared/ui/dialog/dialog.testing';
@@ -89,8 +96,10 @@ describe('ShipmentDetails', () => {
     await settle();
   }
 
-  async function fail(url: string, status: number): Promise<void> {
-    backend.expectOne(url).flush({ message: 'backend text' }, { status, statusText: 'Error' });
+  async function fail(url: string, status: number, details: object = {}): Promise<void> {
+    backend
+      .expectOne(url)
+      .flush({ message: 'backend text', ...details }, { status, statusText: 'Error' });
     await settle();
     expect(page.textContent).not.toContain('backend text');
   }
@@ -203,7 +212,7 @@ describe('ShipmentDetails', () => {
     it('asks first, and can go back', async () => {
       await open('RECEIVED_AT_AGENCY');
       await click(cancelButton());
-      expect(dialog()?.textContent).toContain(en.agent.cancel.text);
+      expect(dialog()?.textContent).toContain(en.agent.cancel.text.REFUND);
       backend.expectNone(CANCEL_URL);
 
       await click(button(en.agent.cancel.back, dialog()!));
@@ -216,6 +225,7 @@ describe('ShipmentDetails', () => {
       button(en.agent.cancel.action, dialog()!)!.click();
       const request = backend.expectOne(CANCEL_URL);
       expect(request.request.method).toBe('POST');
+      expect(request.request.body).toEqual({ refund: 76 });
       request.flush(fakeShipment('CANCELED'));
       await settle();
 
@@ -226,7 +236,7 @@ describe('ShipmentDetails', () => {
         'The sender takes the parcel back at the agency Guéliz, Marrakech.',
       );
       expect(page.querySelector('app-success-message')?.textContent).toContain(
-        en.agent.cancel.done,
+        'Give back 76 MAD when the sender takes the parcel.',
       );
     });
   });
@@ -267,11 +277,14 @@ describe('ShipmentDetails', () => {
     });
 
     it('gives back the parcel, shows the date, and waits for no event', async () => {
-      await answerShipment('RETURNED', { allowedActions: ['GIVE_BACK'] });
+      await answerShipment('RETURNED', {
+        allowedActions: ['GIVE_BACK'],
+        settlement: RETURN_FEE,
+      });
       await answerHistory([fakeEvent('RETURNED')]);
       expect(actions()).toContain(en.agent.next.giveBack);
       await click(button(en.agent.giveBack.action));
-      expect(dialog()?.textContent).toContain('the name is Omar Client');
+      expect(dialog()?.textContent).toContain('the ID card of Omar Client');
       await click(box());
       await click(button(en.agent.giveBack.action, dialog()!));
       backend
@@ -280,7 +293,7 @@ describe('ShipmentDetails', () => {
       await settle();
 
       expect(actions()).toContain('The sender took the parcel back on 20 January 2027');
-      expect(successText()).toContain(en.agent.giveBack.done);
+      expect(successText()).toContain('who paid 35 MAD');
       await wait(20000);
       backend.expectNone(HISTORY_URL);
     });
@@ -333,6 +346,147 @@ describe('ShipmentDetails', () => {
       await answerHistory([fakeEvent(status)]);
 
       expect(actions()).toContain(text);
+    });
+  });
+
+  describe('cash', () => {
+    const GIVE_BACK_URL = `${SHIPMENT_URL}/give-back`;
+    const dialogText = () => textOf(dialog()!);
+    const successText = () => textOf(page.querySelector('app-success-message')!);
+    const box = () => dialog()!.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+    const facts = () => [...page.querySelectorAll('app-cash-facts p')].map(textOf);
+    const alert = () => page.querySelector('[role=alert]')?.textContent;
+
+    async function openGiveBack(settlement: Settlement): Promise<void> {
+      await answerShipment('RETURNED', { allowedActions: ['GIVE_BACK'], settlement });
+      await answerHistory([fakeEvent('RETURNED')]);
+      await click(button(en.agent.giveBack.action));
+    }
+
+    async function confirmGiveBack(): Promise<TestRequest> {
+      await click(box());
+      await click(button(en.agent.giveBack.action, dialog()!));
+      return backend.expectOne(GIVE_BACK_URL);
+    }
+
+    it('says before a cancel what the sender gets, and when', async () => {
+      await open('RECEIVED_AT_AGENCY');
+      await click(cancelButton());
+
+      expect(dialogText()).toContain('To give back with the parcel: 76 MAD');
+      expect(dialogText()).toContain('not now');
+    });
+
+    it('cancels a shipment without any refund', async () => {
+      await answerShipment('RECEIVED_AT_AGENCY', { cancelRefund: 0 });
+      await answerHistory([RECEIVED]);
+      await click(cancelButton());
+      expect(dialogText()).toContain(en.agent.cancel.cash.NOTHING);
+      expect(dialogText()).not.toContain('MAD');
+
+      await click(button(en.agent.cancel.action, dialog()!));
+      const request = backend.expectOne(CANCEL_URL);
+      expect(request.request.body).toEqual({ refund: 0 });
+      request.flush(fakeShipment('CANCELED'));
+      await settle();
+      expect(successText()).toBe(en.agent.cancel.done.NOTHING);
+    });
+
+    it.each<[string, Settlement, string[], string]>([
+      [
+        'refund',
+        REFUND,
+        [
+          'Give to \u2068Omar Client\u2069: 27 MAD',
+          'I checked the ID card of Omar Client and gave back 27 MAD',
+        ],
+        'The parcel and 27 MAD were given back to the sender.',
+      ],
+      [
+        'return fee',
+        RETURN_FEE,
+        [
+          'Take from \u2068Omar Client\u2069: 35 MAD',
+          'I checked the ID card of Omar Client and received 35 MAD',
+          'If he does not pay, the agency keeps the parcel.',
+        ],
+        'The parcel was given back to the sender, who paid 35 MAD.',
+      ],
+    ])('gives back a parcel with a %s', async (_name, settlement, texts, done) => {
+      await openGiveBack(settlement);
+      for (const text of texts) {
+        expect(dialogText()).toContain(text);
+      }
+
+      const request = await confirmGiveBack();
+      expect(request.request.body).toEqual({ amount: settlement.amount });
+      request.flush(fakeShipment('RETURNED', { settlement, givenBackAt: '2027-01-20T10:00:00Z' }));
+      await settle();
+      expect(successText()).toBe(done);
+    });
+
+    it('says nothing about money in the box for a refund of 0', async () => {
+      await openGiveBack({ type: 'REFUND', amount: 0 });
+
+      expect(textOf(box().closest('label')!)).toBe('I checked the ID card of Omar Client');
+      expect(dialogText()).not.toContain('MAD');
+      const request = await confirmGiveBack();
+      expect(request.request.body).toEqual({ amount: 0 });
+      request.flush(fakeShipment('RETURNED', { givenBackAt: '2027-01-20T10:00:00Z' }));
+      await settle();
+      expect(successText()).toBe(en.agent.giveBack.done.NOTHING);
+    });
+
+    it('on a wrong refund, loads the shipment again and waits for a new confirmation', async () => {
+      await open('RECEIVED_AT_AGENCY');
+      await confirmCancel();
+      await fail(CANCEL_URL, 409, { expectedAmount: 56 });
+
+      expect(dialog()).toBeNull();
+      expect(alert()).toContain('it is now 56 MAD');
+      await answerShipment('AT_ORIGIN_WAREHOUSE', { allowedActions: ['CANCEL'], cancelRefund: 56 });
+      await answerHistory([fakeEvent('AT_ORIGIN_WAREHOUSE')]);
+      backend.expectNone(CANCEL_URL);
+      expect(alert()).toContain('it is now 56 MAD');
+
+      await click(cancelButton());
+      expect(alert()).toBeUndefined();
+      expect(dialogText()).toContain('To give back with the parcel: 56 MAD');
+      await click(button(en.agent.cancel.action, dialog()!));
+      expect(backend.expectOne(CANCEL_URL).request.body).toEqual({ refund: 56 });
+    });
+
+    it('on a wrong amount to give back, says when there is nothing more to give', async () => {
+      await openGiveBack(REFUND);
+      const request = await confirmGiveBack();
+      request.flush({ expectedAmount: 0 }, { status: 409, statusText: 'Error' });
+      await settle();
+
+      expect(dialog()).toBeNull();
+      expect(alert()).toContain('it is now 0 MAD');
+      await answerShipment('RETURNED', {
+        allowedActions: ['GIVE_BACK'],
+        settlement: { ...REFUND, amount: 0 },
+      });
+      await answerHistory([fakeEvent('RETURNED')]);
+      backend.expectNone(GIVE_BACK_URL);
+    });
+
+    it.each<[Partial<Shipment>, string[]]>([
+      [{}, []],
+      [{ settlement: REFUND }, ['27 MAD to give back']],
+      [{ settlement: RETURN_FEE }, ['35 MAD to pay for the return']],
+      [{ settlement: REFUND, givenBackAt: '2027-01-20T10:00:00Z' }, ['27 MAD given back']],
+      [
+        { settlement: RETURN_FEE, givenBackAt: '2027-01-20T10:00:00Z' },
+        ['35 MAD paid for the return'],
+      ],
+      [{ settlement: { ...REFUND, amount: 0 } }, ['Nothing to give back']],
+    ])('shows the cash in the details: %o', async (changes, expected) => {
+      await answerShipment('RETURNED', changes);
+      await answerHistory([fakeEvent('RETURNED')]);
+
+      expect(facts()).toEqual([en.agent.settlement.paid, ...expected]);
     });
   });
 

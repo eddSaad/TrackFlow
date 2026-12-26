@@ -1,0 +1,12 @@
+.time {
+  white-space: nowrap;
+}
+
+.amount {
+  color: var(--color-success-text);
+  white-space: nowrap;
+
+  &--out {
+    color: var(--color-danger-text);
+  }
+}

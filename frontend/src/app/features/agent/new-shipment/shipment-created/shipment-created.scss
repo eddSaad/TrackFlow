@@ -54,6 +54,19 @@
   }
 }
 
+.paid {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 8px;
+  background: var(--color-success-background);
+  color: var(--color-success-text);
+  font-size: 18px;
+  font-weight: 600;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

@@ -3,7 +3,12 @@ import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LanguageService } from '../../../../core/i18n/language.service';
 import { CityNames } from '../../../../core/network/city-names';
-import { DeskParcel, ArrivingParcel, ReadyParcel } from '../../../../core/transports/desk.models';
+import {
+  ArrivingParcel,
+  DeskParcel,
+  ReadyParcel,
+  ReturnedParcel,
+} from '../../../../core/transports/desk.models';
 import { CountedPipe } from '../../../../shared/format/counted.pipe';
 import { LocalNumberPipe } from '../../../../shared/format/locale-format.pipes';
 import { MissingBadge } from '../../../../shared/parcels/missing-badge';
@@ -13,6 +18,7 @@ import { Tick } from '../../../../shared/parcels/tick';
 import { TickAll } from '../../../../shared/parcels/tick-all';
 import { Badge } from '../../../../shared/ui/badge/badge';
 import { DaysLeft } from './days-left';
+import { SettlementBadge } from './settlement-badge';
 
 /** The person is the same field, but each list calls it by its role. */
 export type DeskColumn =
@@ -26,9 +32,10 @@ export type DeskColumn =
   | 'collectionReason'
   | 'state'
   | 'daysLeft'
-  | 'calls';
+  | 'calls'
+  | 'money';
 
-type DeskRow = DeskParcel & Partial<ArrivingParcel & ReadyParcel>;
+type DeskRow = DeskParcel & Partial<ArrivingParcel & ReadyParcel & ReturnedParcel>;
 
 /** Table of one list of the desk. With a selection, its parcels can be ticked. */
 @Component({
@@ -41,6 +48,7 @@ type DeskRow = DeskParcel & Partial<ArrivingParcel & ReadyParcel>;
     MissingBadge,
     ReasonBadge,
     RouterLink,
+    SettlementBadge,
     Tick,
     TickAll,
     TranslocoDirective,

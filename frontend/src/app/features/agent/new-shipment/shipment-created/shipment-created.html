@@ -24,6 +24,11 @@
       }
     </p>
   </div>
+  @let total = t('units.mad', { value: (shipment().price.total | localNumber: language()) });
+  <p class="paid">
+    <app-icon name="cash" />
+    {{ t('agent.created.paid', { amount: total }) }}
+  </p>
   <dl class="lines">
     <div class="lines__item">
       <dt>{{ t('agent.facts.status') }}</dt>
@@ -64,7 +69,7 @@
     </div>
     <div class="lines__item">
       <dt>{{ t('agent.price.total') }}</dt>
-      <dd>{{ t('units.mad', { value: shipment().price.total | localNumber: language() }) }}</dd>
+      <dd>{{ total }}</dd>
     </div>
     <div class="lines__item">
       <dt>{{ t('agent.facts.expected') }}</dt>
@@ -78,5 +83,6 @@
     <button class="button button--secondary" type="button" (click)="createAnother.emit()">
       {{ t('agent.created.another') }}
     </button>
+    <a class="button button--secondary" routerLink="/agent/cash">{{ t('agent.created.cash') }}</a>
   </div>
 </section>

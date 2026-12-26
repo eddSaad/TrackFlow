@@ -15,6 +15,10 @@ export const agentRoutes: Routes = [
         loadComponent: () => import('./desk/desk').then((m) => m.DeskPage),
       },
       {
+        path: 'cash',
+        loadComponent: () => import('./cash/cash').then((m) => m.CashPage),
+      },
+      {
         path: 'shipments',
         loadComponent: () => import('./find-shipment/find-shipment').then((m) => m.FindShipment),
       },

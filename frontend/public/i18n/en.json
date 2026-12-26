@@ -139,7 +139,8 @@
       "label": "Agent",
       "newShipment": "New shipment",
       "findShipment": "Find a shipment",
-      "desk": "My agency"
+      "desk": "My agency",
+      "cash": "Cash of the day"
     },
     "noAgency": {
       "title": "No agency is assigned to your account.",
@@ -227,6 +228,16 @@
         "text": "Ask an administrator."
       }
     },
+    "payment": {
+      "title": "Payment",
+      "rule": "Without payment, we do not take the parcel.",
+      "received": "I received {{amount}} in cash",
+      "missing": "Take the cash, then tick this box.",
+      "changed": {
+        "title": "The price is now {{amount}}.",
+        "text": "Nothing was saved. Take the right amount, then create the shipment."
+      }
+    },
     "created": {
       "title": "Shipment created",
       "alreadyRegistered": {
@@ -234,8 +245,10 @@
         "text": "Check the details below."
       },
       "number": "Write this number on the parcel and give it to the sender",
+      "paid": "{{amount}} paid in cash",
       "open": "Open the shipment",
       "another": "New shipment",
+      "cash": "See the cash of the day",
       "copy": "Copy number",
       "copied": "Number copied.",
       "copyFailed": "The number could not be copied. Select it and copy it yourself."
@@ -245,15 +258,42 @@
       "retry": "Try again",
       "title": "Details"
     },
+    "settlement": {
+      "paid": "Paid in cash",
+      "waiting": {
+        "REFUND": "{{amount}} to give back",
+        "RETURN_FEE": "{{amount}} to pay for the return",
+        "NOTHING": "Nothing to give back"
+      },
+      "finished": {
+        "REFUND": "{{amount}} given back",
+        "RETURN_FEE": "{{amount}} paid for the return",
+        "NOTHING": "Nothing to give back"
+      }
+    },
+    "amountChanged": {
+      "title": "The amount has changed: it is now {{amount}}.",
+      "text": "Nothing was saved. Check the new amount, then confirm again."
+    },
     "cancel": {
       "action": "Cancel the shipment",
       "title": "Cancel this shipment?",
-      "text": "The sender takes the parcel back at your agency with an ID card. This is final.",
+      "text": {
+        "REFUND": "The sender takes the parcel back at your agency with an ID card. The sender gets the money when taking the parcel, not now. This is final.",
+        "NOTHING": "The sender takes the parcel back at your agency with an ID card. This is final."
+      },
       "back": "Go back",
-      "done": "The shipment was canceled. The history shows it in a few seconds.",
+      "done": {
+        "REFUND": "The shipment was canceled. Give back {{amount}} when the sender takes the parcel. The history shows it in a few seconds.",
+        "NOTHING": "The shipment was canceled. There is nothing to give back. The history shows it in a few seconds."
+      },
       "forbidden": {
         "title": "You cannot cancel this shipment.",
         "text": "Only the origin agency can cancel this shipment."
+      },
+      "cash": {
+        "REFUND": "To give back with the parcel: {{amount}}",
+        "NOTHING": "Nothing to give back with the parcel"
       }
     },
     "history": {
@@ -319,8 +359,11 @@
       },
       "giveBack": {
         "tab": "To give back",
-        "help": "Open a parcel when its sender comes to take it back.",
-        "empty": "There is no parcel to give back."
+        "help": "Open a parcel when its sender comes to take it back. Check the ID card: the money and the parcel change hands together.",
+        "empty": "There is no parcel to give back.",
+        "REFUND": "Give back {{amount}}",
+        "RETURN_FEE": "Take {{amount}}",
+        "NOTHING": "Nothing to give back"
       }
     },
     "handOver": {
@@ -338,13 +381,30 @@
     "giveBack": {
       "action": "Give back to the sender",
       "title": "Give the parcel back to {{person}}?",
-      "text": "The sender leaves with the parcel. This is final.",
-      "check": "I checked the ID card: the name is {{person}}",
+      "text": {
+        "REFUND": "The sender leaves with the parcel and the money. This is final.",
+        "RETURN_FEE": "If he does not pay, the agency keeps the parcel. The sender leaves with the parcel. This is final.",
+        "NOTHING": "The sender leaves with the parcel. This is final."
+      },
+      "check": {
+        "REFUND": "I checked the ID card of {{person}} and gave back {{amount}}",
+        "RETURN_FEE": "I checked the ID card of {{person}} and received {{amount}}",
+        "NOTHING": "I checked the ID card of {{person}}"
+      },
       "back": "Go back",
-      "done": "The parcel was given back to the sender.",
+      "done": {
+        "REFUND": "The parcel and {{amount}} were given back to the sender.",
+        "RETURN_FEE": "The parcel was given back to the sender, who paid {{amount}}.",
+        "NOTHING": "The parcel was given back to the sender."
+      },
       "forbidden": {
         "title": "You cannot give back this parcel.",
         "text": "Only the origin agency can give it back."
+      },
+      "cash": {
+        "REFUND": "Give to ⁨{{person}}⁩: {{amount}}",
+        "RETURN_FEE": "Take from ⁨{{person}}⁩: {{amount}}",
+        "NOTHING": "Nothing to give back to {{person}}"
       }
     },
     "sendBack": {
@@ -421,6 +481,40 @@
       "recipient": "The recipient",
       "driver": "Driver",
       "date": "Date"
+    },
+    "cash": {
+      "title": "Cash of the day",
+      "titleOf": "Cash of the day: {{name}}, {{city}}",
+      "delay": "A new amount can take a few seconds to appear.",
+      "day": "Day",
+      "dayRefused": "Choose a day, today at the latest.",
+      "who": "Whose cash",
+      "allAgency": "All the agency",
+      "onlyMine": "Only me",
+      "empty": "There is no cash on this day.",
+      "rule": "A line is never changed or deleted. A refund is a new line.",
+      "columns": {
+        "time": "Time",
+        "parcel": "Parcel",
+        "why": "Why",
+        "agent": "Agent",
+        "amount": "Amount"
+      },
+      "types": {
+        "SHIPMENT_PAID": "New shipment",
+        "REFUND": "Refund",
+        "RETURN_FEE": "Return fee"
+      },
+      "in": "received",
+      "out": "given back",
+      "received": "Received",
+      "givenBack": "Given back",
+      "inTheBox": "Must be in the cash box",
+      "myTotal": "My total",
+      "unavailable": {
+        "title": "The cash cannot be shown now.",
+        "text": "You can still create shipments."
+      }
     }
   },
   "dialog": {
@@ -662,7 +756,8 @@
       "calls": "Calls",
       "expected": "Expected delivery",
       "failedTries": "Failed tries",
-      "driver": "Driver"
+      "driver": "Driver",
+      "money": "Money"
     }
   },
   "dispatcher": {

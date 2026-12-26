@@ -2,12 +2,7 @@
   <app-page-header [heading]="t('agent.create.title')" />
   <main class="page">
     @if (!agencyId()) {
-      <app-notice
-        icon="alert"
-        tone="warning"
-        [heading]="t('agent.noAgency.title')"
-        [text]="t('agent.noAgency.text')"
-      />
+      <app-no-agency-notice />
     } @else if (result(); as created) {
       <app-shipment-created
         [result]="created"

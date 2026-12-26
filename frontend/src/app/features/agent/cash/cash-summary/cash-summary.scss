@@ -1,0 +1,15 @@
+:host {
+  display: block;
+  padding: 20px 28px 24px;
+}
+
+.total {
+  padding-block-start: 18px;
+
+  .total__value {
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: start;
+  }
+}

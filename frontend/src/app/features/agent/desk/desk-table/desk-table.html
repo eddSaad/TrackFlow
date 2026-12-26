@@ -72,6 +72,11 @@
                 @case ('calls') {
                   {{ parcel.calls ?? 0 | counted: 'calls' }}
                 }
+                @case ('money') {
+                  @if (parcel.settlement; as settlement) {
+                    <app-settlement-badge [settlement]="settlement" />
+                  }
+                }
                 @default {
                   <bdi>{{ parcel.person.name }}</bdi>
                   <span class="table__details">
