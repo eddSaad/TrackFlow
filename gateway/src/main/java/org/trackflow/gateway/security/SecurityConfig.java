@@ -44,6 +44,8 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/fallback/**").permitAll()
                         .requestMatchers("/v1/api/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/v1/api/shipment/public/{trackingNumber}").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/v1/api/network/cities").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .requestMatchers("/v1/api/**").authenticated()

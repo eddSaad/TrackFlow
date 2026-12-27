@@ -37,7 +37,7 @@ public class NetworkController {
         return locationService.getRegions();
     }
 
-    @Operation(summary = "List the cities, of one region or of all")
+    @Operation(summary = "List the cities, of one region or of all, without login")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Cities"),
             @ApiResponse(responseCode = "404", description = "Unknown region", content = @Content)

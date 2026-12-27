@@ -14,6 +14,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.util.List;
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.contains;
@@ -48,6 +51,25 @@ class NetworkApiTest extends NetworkIntegrationTest {
     void withoutToken_returns401() throws Exception {
         mockMvc.perform(get(API + "/regions")).andExpect(status().isUnauthorized());
         mockMvc.perform(get(AGENCIES)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void cities_arePublic() throws Exception {
+        mockMvc.perform(get(API + "/cities")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(36)));
+        mockMvc.perform(get(API + "/cities").param("region", "MA-07"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(4)));
+    }
+
+    @Test
+    void allTheOtherUrls_needALogin() throws Exception {
+        for (MockHttpServletRequestBuilder request : List.of(
+                get(API + "/regions"), get(API + "/cities/MAR"), get(API + "/cities/"), post(API + "/cities"),
+                get(API + "/agencies").param("city", "MAR"), get(API + "/agencies/" + UUID.randomUUID()),
+                get(API + "/distance").param("from", "MAR").param("to", "CAS"),
+                get(AGENCIES), post(AGENCIES), put(AGENCIES + "/" + UUID.randomUUID()),
+                patch(AGENCIES + "/" + UUID.randomUUID() + "/active"), post(CITIES))) {
+            mockMvc.perform(request).andExpect(status().isUnauthorized());
+        }
     }
 
     @Test

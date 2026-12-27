@@ -28,7 +28,9 @@ class RouteTests {
     private JwtDecoder jwtDecoder;
 
     @ParameterizedTest
-    @CsvSource({"/v1/api/network/regions", "/v1/api/staff", "/v1/api/payment/agent/day"})
+    @CsvSource({"/v1/api/network/regions", "/v1/api/staff", "/v1/api/payment/agent/day",
+            "/v1/api/network/cities/MAR", "/v1/api/shipment/public", "/v1/api/shipment/public/TF-1/email",
+            "/v1/api/shipment/internal/TF-1/email", "/v1/api/shipment/client"})
     void route_withoutToken_returns401(String path) throws Exception {
         assertThat(send(request(path)).statusCode()).isEqualTo(401);
     }
@@ -43,6 +45,17 @@ class RouteTests {
 
         assertThat(response.statusCode()).isEqualTo(503);
         assertThat(response.body()).contains("\"service\":\"" + service + "\"");
+    }
+
+    /** The services are down here: the fallback shows that the gateway accepted the request. */
+    @ParameterizedTest
+    @CsvSource({"/v1/api/shipment/public/TF-1, shipment", "/v1/api/network/cities, network"})
+    void publicUrl_isAcceptedWithoutToken_forGetOnly(String path, String service) throws Exception {
+        HttpResponse<String> response = send(request(path));
+        assertThat(response.statusCode()).isEqualTo(503);
+        assertThat(response.body()).contains("\"service\":\"" + service + "\"");
+
+        assertThat(send(request(path).POST(HttpRequest.BodyPublishers.noBody())).statusCode()).isEqualTo(401);
     }
 
     private HttpRequest.Builder request(String path) {
