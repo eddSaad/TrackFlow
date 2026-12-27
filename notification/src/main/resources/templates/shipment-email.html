@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${subject}"></title>
+</head>
+<body style="margin:0; padding:0; background-color:#FFFFFF;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+    <tr>
+        <td align="center" style="padding:16px;">
+            <!-- The width attribute is for Outlook, which does not know max-width -->
+            <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
+                   style="width:100%; max-width:600px; font-family:Arial, Helvetica, sans-serif; font-size:16px; line-height:24px; color:#16222F;">
+                <tr th:each="section : ${sections}">
+                    <td th:lang="${section.language.code}" th:dir="${section.language.direction}"
+                        th:align="${section.language.direction == 'rtl'} ? 'right' : 'left'"
+                        style="padding:16px 0 32px 0;">
+                        <h1 style="margin:0 0 16px 0; font-size:24px; line-height:32px; color:#12355B;"
+                            th:text="${section.title}"></h1>
+                        <p style="margin:0 0 12px 0;" th:text="${section.greeting}"></p>
+                        <p style="margin:0 0 12px 0;" th:each="paragraph : ${section.paragraphs}"
+                           th:text="${paragraph}"></p>
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                               style="margin:16px 0; font-size:16px; line-height:24px; color:#16222F;">
+                            <tr th:each="line : ${section.lines}">
+                                <td width="40%" valign="top" style="padding:6px 0;" th:text="${line.label}"></td>
+                                <td valign="top" style="padding:6px 0; font-weight:bold; word-break:break-word;">
+                                    <span dir="auto" th:text="${line.value}"></span>
+                                </td>
+                            </tr>
+                        </table>
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px 0;">
+                            <tr>
+                                <td align="center" bgcolor="#12355B" style="border-radius:6px; white-space:nowrap;">
+                                    <a th:href="${url}" th:text="${section.button}"
+                                       style="display:inline-block; padding:12px 24px; font-weight:bold; color:#FFFFFF; text-decoration:none;"></a>
+                                </td>
+                                <!-- Keeps the button at the start of the line, also from right to left -->
+                                <td width="100%"></td>
+                            </tr>
+                        </table>
+                        <p style="margin:0; font-size:14px; line-height:20px;" th:text="${section.notice}"></p>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>
