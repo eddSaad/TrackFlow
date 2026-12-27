@@ -2,7 +2,9 @@ package com.TrackFlow.shipment.repositories;
 
 import com.TrackFlow.shipment.entities.Shipment;
 import com.TrackFlow.shipment.entities.enums.LocationType;
+import com.TrackFlow.shipment.entities.enums.ShipmentStatus;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -47,4 +49,27 @@ public interface ShipmentRepository extends JpaRepository<Shipment, String> {
               AND s.status <> DELIVERED AND s.givenBack.at IS NULL
             ORDER BY s.trackingNumber""")
     List<Shipment> findStoredInAgency(UUID agencyId);
+
+    /** A list and not a page, because the counts already give the total. */
+    List<Shipment> findByCustomerIdAndStatusInOrderByCreatedAtDescTrackingNumberDesc(
+            UUID customerId, Collection<ShipmentStatus> statuses, Pageable page);
+
+    @Query("SELECT s.status AS status, COUNT(s) AS total FROM Shipment s WHERE s.customerId = :customerId GROUP BY s.status")
+    List<StatusCount> countByStatus(UUID customerId);
+
+    /** The parcels of this customer that wait for him at their origin agency. */
+    @Query("""
+            SELECT s FROM Shipment s
+            WHERE s.customerId = :customerId AND s.status IN (RETURNED, CANCELED)
+              AND s.location.type = AGENCY AND s.location.agencyId = s.origin.agencyId
+              AND s.givenBack.at IS NULL
+            ORDER BY s.createdAt DESC, s.trackingNumber DESC""")
+    List<Shipment> findToTakeBack(UUID customerId);
+
+    interface StatusCount {
+
+        ShipmentStatus getStatus();
+
+        long getTotal();
+    }
 }

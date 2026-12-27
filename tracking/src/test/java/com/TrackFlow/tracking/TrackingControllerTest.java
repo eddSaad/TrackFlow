@@ -55,7 +55,7 @@ class TrackingControllerTest {
     void customer_withRoleAndClaim_returns200() throws Exception {
         when(trackingService.getShipmentHistorizesByTrackingNumberForCustomer("TF1", customerId))
                 .thenReturn(List.of(new CustomerTrackingEventResponse(
-                        null, ShipmentStatus.RECEIVED_AT_AGENCY, PlaceType.AGENCY, "MAR", Instant.now(), null)));
+                        null, ShipmentStatus.RECEIVED_AT_AGENCY, PlaceType.AGENCY, "Agence Guéliz", "MAR", Instant.now(), null)));
 
         mockMvc.perform(get(CUSTOMER_URL)
                         .with(jwt().jwt(j -> j.claim("customerId", customerId.toString()))
@@ -64,7 +64,7 @@ class TrackingControllerTest {
                 .andExpect(jsonPath("$[0].newStatus").value("RECEIVED_AT_AGENCY"))
                 .andExpect(jsonPath("$[0].placeType").value("AGENCY"))
                 .andExpect(jsonPath("$[0].cityCode").value("MAR"))
-                .andExpect(jsonPath("$[0].place").doesNotExist())
+                .andExpect(jsonPath("$[0].place").value("Agence Guéliz"))
                 .andExpect(jsonPath("$[0].changedByName").doesNotExist());
     }
 
@@ -72,7 +72,7 @@ class TrackingControllerTest {
     void customer_seesTheReasonOfAFailedDelivery_withoutTheDriver() throws Exception {
         when(trackingService.getShipmentHistorizesByTrackingNumberForCustomer("TF1", customerId))
                 .thenReturn(List.of(new CustomerTrackingEventResponse(ShipmentStatus.OUT_FOR_DELIVERY,
-                        ShipmentStatus.DELIVERY_FAILED, PlaceType.HOME, "CAS", Instant.now(), FailureReason.ABSENT)));
+                        ShipmentStatus.DELIVERY_FAILED, PlaceType.HOME, null, "CAS", Instant.now(), FailureReason.ABSENT)));
 
         mockMvc.perform(get(CUSTOMER_URL)
                         .with(jwt().jwt(j -> j.claim("customerId", customerId.toString()))

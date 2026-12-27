@@ -1,6 +1,7 @@
 package com.TrackFlow.shipment.dtos.response;
 
 import com.TrackFlow.shipment.entities.AgencySnapshot;
+import com.TrackFlow.shipment.entities.CashAmount;
 import com.TrackFlow.shipment.entities.Price;
 import com.TrackFlow.shipment.entities.Recipient;
 import com.TrackFlow.shipment.entities.Shipment;
@@ -24,13 +25,17 @@ public record CustomerShipmentResponse(
         int distanceKm,
         Price price,
         LocalDate expectedDeliveryDate,
+        LocalDate lastDayToCollect,
+        boolean goesToAgency,
+        CashAmount settlement,
+        Instant givenBackAt,
         Instant createdAt,
         Instant updatedAt
 ) {
 
     public record Agency(String agencyName, String cityCode) {
 
-        private static Agency from(AgencySnapshot agency) {
+        static Agency from(AgencySnapshot agency) {
             return new Agency(agency.agencyName(), agency.cityCode());
         }
     }
@@ -48,6 +53,10 @@ public record CustomerShipmentResponse(
                 shipment.getDistanceKm(),
                 shipment.getPrice(),
                 shipment.getExpectedDeliveryDate(),
+                shipment.getLastDayToCollect(),
+                shipment.isGoesToAgency(),
+                shipment.settlement().orElse(null),
+                shipment.getGivenBack() == null ? null : shipment.getGivenBack().at(),
                 shipment.getCreatedAt(),
                 shipment.getUpdatedAt()
         );

@@ -23,6 +23,7 @@ public class ShipmentFactory {
                 .customerId(sender.customerId())
                 .senderName(sender.firstName() + " " + sender.lastName())
                 .senderPhone(sender.phone())
+                .senderEmail(sender.email())
                 .recipient(request.recipient().toRecipient())
                 .origin(quote.route().origin())
                 .destination(quote.route().destination())

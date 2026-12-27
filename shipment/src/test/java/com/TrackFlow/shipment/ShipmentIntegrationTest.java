@@ -120,14 +120,14 @@ abstract class ShipmentIntegrationTest {
         jdbcTemplate.update("DELETE FROM transport");
         outboxEventRepository.deleteAll();
         shipmentRepository.deleteAll();
-        when(networkClient.getAgency(GUELIZ)).thenReturn(new AgencyResponse(GUELIZ, "Agence Guéliz", "MAR", true));
-        when(networkClient.getAgency(MAARIF)).thenReturn(new AgencyResponse(MAARIF, "Agence Maârif", "CAS", true));
+        when(networkClient.getAgency(GUELIZ)).thenReturn(new AgencyResponse(GUELIZ, "Agence Guéliz", "MAR", "1 rue du Test", "+212500000001", true));
+        when(networkClient.getAgency(MAARIF)).thenReturn(new AgencyResponse(MAARIF, "Agence Maârif", "CAS", "1 rue du Test", "+212500000001", true));
         when(networkClient.getAgency(CLOSED_AGENCY))
-                .thenReturn(new AgencyResponse(CLOSED_AGENCY, "Agence fermée", "CAS", false));
+                .thenReturn(new AgencyResponse(CLOSED_AGENCY, "Agence fermée", "CAS", "1 rue du Test", "+212500000001", false));
         when(networkClient.getDistance("MAR", "CAS")).thenReturn(new DistanceResponse(285));
         when(networkClient.getDistance("MAR", "MAR")).thenReturn(new DistanceResponse(0));
         when(identityClient.findOrCreateCustomer(any()))
-                .thenReturn(new CustomerResponse(CUSTOMER_ID, "Omar", "Client", "+212600000002"));
+                .thenReturn(new CustomerResponse(CUSTOMER_ID, "Omar", "Client", "+212600000002", "client@example.com"));
     }
 
     protected static JwtRequestPostProcessor agent(String name, UUID agencyId) {

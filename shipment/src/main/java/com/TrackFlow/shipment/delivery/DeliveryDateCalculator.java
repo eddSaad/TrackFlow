@@ -8,7 +8,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/** Expected delivery date of a shipment received now. Sundays do not count. */
+/** Expected delivery dates. Sundays do not count. */
 @Component
 @RequiredArgsConstructor
 public class DeliveryDateCalculator {
@@ -16,12 +16,18 @@ public class DeliveryDateCalculator {
     private final DeliveryProperties properties;
     private final DeliveryClock clock;
 
+    /** For a shipment received now. */
     public LocalDate calculate(int distanceKm, DeliveryMode mode) {
         LocalDate date = receptionDate();
         for (int day = 0; day < workingDays(distanceKm, mode); day++) {
             date = nextWorkingDay(date);
         }
         return date;
+    }
+
+    /** For a home delivery that failed today. */
+    public LocalDate nextWorkingDay() {
+        return nextWorkingDay(clock.today());
     }
 
     private int workingDays(int distanceKm, DeliveryMode mode) {

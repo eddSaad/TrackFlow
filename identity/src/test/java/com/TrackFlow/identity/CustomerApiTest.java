@@ -19,6 +19,7 @@ import java.util.concurrent.Future;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -79,7 +80,8 @@ class CustomerApiTest extends IdentityIntegrationTest {
                 .andExpect(jsonPath("$.customerId").value(onlyCustomer().getId().toString()))
                 .andExpect(jsonPath("$.firstName").value("Omar"))
                 .andExpect(jsonPath("$.lastName").value("Client"))
-                .andExpect(jsonPath("$.phone").value(PHONE));
+                .andExpect(jsonPath("$.phone").value(PHONE))
+                .andExpect(jsonPath("$.email").value(EMAIL));
 
         assertThat(onlyCustomer().getIdNumber()).isEqualTo(ID_NUMBER);
     }
@@ -128,10 +130,17 @@ class CustomerApiTest extends IdentityIntegrationTest {
     }
 
     @Test
+    void newCustomerWithoutEmail_hasANullEmail() throws Exception {
+        findOrCreate(ID_NUMBER, "Omar", "Client", PHONE, "").andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(nullValue()));
+    }
+
+    @Test
     void emptyEmail_keepsTheSavedOne() throws Exception {
         saveCustomer(ID_NUMBER, PHONE, EMAIL);
 
-        findOrCreate(ID_NUMBER, "Omar", "Client", NEW_PHONE, "").andExpect(status().isOk());
+        findOrCreate(ID_NUMBER, "Omar", "Client", NEW_PHONE, "").andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(EMAIL));
 
         assertThat(onlyCustomer().getPhone()).isEqualTo(NEW_PHONE);
         assertThat(onlyCustomer().getEmail()).isEqualTo(EMAIL);

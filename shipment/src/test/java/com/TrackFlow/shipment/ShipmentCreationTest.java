@@ -256,7 +256,7 @@ class ShipmentCreationTest extends ShipmentIntegrationTest {
         CyclicBarrier bothChecked = new CyclicBarrier(2);
         when(identityClient.findOrCreateCustomer(any())).thenAnswer(call -> {
             bothChecked.await(10, TimeUnit.SECONDS);
-            return new CustomerResponse(CUSTOMER_ID, "Omar", "Client", "+212600000002");
+            return new CustomerResponse(CUSTOMER_ID, "Omar", "Client", "+212600000002", "client@example.com");
         });
         String body = homeDeliveryBody(UUID.randomUUID());
         Callable<ResultActions> request = () -> create(SARA, body);
@@ -315,7 +315,7 @@ class ShipmentCreationTest extends ShipmentIntegrationTest {
     void networkAnswering503Twice_isCalledAgain() throws Exception {
         when(networkClient.getAgency(GUELIZ))
                 .thenThrow(networkAnswer(503), networkAnswer(503))
-                .thenReturn(new AgencyResponse(GUELIZ, "Agence Guéliz", "MAR", true));
+                .thenReturn(new AgencyResponse(GUELIZ, "Agence Guéliz", "MAR", "1 rue du Test", "+212500000001", true));
 
         create(SARA, homeDeliveryBody(UUID.randomUUID())).andExpect(status().isCreated());
     }

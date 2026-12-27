@@ -48,7 +48,7 @@ abstract class TransportIntegrationTest extends ShipmentIntegrationTest {
     @BeforeEach
     void prepareDrivers() {
         when(networkClient.getAgency(DAOUDIATE))
-                .thenReturn(new AgencyResponse(DAOUDIATE, "Agence Daoudiate", "MAR", true));
+                .thenReturn(new AgencyResponse(DAOUDIATE, "Agence Daoudiate", "MAR", "1 rue du Test", "+212500000001", true));
         when(identityClient.getDrivers()).thenReturn(List.of(
                 new DriverResponse(VAN, "Vera", "Van", DriverType.VAN),
                 new DriverResponse(OTHER_VAN, "Victor", "Van", DriverType.VAN),

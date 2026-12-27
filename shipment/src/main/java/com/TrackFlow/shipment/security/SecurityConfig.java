@@ -3,6 +3,7 @@ package com.TrackFlow.shipment.security;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -33,6 +34,8 @@ public class SecurityConfig {
                         .requestMatchers("/v1/api/shipment/dispatch/**").hasRole("DISPATCHER")
                         .requestMatchers("/v1/api/shipment/driver/**").hasRole("DELIVERY_PERSON")
                         .requestMatchers("/v1/api/shipment/client/**").hasRole("CUSTOMER")
+                        .requestMatchers("/v1/api/shipment/internal/**").hasRole("SERVICE")
+                        .requestMatchers(HttpMethod.GET, "/v1/api/shipment/public/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(jwtAuthenticationConverter())));

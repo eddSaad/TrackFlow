@@ -1,6 +1,7 @@
 package com.TrackFlow.shipment.homes;
 
 import com.TrackFlow.shipment.delivery.DeliveryClock;
+import com.TrackFlow.shipment.delivery.DeliveryDateCalculator;
 import com.TrackFlow.shipment.dtos.requests.DeliverRequest;
 import com.TrackFlow.shipment.dtos.response.DriverDeliveriesResponse;
 import com.TrackFlow.shipment.dtos.response.DriverDeliveriesResponse.ToBringBack;
@@ -39,6 +40,7 @@ public class DriverDeliveryService {
     private final DeliveryTryRepository deliveryTryRepository;
     private final ShipmentOutbox shipmentOutbox;
     private final HomeDeliveryProperties properties;
+    private final DeliveryDateCalculator deliveryDateCalculator;
     private final DeliveryClock clock;
 
     @Transactional(readOnly = true)
@@ -87,8 +89,8 @@ public class DriverDeliveryService {
         DeliveryTry deliveryTry = findOut(trackingNumber, driver);
         Instant now = clock.instant();
         deliveryTry.fail(reason, now);
-        shipmentOutbox.addStatusChanged(
-                deliveryTry.getShipment().failDelivery(reason, properties.maxTries(), driver, now));
+        shipmentOutbox.addStatusChanged(deliveryTry.getShipment().failDelivery(
+                reason, properties.maxTries(), deliveryDateCalculator.nextWorkingDay(), driver, now));
         log.info("Home delivery of the shipment {} failed: {}", trackingNumber, reason);
         return ToBringBack.from(deliveryTry);
     }

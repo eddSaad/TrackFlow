@@ -8,6 +8,7 @@ import com.TrackFlow.shipment.entities.enums.FailureReason;
 import com.TrackFlow.shipment.entities.enums.LocationType;
 import com.TrackFlow.shipment.entities.enums.MoveReason;
 import com.TrackFlow.shipment.entities.enums.NextStepType;
+import com.TrackFlow.shipment.entities.enums.ReturnReason;
 import com.TrackFlow.shipment.entities.enums.ShipmentStatus;
 import com.TrackFlow.shipment.exceptions.exceptons.InvalidStatusTransitionException;
 import com.TrackFlow.shipment.exceptions.exceptons.ShipmentConflictException;
@@ -49,7 +50,8 @@ import java.util.UUID;
 @Table(uniqueConstraints = @UniqueConstraint(name = "uk_shipment_request_id", columnNames = "request_id"),
         indexes = {
                 @Index(name = "ix_shipment_location_city", columnList = "location_city_code, location_type, status"),
-                @Index(name = "ix_shipment_location_agency", columnList = "location_agency_id, status")
+                @Index(name = "ix_shipment_location_agency", columnList = "location_agency_id, status"),
+                @Index(name = "ix_shipment_customer", columnList = "customer_id, created_at")
         })
 @Getter
 @Builder
@@ -86,6 +88,9 @@ public class Shipment {
 
     @Column(nullable = false, length = 20)
     private String senderPhone;
+
+    /** Null for a customer without email, and for the shipments created before this column. */
+    private String senderEmail;
 
     @Embedded
     private Recipient recipient;
@@ -193,7 +198,7 @@ public class Shipment {
 
     /** The agency where the parcel is, for the AGENCY location only. */
     public AgencySnapshot currentAgency() {
-        return location.isAgency(origin.agencyId()) ? origin : destination;
+        return isAtOriginAgency() ? origin : destination;
     }
 
     public MoveReason moveReason() {
@@ -239,6 +244,19 @@ public class Shipment {
             case RETURNING, RETURNED -> Optional.of(new CashAmount(CashType.RETURN_FEE, price.returnFee()));
             default -> Optional.empty();
         };
+    }
+
+    /** Empty when the parcel does not go back, or when its sender canceled it. */
+    public Optional<ReturnReason> returnReason() {
+        return switch (status) {
+            case RETURNING, RETURNED -> Optional.of(
+                    lastFailureReason == FailureReason.REFUSED ? ReturnReason.REFUSED : ReturnReason.NOT_COLLECTED);
+            default -> Optional.empty();
+        };
+    }
+
+    public boolean isAtOriginAgency() {
+        return location.isAgency(origin.agencyId());
     }
 
     /** Sets the first status. The parcel is at its origin agency. */
@@ -299,7 +317,8 @@ public class Shipment {
     }
 
     /** The driver keeps the parcel until the dispatcher confirms it at the warehouse. */
-    public ShipmentStatusHistory failDelivery(FailureReason reason, int maxTries, Employee driver, Instant now) {
+    public ShipmentStatusHistory failDelivery(FailureReason reason, int maxTries, LocalDate nextWorkingDay,
+                                              Employee driver, Instant now) {
         ShipmentStatusHistory line = moveTo(ShipmentStatus.DELIVERY_FAILED,
                 StatusChange.atHome(location.cityCode(), driver, now, reason));
         lastFailureReason = reason;
@@ -308,6 +327,9 @@ public class Shipment {
         }
         goesToAgency = reason == FailureReason.PREFERS_AGENCY || failedTries >= maxTries;
         addressToCorrect = reason == FailureReason.WRONG_ADDRESS && !goesToAgency;
+        if (reason != FailureReason.REFUSED) {
+            expectedDeliveryDate = nextWorkingDay;
+        }
         return line;
     }
 

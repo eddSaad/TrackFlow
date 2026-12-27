@@ -56,14 +56,16 @@ class TrackingServiceTest {
     }
 
     @Test
-    void customer_returnsMappedEventsInOrder() {
+    void customer_returnsMappedEventsInOrder_withTheAgency() {
         when(repository.findByTrackingNumberAndCustomerIdOrderByOccurredAtAsc("TF1", customerId))
                 .thenReturn(List.of(received, canceled));
 
         assertThat(service.getShipmentHistorizesByTrackingNumberForCustomer("TF1", customerId)).containsExactly(
-                new CustomerTrackingEventResponse(null, ShipmentStatus.RECEIVED_AT_AGENCY, PlaceType.AGENCY, "MAR", now, null),
                 new CustomerTrackingEventResponse(
-                        ShipmentStatus.RECEIVED_AT_AGENCY, ShipmentStatus.CANCELED, PlaceType.AGENCY, "MAR", now.plusSeconds(10), null));
+                        null, ShipmentStatus.RECEIVED_AT_AGENCY, PlaceType.AGENCY, "Agence Guéliz", "MAR", now, null),
+                new CustomerTrackingEventResponse(
+                        ShipmentStatus.RECEIVED_AT_AGENCY, ShipmentStatus.CANCELED,
+                        PlaceType.AGENCY, "Agence Guéliz", "MAR", now.plusSeconds(10), null));
     }
 
     @Test
@@ -77,7 +79,7 @@ class TrackingServiceTest {
 
         assertThat(service.getShipmentHistorizesByTrackingNumberForCustomer("TF1", customerId)).containsExactly(
                 new CustomerTrackingEventResponse(ShipmentStatus.AT_ORIGIN_WAREHOUSE, ShipmentStatus.IN_TRANSIT,
-                        PlaceType.ROAD, "CAS", now, null));
+                        PlaceType.ROAD, null, "CAS", now, null));
         assertThat(service.getShipmentHistorizesByTrackingNumberForAgent("TF1")).containsExactly(
                 new AgentTrackingEventResponse(ShipmentStatus.AT_ORIGIN_WAREHOUSE, ShipmentStatus.IN_TRANSIT,
                         PlaceType.ROAD, null, "CAS", "Driss Dispatcher", now, null));
@@ -94,7 +96,7 @@ class TrackingServiceTest {
 
         assertThat(service.getShipmentHistorizesByTrackingNumberForCustomer("TF1", customerId)).containsExactly(
                 new CustomerTrackingEventResponse(ShipmentStatus.OUT_FOR_DELIVERY, ShipmentStatus.DELIVERY_FAILED,
-                        PlaceType.HOME, "CAS", now, FailureReason.ABSENT));
+                        PlaceType.HOME, null, "CAS", now, FailureReason.ABSENT));
         assertThat(service.getShipmentHistorizesByTrackingNumberForAgent("TF1")).containsExactly(
                 new AgentTrackingEventResponse(ShipmentStatus.OUT_FOR_DELIVERY, ShipmentStatus.DELIVERY_FAILED,
                         PlaceType.HOME, null, "CAS", "Mounir Motorbike", now, FailureReason.ABSENT));
