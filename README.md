@@ -19,14 +19,22 @@ The backend is split into independent Spring Boot microservices behind an API ga
           │ REST (service JWT) │ Kafka                  │ Kafka
           ▼                    ▼                        │
    ┌──────────────┐     shipment.created ───────────────┤
-   │ notification │     shipment.status-changed ────────┘
+   │ notification │◀─── shipment.status-changed ────────┘
    │ (SMTP email) │     shipment.cash ──────────▶ ┌──────────────┐
    └──────────────┘                               │   payment    │◀── gateway
                                                   │   (Oracle)   │
                                                   └──────────────┘
 ```
 
-`identity` and `shipment` also call `network` with REST: `identity` to check where an employee works, `shipment` to check the agencies and measure the distance.
+Who asks what to whom, with REST:
+
+| Service | Asks | For |
+|---|---|---|
+| `identity` | `network` | the place of work of an employee |
+| `identity` | `notification` | the emails with a code and the invitations |
+| `shipment` | `network` | the agencies, the distance, the names of the cities |
+| `shipment` | `identity` | the sender: names, phone, email |
+| `notification` | `shipment` | what an email about a shipment needs |
 
 | Service | Port | Role | Storage |
 |---|---|---|---|
@@ -34,7 +42,7 @@ The backend is split into independent Spring Boot microservices behind an API ga
 | `identity` | 8081 | Users, customers, registration, login, JWT issuance | Oracle |
 | `shipment` | 8085 | Shipment lifecycle, status history, event publishing | Oracle |
 | `tracking` | 8082 | Consumes shipment events, serves the tracking timeline | MongoDB |
-| `notification` | 8084 | Sends verification codes by email (internal, service-to-service only) | none |
+| `notification` | 8084 | Sends the emails: codes and invitations for `identity`, and the steps of a shipment from its events | none |
 | `network` | 8086 | Regions, cities, warehouses, agencies, estimated distance between cities | Oracle (own `NETWORK` schema) |
 | `payment` | 8087 | Keeps every amount received or given back at the agencies, serves the cash of the day | Oracle (own `PAYMENT` schema) |
 | `discovery` | 8761 | Eureka server | none |
@@ -174,14 +182,35 @@ warehouse ──given──▶ driver takes it ──▶ delivered to the recipi
 - When a parcel is refused (409), the page names it and offers to reload the list. Nothing was saved.
 - The routes are in `frontend/README.md`.
 
-**Events** (`shipment` → Kafka → `tracking` and `payment`)
+**Customers** (`shipment`, `tracking`)
+- `GET /v1/api/shipment/client` gives the shipments of the logged in customer, latest first, with `counts` for each group and `toTakeBack`: the parcels that wait at the origin agency, with the refund or the return fee. Groups: `ALL`, `ON_THE_WAY`, `DELIVERED`, `RETURNED_OR_CANCELED`.
+- The public page needs only a tracking number, and gives 5 values: number, status, both city codes and the expected date (null when the parcel is delivered, goes back or is canceled). Small letters and spaces around the number are accepted. An unknown number and a wrong format give the same 404.
+- After a failed home delivery, the expected date is the next working day, except when the recipient refused the parcel.
+
+**Emails about the shipments** (`notification`)
+- To the recipient: `IN_TRANSIT`, `OUT_FOR_DELIVERY` (at each try), `READY_TO_COLLECT`. To the sender: `DELIVERED`, `RETURNING`, `RETURNED`, `CANCELED`. The other statuses send nothing.
+- `notification` reads `shipment.status-changed` with the group `notification`, then asks `shipment` for the names, addresses and amounts: they are never in the events.
+- No email when the event is too old, when the shipment changed since, when the parcel was given back, or when there is no address.
+- One HTML template (`templates/shipment-email.html`) and a plain text version, French then Arabic. The texts are in `messages/shipment-emails*.properties`.
+- `shipment`, `network` or the mail server is unavailable: the event waits and is tried again until it is too old. An invalid event, an unknown shipment and a refused address go at once to `shipment.status-changed.notification.DLT`, the other errors after 3 new tries.
+- The events wait one behind the other: a mail server that is down delays all the emails, in order.
+- An email can be sent twice when the service stops just after sending it.
+
+  | Property | Value | Meaning |
+  |---|---|---|
+  | `notification.shipment-emails.max-age` | `24h` | An older event sends no email |
+  | `notification.shipment-emails.retry-interval` | `10s` | Between two tries while another server is unavailable |
+  | `notification.shipment-emails.time-zone` | `Africa/Casablanca` | Time zone of the dates in the emails |
+  | `front.url` | `FRONT_URL`, or `http://localhost:4200` | Start of the links: `/track/{trackingNumber}` for the recipient, `/customer/shipments/{trackingNumber}` for the sender |
+
+**Events** (`shipment` → Kafka → `tracking`, `payment` and `notification`)
 - Topics: `shipment.created`, `shipment.status-changed` and `shipment.cash` (read by `payment`), keyed by tracking number (ordering per shipment).
 - Transactional outbox: the event is saved in the same transaction as the shipment, then a relay sends it to Kafka every 2 seconds. Producer: `acks=all`, idempotence enabled.
 - An event is sent only when the status changes, not for a change of location.
 - The events of `tracking` carry the status, the type and name of the place, the city code, the name of the employee and the reason of a failed home delivery. They never contain the recipient, a phone, an email or an address.
 - `tracking` stores one `TrackingEvent` document per event, using the `eventId` as the document id. A replayed event raises a duplicate-key error and is ignored.
-- Failed consumption: retried 3 times with a 1 second back-off, then sent to the dead-letter topics `shipment.created.DLT` and `shipment.status-changed.DLT`.
-- Timeline endpoints return events ordered by time; customers only see the timeline of their own shipments, without the name of the agency and the employee, but with the type of place.
+- Failed consumption: retried 3 times with a 1 second back-off, then sent to the dead-letter topics `shipment.created.DLT` and `shipment.status-changed.DLT` (`tracking`; `notification` has its own, see above).
+- Timeline endpoints return events ordered by time; customers only see the timeline of their own shipments, with the name of the agency but never the name of the employee.
 
 **Identity** (`identity`)
 - Roles:
@@ -270,12 +299,14 @@ All paths below are called through the gateway.
 | POST | `/v1/api/shipment/driver/deliveries/{trackingNumber}/delivered` | `DELIVERY_PERSON` | `receivedBy` (`RECIPIENT` or `OTHER`), and `name` for `OTHER` |
 | POST | `/v1/api/shipment/driver/deliveries/{trackingNumber}/failed` | `DELIVERY_PERSON` | `reason`; the answer tells what happens to the parcel next |
 | GET | `/v1/api/shipment/driver/transport` | `DELIVERY_PERSON` | His round or trip on the road; 204 when there is none |
-| GET | `/v1/api/shipment/client/{trackingNumber}` | `CUSTOMER` | Read one of your own shipments |
+| GET | `/v1/api/shipment/public/{trackingNumber}` | public | Status, city codes and expected date of a shipment |
+| GET | `/v1/api/shipment/client?group={group}` | `CUSTOMER` | Your own shipments, their `counts` and `toTakeBack`; `group` (`ALL` by default), `page` and `size` (20 by default, 50 at most) |
+| GET | `/v1/api/shipment/client/{trackingNumber}` | `CUSTOMER` | Read one of your own shipments, with `lastDayToCollect`, `settlement`, `givenBackAt` and `goesToAgency` |
 | GET | `/v1/api/tracking/agent/shipment-historique/{trackingNumber}` | `AGENT` | Full timeline |
 | GET | `/v1/api/tracking/customer/shipment-historique/{trackingNumber}` | `CUSTOMER` | Timeline of your own shipment |
 | GET | `/v1/api/payment/agent/day?date={yyyy-MM-dd}&onlyMine={true or false}` | `AGENT` | Cash of one day at the agency of the agent, latest first; today by default, 400 for a date in the future |
 | GET | `/v1/api/network/regions` | logged in | Regions |
-| GET | `/v1/api/network/cities?region={code}` | logged in | Cities; `region` is optional |
+| GET | `/v1/api/network/cities?region={code}` | public | Cities; `region` is optional |
 | GET | `/v1/api/network/cities/{code}` | logged in | One city |
 | GET | `/v1/api/network/agencies?city={code}` | logged in | Active agencies of a city |
 | GET | `/v1/api/network/agencies/{id}` | logged in | One agency, even when inactive |
@@ -288,6 +319,8 @@ All paths below are called through the gateway.
 
 `notification` exposes `POST /v1/api/notification/otp`, `/invitation` and `/password-code`, restricted to the `SERVICE` role; they are called by `identity` only.
 
+`shipment` exposes `GET /v1/api/shipment/internal/{trackingNumber}/email`, restricted to the `SERVICE` role; it is called by `notification` only.
+
 ## Security
 
 | Area | Implementation |
@@ -295,7 +328,7 @@ All paths below are called through the gateway.
 | Passwords | BCrypt |
 | Tokens | JWT signed with an HMAC key. Claims: `sub`, `roles`, `name`, `userId`, the claims of the role (see Identity), expiry (default 1 hour) |
 | Defense in depth | The gateway validates the JWT, then each service validates it again as an OAuth2 resource server and enforces roles (URL rules + `@PreAuthorize`). Anything not explicitly allowed is denied at the gateway. |
-| Service-to-service | `identity` calls `notification` and `network` with a short-lived service token (`SERVICE` role). `shipment` forwards the caller's JWT to `identity` and `network`. |
+| Service-to-service | `identity` calls `notification` and `network` with a short-lived service token (`SERVICE` role), and so does `notification` for `shipment`. `shipment` forwards the caller's JWT to `identity` and `network`. |
 | Data isolation | Customer reads filter on the `customerId` claim (shipments and tracking). Another customer's tracking number returns 404. A driver only sees his own parcels; a parcel of another driver returns 404. |
 | Codes by email | 6 digits, `SecureRandom`, hashed at rest, 5-minute expiry, usable once, 5 wrong tries at most. Emails are masked in the responses. |
 | Sessions | Stateless, CSRF disabled |
@@ -351,13 +384,13 @@ Prerequisites: Java 21.0.13 or later (older versions still have Morocco at UTC+1
    To save memory, give only the services you need. `discovery` always starts, and only the containers of these services must run:
 
    ```bash
-   docker compose up -d oracle mailpit
+   docker compose up -d oracle kafka mailpit
    scripts/start-backend.sh identity network notification gateway
    ```
 
    `payment` is optional: list the other services to start without it. The agencies work, only the cash of the day answers 503.
 
-   With all the services running, `scripts/smoke-test.sh` checks the main paths: the admin creates the staff of Marrakech and Casablanca, each one chooses a password with the code received in Mailpit, an agent creates a shipment, cancels it and gives it back with its refund, then another shipment goes from `MAR-GUELIZ` to `CAS-MAARIF` until the recipient collects it, and a third one is delivered at home in Casablanca at the second try. Each creation pays the price of its quote, and at the end the cash of the day of `MAR-GUELIZ` must have increased by the exact amount. It can run again with the same accounts, at any time and on Sunday.
+   With all the services running, `scripts/smoke-test.sh` checks the main paths: the admin creates the staff of Marrakech and Casablanca, each one chooses a password with the code received in Mailpit, an agent creates a shipment, cancels it and gives it back with its refund, then another shipment goes from `MAR-GUELIZ` to `CAS-MAARIF` until the recipient collects it, a third one is delivered at home in Casablanca at the second try, and a fourth one is refused, comes back and is given back with its return fee. The emails of each shipment must be in Mailpit, with the right address and subject, and no other. The customer activates an account the first time, then reads the shipments; the public URLs work without token. Each creation pays the price of its quote, and at the end the cash of the day of `MAR-GUELIZ` must have increased by the exact amount. It can run again with the same accounts, at any time and on Sunday.
 
 4. Stop it:
 
@@ -380,15 +413,15 @@ To run one service alone, use `./mvnw spring-boot:run` from its folder.
 ```
 
 - `identity`: customer, staff, drivers, password, login, customer activation and JWT tests, on H2 with real transactions.
-- `shipment`: price, date and status unit tests, plus API tests on H2 (quote, creation, cancel, full paths, rounds, trips, arrivals, agency desk, home deliveries, driver, cash, simultaneous requests, access); the other services and Kafka are mocked.
+- `shipment`: price, date and status unit tests, plus API tests on H2 (quote, creation, cancel, full paths, rounds, trips, arrivals, agency desk, home deliveries, driver, cash, customer list, public page, data of the emails, simultaneous requests, access); the other services and Kafka are mocked.
 - `tracking`: controller, service and exception handler tests. `TrackingApplicationTests` needs the local MongoDB. The Kafka consumer test uses Testcontainers (Kafka, MongoDB) and runs only with `./mvnw test -Dtest=ShipmentEventConsumerIT`.
 - `network`: API, security, distance and starting data tests on H2.
 - `payment`: consumer, cash of the day and access tests on H2. The test with a real Kafka uses Testcontainers and runs only with `./mvnw test -Dtest=CashEventConsumerIT`.
-- `gateway`: application context test and route tests (`network`, `staff`, `payment`).
-- `notification`: email tests.
+- `gateway`: application context test and route tests (`network`, `staff`, `payment`, public URLs).
+- `notification`: codes, content of the 7 emails in both languages, ignored events, answers of `shipment` and of a mail server. The test with a real Kafka and a fake mail server (GreenMail) uses Testcontainers and runs only with `./mvnw test -Dtest=ShipmentEmailIT`.
 - `discovery`: application context test only.
 - `frontend`: `npm test -- --watch=false`, pages tested in the real router with a fake backend.
 
 ## Tech stack
 
-Java 21, Spring Boot 4, Spring Security (OAuth2 resource server), Spring Data JPA, Spring Data MongoDB, Spring Kafka, Spring Cloud Gateway (WebMVC), Resilience4j, Netflix Eureka, jjwt, Spring Mail, Oracle (ojdbc11), MongoDB, Apache Kafka, Testcontainers, Lombok, Maven, Docker Compose.
+Java 21, Spring Boot 4, Spring Security (OAuth2 resource server), Spring Data JPA, Spring Data MongoDB, Spring Kafka, Spring Cloud Gateway (WebMVC), Resilience4j, Netflix Eureka, jjwt, Spring Mail, Thymeleaf, OpenFeign, Oracle (ojdbc11), MongoDB, Apache Kafka, Testcontainers, Lombok, Maven, Docker Compose.
