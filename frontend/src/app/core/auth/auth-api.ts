@@ -7,9 +7,6 @@ export const LOGIN_URL = '/v1/api/auth/login';
 export const PASSWORD_CODE_URL = '/v1/api/auth/password/code';
 export const PASSWORD_RESET_URL = '/v1/api/auth/password/reset';
 
-/** Called without a session, so never with a token. */
-export const PUBLIC_URLS: readonly string[] = [LOGIN_URL, PASSWORD_CODE_URL, PASSWORD_RESET_URL];
-
 @Injectable({ providedIn: 'root' })
 export class AuthApi {
   private readonly http = inject(HttpClient);

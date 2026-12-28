@@ -25,7 +25,7 @@ import { Notice } from '../../../shared/ui/notice/notice';
 import { PageHeader } from '../../../shared/ui/page-header/page-header';
 import { StatusBadge } from '../../../shared/ui/status-badge/status-badge';
 import { Message, SuccessMessage } from '../../../shared/ui/success-message/success-message';
-import { ShipmentSearch } from '../shipment-search/shipment-search';
+import { ShipmentSearch } from '../../../shared/ui/shipment-search/shipment-search';
 import { ActionDialog } from './action-dialog/action-dialog';
 import { CallsCard } from './calls-card/calls-card';
 import { DetailsCard } from './details-card/details-card';

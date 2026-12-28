@@ -1,0 +1,70 @@
+<ng-container *transloco="let t">
+  @let parcel = shipment();
+  <h2 class="card__title">{{ t('customer.details.title') }}</h2>
+  <dl class="lines">
+    <div class="lines__item">
+      <dt>{{ t('customer.details.from') }}</dt>
+      <dd>
+        {{
+          t('places.AGENCY', {
+            name: parcel.origin.agencyName,
+            city: cities.of(parcel.origin.cityCode),
+          })
+        }}
+      </dd>
+    </div>
+    <div class="lines__item">
+      <dt>{{ t('customer.details.to') }}</dt>
+      <dd>
+        {{
+          t('places.AGENCY', {
+            name: parcel.destination.agencyName,
+            city: cities.of(parcel.destination.cityCode),
+          })
+        }}
+      </dd>
+    </div>
+    <div class="lines__item">
+      <dt>{{ t('customer.details.recipient') }}</dt>
+      <dd>
+        <bdi>{{ parcel.recipient.name }}</bdi>
+        <div class="more">
+          <span dir="ltr">{{ parcel.recipient.phone }}</span>
+        </div>
+        @if (parcel.recipient.email; as email) {
+          <div class="more">
+            <span dir="ltr">{{ email }}</span>
+          </div>
+        }
+      </dd>
+    </div>
+    <div class="lines__item">
+      <dt>{{ t('customer.details.lastStep') }}</dt>
+      <dd>
+        {{ t('deliveryModes.' + parcel.deliveryMode + '.label') }}
+        @if (parcel.streetAddress; as street) {
+          <div class="more">
+            <bdi>{{ street }}</bdi>
+          </div>
+        }
+      </dd>
+    </div>
+    <div class="lines__item">
+      <dt>{{ t('customer.details.weight') }}</dt>
+      <dd>{{ t('units.kg', { value: parcel.weightKg | localNumber: language() }) }}</dd>
+    </div>
+  </dl>
+  <h3 class="price">{{ t('customer.details.price') }}</h3>
+  <app-price-lines [price]="parcel.price" [distanceKm]="parcel.distanceKm" />
+  @if (parcel.givenBackAt && parcel.settlement; as settlement) {
+    @let amount = t('units.mad', { value: (settlement.amount | localNumber: language()) });
+    <p class="settlement">
+      {{
+        t('customer.settled.' + kindOf(settlement), {
+          amount,
+          day: parcel.givenBackAt | shortDayOf: language(),
+        })
+      }}
+    </p>
+  }
+</ng-container>

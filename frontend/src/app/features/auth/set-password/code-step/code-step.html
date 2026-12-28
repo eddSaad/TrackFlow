@@ -1,6 +1,6 @@
 <ng-container *transloco="let t; prefix: 'setPassword'">
   <div>
-    <h1 #title class="title" tabindex="-1">{{ t('codeTitle') }}</h1>
+    <h1 class="title" appFocusOnShow>{{ t('codeTitle') }}</h1>
     <p class="text">{{ t('codeText') }}</p>
     <p class="email">
       <span dir="ltr">{{ requests.email() }}</span>
@@ -39,16 +39,7 @@
     [message]="sentAgain() ? { key: 'setPassword.sentAgain', params: {} } : null"
   />
   <div class="links">
-    <button
-      class="link-button"
-      type="button"
-      [disabled]="sending() || requests.secondsLeft() > 0"
-      (click)="sendAgain()"
-    >
-      {{
-        requests.secondsLeft() > 0 ? t('againIn', { seconds: requests.secondsLeft() }) : t('again')
-      }}
-    </button>
+    <app-send-again [sending]="sending()" (send)="sendAgain()" />
     <button
       class="link-button"
       type="button"

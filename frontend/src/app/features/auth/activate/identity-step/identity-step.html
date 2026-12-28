@@ -1,0 +1,54 @@
+<ng-container *transloco="let t; prefix: 'activate'">
+  <div>
+    <h1 class="title" [appFocusOnShow]="activation.restartReason() !== null">
+      {{ t('identity.title') }}
+    </h1>
+    <p class="text">{{ t('identity.text') }}</p>
+  </div>
+  @if (activation.restartReason(); as reason) {
+    <app-notice
+      role="alert"
+      icon="alert"
+      tone="warning"
+      [heading]="t('restart.' + reason + '.title')"
+      [text]="t('restart.' + reason + '.text')"
+    />
+  }
+  <form class="form" [formRoot]="identityForm">
+    <app-select-field
+      inputId="id-type"
+      [label]="t('identity.idType')"
+      [options]="idTypes()"
+      [field]="identityForm.idType"
+    />
+    <app-text-field
+      inputId="id-number"
+      ltr
+      [label]="t('identity.idNumber')"
+      [field]="identityForm.idNumber"
+    />
+    @if (problem(); as current) {
+      <app-notice
+        role="alert"
+        icon="search"
+        tone="warning"
+        [heading]="t(current + '.title')"
+        [text]="t(current + '.text')"
+      >
+        @if (current === 'notFound') {
+          <a routerLink="/login">{{ t('notFound.login') }}</a>
+          <a routerLink="/set-password">{{ t('notFound.forgotPassword') }}</a>
+        }
+      </app-notice>
+    }
+    @if (error(); as apiError) {
+      <app-error-notice [error]="apiError" [specific]="errors" />
+    }
+    <button class="button" type="submit" [disabled]="identityForm().submitting()">
+      @if (identityForm().submitting()) {
+        <span class="spinner" aria-hidden="true"></span>
+      }
+      {{ t('continue') }}
+    </button>
+  </form>
+</ng-container>

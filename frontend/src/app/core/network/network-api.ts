@@ -5,6 +5,7 @@ import { toQuery } from '../http/query';
 import { Agency, AgencyFilter, AgencyUpdate, City, NewAgency, Region } from './network.models';
 
 const BASE_URL = '/v1/api/network';
+export const CITIES_URL = `${BASE_URL}/cities`;
 const AGENCIES_URL = `${BASE_URL}/agencies`;
 const ADMIN_AGENCIES_URL = `${BASE_URL}/admin/agencies`;
 
@@ -17,7 +18,7 @@ export class NetworkApi {
   }
 
   cities(): Observable<City[]> {
-    return this.http.get<City[]>(`${BASE_URL}/cities`);
+    return this.http.get<City[]>(CITIES_URL);
   }
 
   activeAgencies(city: string): Observable<Agency[]> {

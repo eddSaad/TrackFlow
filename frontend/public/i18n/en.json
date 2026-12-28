@@ -43,19 +43,87 @@
       "unavailable": "The service is unavailable. Try again in a few minutes.",
       "unexpected": "Something went wrong. Try again."
     },
-    "forgotPassword": "Forgot my password?"
+    "forgotPassword": "Forgot my password?",
+    "track": "Follow a parcel without an account"
   },
   "activate": {
-    "title": "Activate my account",
-    "text": "Account activation will be available in a later step.",
-    "back": "Back to log in"
-  },
-  "home": {
-    "title": "You are logged in",
-    "text": "Your workspace will be available in a later step.",
-    "email": "Email",
-    "role": "Role",
-    "logout": "Log out"
+    "steps": {
+      "label": "Steps of the activation",
+      "identity": "Identity",
+      "contact": "Contact",
+      "code": "Code",
+      "password": "Password"
+    },
+    "continue": "Continue",
+    "startAgain": "Start again",
+    "identity": {
+      "title": "Activate my account",
+      "text": "For a customer who sent a parcel at an agency. Use the same ID as at the agency.",
+      "idType": "ID type",
+      "idNumber": "ID number"
+    },
+    "notFound": {
+      "title": "We found no account to activate with this ID.",
+      "text": "If your account is already active, log in or use Forgot my password. If you never sent a parcel, go to an agency.",
+      "login": "Log in",
+      "forgotPassword": "Forgot my password"
+    },
+    "noEmail": {
+      "title": "The agency has no email for you.",
+      "text": "Go back with your ID card: the agent adds it."
+    },
+    "tooManyActivations": {
+      "title": "Too many tries",
+      "text": "You started the activation too many times. Try again in one hour."
+    },
+    "restart": {
+      "ended": {
+        "title": "The activation has ended",
+        "text": "You have 15 minutes to finish it. For your safety, start again with your ID."
+      },
+      "tooManyTries": {
+        "title": "Too many wrong tries",
+        "text": "For your safety, the activation was stopped. Start again with your ID."
+      }
+    },
+    "contact": {
+      "title": "Is this your email?",
+      "text": "The agency has this email for you. Type the complete address: we send a code to it.",
+      "email": "Complete email",
+      "send": "Send me the code",
+      "wrong": {
+        "title": "This is not the email that the agency has",
+        "text": "Check it and try again. If your email has changed, go to the agency with your ID card."
+      }
+    },
+    "code": {
+      "title": "Type the code",
+      "text": "We sent a 6-digit code to this email. It is valid for 5 minutes.",
+      "label": "Code",
+      "wrong": {
+        "title": "This code does not work",
+        "text": "It is wrong or expired. Check it or ask for a new one."
+      },
+      "sentAgain": "A new code was sent. The old one no longer works.",
+      "tooMany": {
+        "title": "No new code for now",
+        "text": "You asked for too many codes. Use the last one, or start again."
+      },
+      "noMore": "You received the 3 codes. If the last one does not work, start again."
+    },
+    "password": {
+      "title": "Choose your password",
+      "text": "You will use it with your email to log in.",
+      "save": "Activate my account",
+      "emailInUse": {
+        "title": "This email already has an account",
+        "text": "Log in with it, or use Forgot my password on the login page."
+      }
+    },
+    "done": {
+      "title": "Your account is ready",
+      "text": "You can now log in with your email and your password."
+    }
   },
   "brandShort": "TrackFlow",
   "statuses": {
@@ -72,6 +140,17 @@
     "RETURNED": "Returned",
     "CANCELED": "Canceled"
   },
+  "senderStatuses": {
+    "IN_TRANSIT": "On the road",
+    "RETURNING": "Coming back to you",
+    "RETURNED": "Ready to take back",
+    "TAKEN_BACK": "Taken back"
+  },
+  "publicStatuses": {
+    "READY_TO_COLLECT": "Ready to collect at the agency",
+    "RETURNING": "Going back to the sender",
+    "RETURNED": "Returned to the sender"
+  },
   "deliveryModes": {
     "AGENCY": {
       "label": "Collect at the agency",
@@ -86,6 +165,30 @@
     "kg": "{{value}} kg",
     "km": "{{value}} km",
     "mad": "{{value}} MAD"
+  },
+  "price": {
+    "base": "Base, first 5 kg included",
+    "distance": "Distance, {{km}}",
+    "extraWeight": "Extra weight",
+    "homeDelivery": "Home delivery",
+    "total": "Total"
+  },
+  "places": {
+    "AGENCY": "{{name}}, {{city}}",
+    "WAREHOUSE": "{{city}} warehouse",
+    "ROAD": "On the road to {{city}}",
+    "HOME": "At the recipient’s home, {{city}}"
+  },
+  "pages": {
+    "label": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {{page}} of {{total}}"
+  },
+  "shipmentSearch": {
+    "label": "Tracking number",
+    "submit": "Search",
+    "empty": "Type the tracking number, such as TF-20261227-4ECD94A2."
   },
   "idTypes": {
     "CIN": "CIN",
@@ -125,6 +228,10 @@
       "title": "The status has changed",
       "text": "Someone updated this shipment before you. Reload it to see the latest status."
     },
+    "tooMany": {
+      "title": "Too many requests",
+      "text": "Wait a few minutes, then try again."
+    },
     "unavailable": {
       "title": "The service is unavailable",
       "text": "Try again in a few minutes."
@@ -148,8 +255,6 @@
     },
     "search": {
       "title": "Find a shipment",
-      "label": "Tracking number",
-      "submit": "Search",
       "help": "Enter a tracking number to see the shipment and its history."
     },
     "facts": {
@@ -218,11 +323,6 @@
       "title": "Price and date",
       "empty": "Choose the agency and type the weight to see the price.",
       "loading": "Calculating the price…",
-      "base": "Base, first 5 kg included",
-      "distance": "Distance, {{km}}",
-      "extraWeight": "Extra weight",
-      "homeDelivery": "Home delivery",
-      "total": "Total",
       "agencyClosed": {
         "title": "Your agency is deactivated.",
         "text": "Ask an administrator."
@@ -307,13 +407,7 @@
       "emptyText": "The first event appears a few seconds after the shipment is created.",
       "failedTitle": "Tracking is unavailable",
       "failedText": "The shipment is not affected. Try again in a few minutes.",
-      "retry": "Try again",
-      "places": {
-        "AGENCY": "{{name}}, {{city}}",
-        "WAREHOUSE": "{{city}} warehouse",
-        "ROAD": "On the road to {{city}}",
-        "HOME": "At the recipient’s home, {{city}}"
-      }
+      "retry": "Try again"
     },
     "desk": {
       "title": "My agency",
@@ -644,10 +738,6 @@
       "inviteAgain": "Send again",
       "empty": "No employee matches these filters.",
       "count": "Employees: {{count}}",
-      "pages": "Pages",
-      "previous": "Previous",
-      "next": "Next",
-      "pageOf": "Page {{page}} of {{total}}",
       "editTitle": "Edit {{name}}",
       "roleHints": {
         "AGENT": "Works at an agency",
@@ -718,6 +808,14 @@
       "few": "{{count}} failed tries",
       "many": "{{count}} failed tries",
       "other": "{{count}} failed tries"
+    },
+    "otherParcels": {
+      "zero": "{{count}} other parcels",
+      "one": "{{count}} other parcel",
+      "two": "{{count}} other parcels",
+      "few": "{{count}} other parcels",
+      "many": "{{count}} other parcels",
+      "other": "{{count}} other parcels"
     }
   },
   "parcels": {
@@ -1079,6 +1177,153 @@
       "title": "Trip",
       "titleOf": "Trip to {{city}}",
       "help": "The dispatcher there confirms each parcel."
+    }
+  },
+  "track": {
+    "title": "Follow a parcel",
+    "text": "No account needed. The number is in the email, or ask the sender.",
+    "login": "Log in",
+    "mySpace": "My space",
+    "loading": "Searching for the parcel…",
+    "retry": "Try again",
+    "route": "Trip",
+    "city": "City",
+    "fromTo": "{{from}} to {{to}}",
+    "expected": "Expected delivery",
+    "more": "For more details, the sender can log in. The recipient can call the agency.",
+    "notFound": {
+      "title": "We did not find this parcel.",
+      "text": "Check the number. A new parcel can take a few seconds to appear."
+    },
+    "unavailable": {
+      "title": "The tracking is unavailable",
+      "text": "Your parcel is not affected. Try again in a few minutes."
+    }
+  },
+  "customer": {
+    "menu": {
+      "label": "Customer menu",
+      "shipments": "My shipments"
+    },
+    "shipments": {
+      "title": "My shipments",
+      "text": "The parcels that you sent. To send a new one, go to an agency.",
+      "loading": "Loading your shipments…",
+      "retry": "Try again",
+      "filter": "Show",
+      "groups": {
+        "ALL": "All",
+        "ON_THE_WAY": "On the way",
+        "DELIVERED": "Delivered",
+        "RETURNED_OR_CANCELED": "Returned or canceled"
+      },
+      "none": {
+        "title": "You have not sent a parcel yet",
+        "text": "To send one, go to an agency with your ID card. You will follow it here."
+      },
+      "emptyGroup": "No parcel here. Choose another filter.",
+      "emptyPage": "This page is empty. Go back to the previous one.",
+      "unavailable": {
+        "title": "Your shipments are unavailable",
+        "text": "Your parcels are not affected. Try again in a few minutes."
+      }
+    },
+    "columns": {
+      "number": "Number",
+      "recipient": "Recipient",
+      "destination": "Destination",
+      "status": "Status",
+      "date": "Date"
+    },
+    "dates": {
+      "expected": "Expected {{day}}",
+      "newTry": "New try {{day}}",
+      "status": "{{status}}, {{day}}"
+    },
+    "takeBack": {
+      "title": "A parcel is waiting for you at the agency {{agency}}, {{city}}.",
+      "RETURN_FEE": "Bring your ID card and {{amount}} in cash for the return.",
+      "REFUND": "Bring your ID card. You get {{amount}} back.",
+      "NOTHING": "Bring your ID card. There is nothing to pay.",
+      "untilPaid": "The agency keeps the parcel until you pay.",
+      "see": "See the parcel",
+      "others": "{{parcels}} to take back. You find them in the list."
+    },
+    "parcel": {
+      "loading": "Loading the parcel…",
+      "notFound": {
+        "title": "We did not find this parcel",
+        "text": "Check the number, or choose the parcel in My shipments."
+      },
+      "unavailable": {
+        "title": "The parcel cannot be shown now",
+        "text": "It is not affected. Try again in a few minutes."
+      }
+    },
+    "band": {
+      "expected": "Expected",
+      "newTry": "New try",
+      "lastDay": "Last day to collect",
+      "takenBackOn": "Taken back",
+      "deliveredOn": "Delivered",
+      "REFUND": "You get back",
+      "RETURN_FEE": "To pay for the return"
+    },
+    "steps": {
+      "label": "Steps of the parcel",
+      "received": "Received",
+      "onTheRoad": "On the road",
+      "arrived": "Arrived in {{city}}",
+      "outForDelivery": "Out for delivery",
+      "readyToCollect": "Ready to collect",
+      "delivered": "Delivered",
+      "refused": "Refused by the recipient",
+      "notCollected": "Not collected",
+      "comingBack": "Coming back",
+      "canceled": "Canceled",
+      "atYourAgency": "At your agency"
+    },
+    "notices": {
+      "failed": {
+        "title": "The delivery failed. New try on {{day}}.",
+        "reason": "Reason: {{reason}}",
+        "text": "After 3 tries, the parcel waits 15 days at the agency {{agency}}, {{city}}."
+      },
+      "goesToAgency": {
+        "title": "The recipient collects the parcel at the agency {{agency}}, {{city}}.",
+        "text": "There is no other home delivery. The parcel waits 15 days there."
+      },
+      "refused": {
+        "title": "The recipient refused the parcel",
+        "text": "It comes back to the agency where you sent it. My shipments tells you when it is there."
+      },
+      "comesBackFirst": {
+        "title": "Your shipment is canceled",
+        "text": "It first comes back to the agency. My shipments tells you when it is there."
+      }
+    },
+    "history": {
+      "title": "History",
+      "loading": "Loading the history…",
+      "empty": "The history appears in a few seconds.",
+      "failed": {
+        "title": "The history is unavailable",
+        "text": "The parcel is not affected. Try again in a few minutes."
+      }
+    },
+    "details": {
+      "title": "Details",
+      "from": "From",
+      "to": "To",
+      "recipient": "Recipient",
+      "lastStep": "Last step",
+      "weight": "Weight",
+      "price": "Price paid"
+    },
+    "settled": {
+      "REFUND": "You got {{amount}} back on {{day}}",
+      "RETURN_FEE": "You paid {{amount}} for the return on {{day}}",
+      "NOTHING": "You took the parcel back on {{day}}, with nothing to pay"
     }
   }
 }

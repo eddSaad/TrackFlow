@@ -1,0 +1,64 @@
+<section class="card" *transloco="let t">
+  <table class="table" [attr.aria-busy]="busy()">
+    <thead>
+      <tr>
+        <th scope="col">{{ t('customer.columns.number') }}</th>
+        <th scope="col">{{ t('customer.columns.recipient') }}</th>
+        <th scope="col">{{ t('customer.columns.destination') }}</th>
+        <th scope="col">{{ t('customer.columns.status') }}</th>
+        <th scope="col">{{ t('customer.columns.date') }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (shipment of shipments(); track shipment.trackingNumber) {
+        @let words = statusKey(shipment.status, shipment.givenBack);
+        <tr>
+          <th scope="row">
+            <a
+              class="table__code number"
+              dir="ltr"
+              [routerLink]="['/customer/shipments', shipment.trackingNumber]"
+              >{{ shipment.trackingNumber }}</a
+            >
+          </th>
+          <td [attr.data-label]="t('customer.columns.recipient')">
+            <bdi>{{ shipment.recipientName }}</bdi>
+          </td>
+          <td [attr.data-label]="t('customer.columns.destination')">
+            {{
+              t('places.AGENCY', {
+                name: shipment.destination.agencyName,
+                city: cities.of(shipment.destination.cityCode),
+              })
+            }}
+          </td>
+          <td [attr.data-label]="t('customer.columns.status')">
+            <app-status-badge [status]="shipment.status" [words]="words" />
+          </td>
+          <td [attr.data-label]="t('customer.columns.date')">
+            @let expected = shipment.expectedDeliveryDate | shortDay: language();
+            @switch (dateOf(shipment)) {
+              @case ('expected') {
+                {{ t('customer.dates.expected', { day: expected }) }}
+              }
+              @case ('newTry') {
+                {{ t('customer.dates.newTry', { day: expected }) }}
+              }
+              @case ('takenBack') {
+                {{ t(words) }}
+              }
+              @default {
+                {{
+                  t('customer.dates.status', {
+                    status: t(words),
+                    day: shipment.statusChangedAt | shortDayOf: language(),
+                  })
+                }}
+              }
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>

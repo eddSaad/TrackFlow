@@ -8,7 +8,7 @@ import { fakeToken } from './core/auth/fake-token.testing';
 import { SessionStore } from './core/auth/session-store';
 import { translationsForTests } from './core/i18n/translations.testing';
 
-describe('routes of the employees', () => {
+describe('routes', () => {
   async function open(url: string, role?: string, driverType?: string): Promise<string> {
     sessionStorage.clear();
     TestBed.configureTestingModule({
@@ -39,17 +39,17 @@ describe('routes of the employees', () => {
     ['ADMIN', '/dispatcher/trips', '/admin/agencies'],
     ['AGENT', '/dispatcher/homes', '/agent/shipments/new'],
     ['ADMIN', '/dispatcher/homes', '/admin/agencies'],
-    ['CUSTOMER', '/dispatcher/homes', '/customer'],
+    ['CUSTOMER', '/dispatcher/homes', '/customer/shipments'],
     ['DELIVERY_PERSON', '/dispatcher/homes', '/driver/log-in-again'],
-    ['CUSTOMER', '/dispatcher', '/customer'],
+    ['CUSTOMER', '/dispatcher', '/customer/shipments'],
     ['DELIVERY_PERSON', '/dispatcher', '/driver/log-in-again'],
     ['DISPATCHER', '/agent/desk', '/dispatcher/rounds'],
     ['ADMIN', '/agent/desk', '/admin/agencies'],
     ['DISPATCHER', '/agent/cash', '/dispatcher/rounds'],
-    ['CUSTOMER', '/agent/desk', '/customer'],
+    ['CUSTOMER', '/agent/desk', '/customer/shipments'],
     ['DELIVERY_PERSON', '/agent/desk', '/driver/log-in-again'],
     ['DISPATCHER', '/driver/deliveries', '/dispatcher/rounds'],
-    ['CUSTOMER', '/driver', '/customer'],
+    ['CUSTOMER', '/driver', '/customer/shipments'],
   ])('%s cannot open %s', async (role, url, home) => {
     expect(await open(url, role)).toBe(home);
   });
@@ -71,10 +71,34 @@ describe('routes of the employees', () => {
     expect(await open(url, 'DELIVERY_PERSON', driverType)).toBe(expected);
   });
 
-  it.each(['/dispatcher/rounds', '/dispatcher/homes', '/agent/desk', '/driver/deliveries'])(
-    '%s needs a session',
-    async (url) => {
-      expect(await open(url)).toBe('/login');
-    },
-  );
+  it.each([
+    '/dispatcher/rounds',
+    '/dispatcher/homes',
+    '/agent/desk',
+    '/driver/deliveries',
+    '/customer/shipments/TF-1',
+  ])('%s needs a session', async (url) => {
+    expect(await open(url)).toBe(`/login?returnUrl=${encodeURIComponent(url)}`);
+  });
+
+  it.each([
+    ['/customer', '/customer/shipments'],
+    ['/customer/unknown', '/customer/shipments'],
+    ['/customer/shipments/TF-1', '/customer/shipments/TF-1'],
+  ])('a customer who opens %s sees %s', async (url, expected) => {
+    expect(await open(url, 'CUSTOMER')).toBe(expected);
+  });
+
+  it.each([
+    ['ADMIN', '/admin/agencies'],
+    ['AGENT', '/agent/shipments/new'],
+    ['DISPATCHER', '/dispatcher/rounds'],
+    ['DELIVERY_PERSON', '/driver/log-in-again'],
+  ])('%s cannot open the pages of the customers', async (role, home) => {
+    expect(await open('/customer/shipments', role)).toBe(home);
+  });
+
+  it.each(['/track', '/track/TF-1', '/activate'])('%s needs no session', async (url) => {
+    expect(await open(url)).toBe(url);
+  });
 });

@@ -8,7 +8,7 @@ import { CityNamePipe } from '../../../../../shared/format/city-name.pipe';
 import { LocalDayPipe } from '../../../../../shared/format/locale-format.pipes';
 import { Icon } from '../../../../../shared/ui/icon/icon';
 import { ErrorNotice, SpecificErrors } from '../../../../../shared/ui/notice/error-notice';
-import { PriceLines } from '../../../price-lines/price-lines';
+import { PriceLines } from '../../../../../shared/ui/price-lines/price-lines';
 
 /** Route, price and delivery date of the shipment being typed. */
 @Component({

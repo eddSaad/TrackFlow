@@ -1,0 +1,27 @@
+<ng-container *transloco="let t; prefix: 'activate'">
+  <div>
+    <h1 class="title" appFocusOnShow>{{ t('contact.title') }}</h1>
+    <p class="text">{{ t('contact.text') }}</p>
+    <p class="email">
+      <span dir="ltr">{{ activation.maskedEmail() }}</span>
+    </p>
+  </div>
+  <form class="form" [formRoot]="contactForm">
+    <app-text-field
+      inputId="email"
+      type="email"
+      autocomplete="email"
+      [label]="t('contact.email')"
+      [field]="contactForm.email"
+    />
+    @if (error(); as apiError) {
+      <app-error-notice [error]="apiError" [specific]="errors" />
+    }
+    <button class="button" type="submit" [disabled]="contactForm().submitting()">
+      @if (contactForm().submitting()) {
+        <span class="spinner" aria-hidden="true"></span>
+      }
+      {{ t('contact.send') }}
+    </button>
+  </form>
+</ng-container>

@@ -1,0 +1,41 @@
+<ng-container *transloco="let t; prefix: 'track'">
+  <app-public-header>
+    @if (session.isActive()) {
+      <a routerLink="/">{{ t('mySpace') }}</a>
+    } @else {
+      <a routerLink="/login">{{ t('login') }}</a>
+    }
+  </app-public-header>
+  <main>
+    <div class="band">
+      <div class="band__content search">
+        <h1 class="search__title">{{ t('title') }}</h1>
+        <p class="search__text">{{ t('text') }}</p>
+        <app-shipment-search
+          pageUrl="/track"
+          onNavy
+          [trackingNumber]="trackingNumber()"
+          (again)="shipment.reload()"
+        />
+      </div>
+    </div>
+    <div class="under-band" aria-live="polite">
+      @if (shipment.isLoading()) {
+        <p class="message">{{ t('loading') }}</p>
+      } @else if (error(); as apiError) {
+        <section class="card failure">
+          <app-error-notice [error]="apiError" [specific]="errors">
+            @if (apiError !== 'notFound') {
+              <button class="button button--secondary" type="button" (click)="shipment.reload()">
+                {{ t('retry') }}
+              </button>
+            }
+          </app-error-notice>
+        </section>
+      } @else if (shipment.value(); as found) {
+        <app-track-result [shipment]="found" />
+        <p class="message">{{ t('more') }}</p>
+      }
+    </div>
+  </main>
+</ng-container>

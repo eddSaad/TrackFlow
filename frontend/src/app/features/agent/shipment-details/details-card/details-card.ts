@@ -6,7 +6,7 @@ import { Shipment } from '../../../../core/shipments/shipment.models';
 import { CityNamePipe } from '../../../../shared/format/city-name.pipe';
 import { LocalDayPipe, LocalNumberPipe } from '../../../../shared/format/locale-format.pipes';
 import { Icon } from '../../../../shared/ui/icon/icon';
-import { PriceLines } from '../../price-lines/price-lines';
+import { PriceLines } from '../../../../shared/ui/price-lines/price-lines';
 import { CashFacts } from './cash-facts';
 
 @Component({

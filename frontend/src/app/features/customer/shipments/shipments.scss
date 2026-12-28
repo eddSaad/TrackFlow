@@ -1,0 +1,20 @@
+.title {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.text {
+  margin: 6px 0 0;
+  color: var(--color-muted);
+}
+
+.message {
+  padding: 28px;
+
+  @media (width < 600px) {
+    padding: 20px 16px;
+  }
+}

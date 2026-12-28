@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { ROLE_HOME } from './core/auth/auth.models';
 import { loggedInGuard, redirectToHome, roleGuard } from './core/auth/auth.guards';
+import { trackMatcher } from './features/track/track-matcher';
 
 export const routes: Routes = [
   {
@@ -15,6 +16,10 @@ export const routes: Routes = [
     path: 'set-password',
     loadComponent: () =>
       import('./features/auth/set-password/set-password').then((m) => m.SetPassword),
+  },
+  {
+    matcher: trackMatcher,
+    loadComponent: () => import('./features/track/track').then((m) => m.TrackPage),
   },
   {
     path: ROLE_HOME.ADMIN.slice(1),
@@ -40,7 +45,7 @@ export const routes: Routes = [
   {
     path: ROLE_HOME.CUSTOMER.slice(1),
     canActivate: [loggedInGuard, roleGuard('CUSTOMER')],
-    loadComponent: () => import('./features/home/home').then((m) => m.Home),
+    loadChildren: () => import('./features/customer/customer.routes').then((m) => m.customerRoutes),
   },
   { path: '', pathMatch: 'full', redirectTo: redirectToHome },
   { path: '**', redirectTo: '' },

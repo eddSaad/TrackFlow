@@ -41,6 +41,6 @@ describe('auth guards', () => {
   });
 
   it('sends visitors without a session to login', async () => {
-    expect(await urlAfterOpening('/agent')).toBe('/login');
+    expect(await urlAfterOpening('/agent')).toBe('/login?returnUrl=%2Fagent');
   });
 });

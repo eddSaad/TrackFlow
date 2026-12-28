@@ -181,3 +181,40 @@ a {
     line-height: 1.2;
   }
 }
+
+/* Navy band at the top of a page, with what matters most. */
+.band {
+  background: var(--color-navy);
+  color: var(--color-surface);
+
+  &__content {
+    max-inline-size: 1040px;
+    margin-inline: auto;
+    padding: 28px 24px;
+
+    @media (width < 600px) {
+      padding: 20px 16px;
+    }
+  }
+
+  // The default navy outline would be invisible on navy.
+  :is(a, button, input):focus-visible {
+    outline-color: var(--color-surface);
+    box-shadow: none;
+  }
+}
+
+/* The page under a band, as wide as its content. */
+.under-band {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-inline-size: 1040px;
+  margin-inline: auto;
+  padding: 28px 24px 48px;
+
+  @media (width < 600px) {
+    gap: 16px;
+    padding: 16px 16px 40px;
+  }
+}

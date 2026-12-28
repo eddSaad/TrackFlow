@@ -1,0 +1,36 @@
+.search {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  &__title {
+    margin: 0;
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  &__text {
+    margin: 0 0 10px;
+    color: var(--color-menu-muted);
+  }
+}
+
+.message {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.failure {
+  padding: 28px;
+}
+
+@media (width < 600px) {
+  .search__title {
+    font-size: 28px;
+  }
+
+  .failure {
+    padding: 20px 16px;
+  }
+}

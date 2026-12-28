@@ -1,7 +1,7 @@
 <ng-container *transloco="let t">
   <app-page-header [heading]="t('agent.search.title')" />
   <main class="page details">
-    <app-shipment-search [trackingNumber]="trackingNumber()" />
+    <app-shipment-search pageUrl="/agent/shipments" [trackingNumber]="trackingNumber()" />
     <app-success-message [message]="success()" />
     @if (changedAmount(); as expected) {
       @let amount = t('units.mad', { value: (expected.amount | localNumber: language()) });

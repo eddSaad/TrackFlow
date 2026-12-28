@@ -1,0 +1,113 @@
+:host {
+  display: block;
+  padding: 24px 28px;
+}
+
+.steps {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__item {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-inline-size: 0;
+    color: var(--color-muted);
+    text-align: center;
+
+    // The line to the next step.
+    &:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      inset-block-start: 14px;
+      inset-inline-start: calc(50% + 15px);
+      inline-size: calc(100% - 30px);
+      block-size: 2px;
+      background: var(--color-line);
+    }
+
+    &.done::after {
+      background: var(--color-navy);
+    }
+  }
+
+  &__mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 30px;
+    block-size: 30px;
+    border: 2px solid var(--color-field-border);
+    border-radius: 50%;
+    background: var(--color-surface);
+    color: var(--color-surface);
+  }
+
+  .done &__mark {
+    border-color: var(--color-navy);
+    background: var(--color-navy);
+  }
+
+  .current &__mark {
+    border-color: var(--color-orange);
+    color: var(--color-navy);
+    box-shadow: 0 0 0 4px var(--color-warning-background);
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    padding-inline: 4px;
+  }
+
+  .done &__name {
+    color: var(--color-ink);
+  }
+
+  .current &__name {
+    color: var(--color-navy);
+    font-weight: 600;
+  }
+
+  &__date {
+    font-size: 15px;
+  }
+}
+
+@media (width < 760px) {
+  :host {
+    padding: 20px 16px;
+  }
+
+  .steps {
+    flex-direction: column;
+
+    &__item {
+      flex-direction: row;
+      align-items: flex-start;
+      gap: 14px;
+      min-block-size: 62px;
+      text-align: start;
+
+      &:last-child {
+        min-block-size: 0;
+      }
+
+      &:not(:last-child)::after {
+        inset-block: 30px 0;
+        inset-inline-start: 14px;
+        inline-size: 2px;
+        block-size: auto;
+      }
+    }
+
+    &__text {
+      padding-block-start: 3px;
+    }
+  }
+}

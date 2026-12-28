@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { Language, LanguageService } from './language.service';
 
-export type Countable = 'parcels' | 'days' | 'calls' | 'failedTries';
+export type Countable = 'parcels' | 'days' | 'calls' | 'failedTries' | 'otherParcels';
 
 const FORMATS: Record<Language, Intl.NumberFormat> = {
   en: new Intl.NumberFormat('en-GB'),

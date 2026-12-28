@@ -1,0 +1,27 @@
+<ng-container *transloco="let t">
+  <header class="bar">
+    <div class="bar__content">
+      <app-logo class="bar__logo" compact />
+      <nav class="bar__links" [attr.aria-label]="t('customer.menu.label')">
+        <a
+          class="bar__link"
+          routerLink="/customer/shipments"
+          routerLinkActive
+          ariaCurrentWhenActive="page"
+        >
+          {{ t('customer.menu.shipments') }}
+        </a>
+      </nav>
+      <app-language-switcher class="bar__language" />
+      @let name = session.name();
+      <strong class="bar__name" [attr.dir]="name ? 'auto' : 'ltr'">
+        {{ name ?? session.user() }}
+      </strong>
+      <button class="bar__button" type="button" (click)="logOut()">
+        <app-icon name="logout" />
+        {{ t('workspace.logout') }}
+      </button>
+    </div>
+  </header>
+  <router-outlet />
+</ng-container>

@@ -9,6 +9,7 @@ const DISPLAY: Record<ApiError, { icon: IconName; tone: NoticeTone }> = {
   forbidden: { icon: 'alert', tone: 'warning' },
   notFound: { icon: 'search', tone: 'neutral' },
   conflict: { icon: 'back', tone: 'warning' },
+  tooMany: { icon: 'alert', tone: 'warning' },
   unavailable: { icon: 'alert', tone: 'warning' },
   unexpected: { icon: 'alert', tone: 'warning' },
 };

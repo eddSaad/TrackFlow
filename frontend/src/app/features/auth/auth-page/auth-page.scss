@@ -1,0 +1,22 @@
+.main {
+  padding: 64px 24px;
+
+  &__card {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-inline-size: 520px;
+    margin-inline: auto;
+    padding: 40px;
+  }
+}
+
+@media (width < 600px) {
+  .main {
+    padding: 24px 16px;
+
+    &__card {
+      padding: 24px 16px;
+    }
+  }
+}

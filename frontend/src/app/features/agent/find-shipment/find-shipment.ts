@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { PageHeader } from '../../../shared/ui/page-header/page-header';
-import { ShipmentSearch } from '../shipment-search/shipment-search';
+import { ShipmentSearch } from '../../../shared/ui/shipment-search/shipment-search';
 
 @Component({
   selector: 'app-find-shipment',
@@ -11,7 +11,7 @@ import { ShipmentSearch } from '../shipment-search/shipment-search';
       <app-page-header [heading]="t('title')" />
       <main class="page">
         <p class="help">{{ t('help') }}</p>
-        <app-shipment-search />
+        <app-shipment-search pageUrl="/agent/shipments" />
       </main>
     </ng-container>
   `,

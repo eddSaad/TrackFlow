@@ -1,0 +1,38 @@
+<ng-container *transloco="let t">
+  <h2 class="card__title">{{ t('customer.history.title') }}</h2>
+  @if (loading()) {
+    <p class="message" role="status">{{ t('customer.history.loading') }}</p>
+  } @else if (error(); as apiError) {
+    <app-error-notice class="message" [error]="apiError" [specific]="errors">
+      <button class="button button--secondary" type="button" (click)="reload.emit()">
+        {{ t('parcels.retry') }}
+      </button>
+    </app-error-notice>
+  } @else {
+    <ol class="events">
+      @for (event of newestFirst(); track event.occurredAt + event.newStatus) {
+        <li class="events__item">
+          <strong class="events__status">{{ t(statusKey(event.newStatus)) }}</strong>
+          @if (event.failureReason; as reason) {
+            <span>{{ t('failureReasons.' + reason) }}</span>
+          }
+          <span>
+            {{
+              t('places.' + event.placeType, { name: event.place, city: cities.of(event.cityCode) })
+            }}
+          </span>
+          <time class="events__date" [attr.datetime]="event.occurredAt">
+            {{ event.occurredAt | localDateTime: language() }}
+          </time>
+        </li>
+      } @empty {
+        <li class="message" role="status">
+          {{ t('customer.history.empty') }}
+          <button class="link-button" type="button" (click)="reload.emit()">
+            {{ t('parcels.reload') }}
+          </button>
+        </li>
+      }
+    </ol>
+  }
+</ng-container>

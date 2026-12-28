@@ -29,6 +29,16 @@ export class ShortDayPipe implements PipeTransform {
   }
 }
 
+/** Day of a moment, in the time of the agencies, without its year. */
+@Pipe({ name: 'shortDayOf' })
+export class ShortDayOfPipe implements PipeTransform {
+  private readonly shortDay = new ShortDayPipe();
+
+  transform(instant: string, language: Language): string {
+    return this.shortDay.transform(networkDay(new Date(instant)), language);
+  }
+}
+
 /** Formats a moment, in the time zone of the user. */
 @Pipe({ name: 'localDateTime' })
 export class LocalDateTimePipe implements PipeTransform {

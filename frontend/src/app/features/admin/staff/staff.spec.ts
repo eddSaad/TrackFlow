@@ -143,16 +143,16 @@ describe('StaffListPage', () => {
 
     it('moves between the pages', async () => {
       await open('/admin/staff?role=AGENT', fakePage([SARA], { totalElements: 30, totalPages: 2 }));
-      expect(page.buttons(en.staff.previous)[0].disabled).toBe(true);
+      expect(page.buttons(TRANSLATIONS.en.pages.previous)[0].disabled).toBe(true);
       expect(page.element.textContent).toContain(en.staff.count.replace('{{count}}', '30'));
 
-      await page.click(en.staff.next);
+      await page.click(TRANSLATIONS.en.pages.next);
       expect(url()).toBe('/admin/staff?role=AGENT&page=2');
       const second = { page: 1, totalElements: 30, totalPages: 2 };
       expect(await answerStaff(fakePage([INVITED], second))).toContain('page=1');
-      expect(page.buttons(en.staff.next)[0].disabled).toBe(true);
+      expect(page.buttons(TRANSLATIONS.en.pages.next)[0].disabled).toBe(true);
 
-      await page.click(en.staff.previous);
+      await page.click(TRANSLATIONS.en.pages.previous);
       expect(url()).toBe('/admin/staff?role=AGENT');
       await answerStaff();
     });
@@ -160,7 +160,7 @@ describe('StaffListPage', () => {
     it('goes back from a page that no longer exists', async () => {
       await open('/admin/staff?page=9', fakePage([], { page: 8, totalPages: 2 }));
 
-      await page.click(en.staff.previous);
+      await page.click(TRANSLATIONS.en.pages.previous);
 
       expect(url()).toBe('/admin/staff?page=2');
       await answerStaff();

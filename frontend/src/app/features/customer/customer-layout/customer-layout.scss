@@ -1,0 +1,93 @@
+.bar {
+  border-block-end: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-navy);
+
+  &__content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 20px;
+    max-inline-size: 1040px;
+    margin-inline: auto;
+    padding: 10px 24px;
+  }
+
+  &__links {
+    flex: 1;
+  }
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    border-block: 3px solid transparent;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+
+    &[aria-current] {
+      border-block-end-color: var(--color-orange);
+      font-weight: 600;
+    }
+  }
+
+  &__name {
+    max-inline-size: 220px;
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  &__button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 44px;
+    padding-inline: 4px;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+}
+
+// On a phone: the logo and the log out button, then the name and the language, then the link.
+@media (width < 760px) {
+  .bar {
+    &__content {
+      display: grid;
+      grid-template:
+        'logo button' auto
+        'name language' auto
+        'links links' auto / 1fr auto;
+      padding: 8px 16px 0;
+    }
+
+    &__logo {
+      grid-area: logo;
+    }
+
+    &__button {
+      grid-area: button;
+      justify-self: end;
+    }
+
+    &__name {
+      grid-area: name;
+      max-inline-size: none;
+    }
+
+    &__language {
+      grid-area: language;
+      justify-self: end;
+    }
+
+    &__links {
+      grid-area: links;
+    }
+  }
+}

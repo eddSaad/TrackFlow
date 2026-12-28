@@ -1,0 +1,39 @@
+<main class="under-band" *transloco="let t; prefix: 'customer.shipments'">
+  <div>
+    <h1 class="title">{{ t('title') }}</h1>
+    <p class="text">{{ t('text') }}</p>
+  </div>
+  @if (error(); as apiError) {
+    <section class="card message">
+      <app-error-notice [error]="apiError" [specific]="errors">
+        <button class="button button--secondary" type="button" (click)="shipments.reload()">
+          {{ t('retry') }}
+        </button>
+      </app-error-notice>
+    </section>
+  } @else if (shown(); as result) {
+    @if (result.counts.all === 0) {
+      <section class="card message">
+        <app-notice icon="box" tone="info" [heading]="t('none.title')" [text]="t('none.text')" />
+      </section>
+    } @else {
+      <app-take-back-list [parcels]="result.toTakeBack" />
+      <app-choice-buttons
+        [label]="t('filter')"
+        [choices]="groupChoices(result.counts, t)"
+        [value]="group()"
+        (valueChange)="open($event)"
+      />
+      @if (result.shipments.length > 0) {
+        <app-shipments-table [shipments]="result.shipments" [busy]="shipments.isLoading()" />
+      } @else {
+        <section class="card message" role="status">
+          {{ t(result.totalElements > 0 ? 'emptyPage' : 'emptyGroup') }}
+        </section>
+      }
+      <app-pages [page]="page()" [total]="result.totalPages" (pageChange)="open(group(), $event)" />
+    }
+  } @else {
+    <p role="status">{{ t('loading') }}</p>
+  }
+</main>

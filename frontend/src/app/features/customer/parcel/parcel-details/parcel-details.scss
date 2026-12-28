@@ -1,0 +1,29 @@
+:host {
+  display: block;
+  padding: 24px 28px;
+}
+
+.more {
+  color: var(--color-muted);
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.price {
+  margin: 24px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.settlement {
+  margin: 16px 0 0;
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--color-line);
+  font-weight: 600;
+}
+
+@media (width < 600px) {
+  :host {
+    padding: 20px 16px;
+  }
+}

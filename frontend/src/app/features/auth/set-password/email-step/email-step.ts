@@ -12,7 +12,7 @@ import { CodeRequests } from '../code-requests';
   selector: 'app-email-step',
   imports: [ErrorNotice, FormRoot, TextField, TranslocoDirective],
   templateUrl: './email-step.html',
-  styleUrl: '../step.scss',
+  styleUrl: '../../step.scss',
 })
 export class EmailStep {
   private readonly requests = inject(CodeRequests);

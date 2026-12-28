@@ -4,7 +4,8 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 import { AuthApi } from '../../../core/auth/auth-api';
-import { Credentials, ROLE_HOME } from '../../../core/auth/auth.models';
+import { Credentials } from '../../../core/auth/auth.models';
+import { pageAfterLogin } from '../../../core/auth/return-url';
 import { SessionStore } from '../../../core/auth/session-store';
 import { LanguageSwitcher } from '../../../shared/ui/language-switcher/language-switcher';
 import { LoginError, toLoginError } from './login-error';
@@ -23,6 +24,9 @@ export class Login {
 
   /** Bound to the query parameter set by the interceptor after a 401. */
   readonly sessionEnded = input(false, { transform: booleanAttribute });
+
+  /** Page that asked for the login, also bound to its query parameter. */
+  readonly returnUrl = input<string>();
 
   protected readonly serverError = signal<LoginError | null>(null);
   protected readonly passwordVisible = signal(false);
@@ -54,7 +58,7 @@ export class Login {
       this.session.start(accessToken);
       const role = this.session.role();
       if (role) {
-        await this.router.navigateByUrl(ROLE_HOME[role]);
+        await this.router.navigateByUrl(pageAfterLogin(role, this.returnUrl()));
       } else {
         this.serverError.set('unexpected');
       }

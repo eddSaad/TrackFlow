@@ -5,8 +5,9 @@ import { SessionStore } from './session-store';
 
 // These guards only improve navigation. The backend enforces the access rights.
 
-export const loggedInGuard: CanActivateFn = () =>
-  inject(SessionStore).isActive() || inject(Router).createUrlTree(['/login']);
+export const loggedInGuard: CanActivateFn = (_route, { url }) =>
+  inject(SessionStore).isActive() ||
+  inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: url } });
 
 export function roleGuard(requiredRole: Role): CanActivateFn {
   return () => inject(SessionStore).role() === requiredRole || redirectToHome();

@@ -12,6 +12,8 @@ import { EMPLOYEE_ROLES, StaffMember, staffState } from '../../../core/staff/sta
 import { Icon } from '../../../shared/ui/icon/icon';
 import { ErrorNotice, SpecificErrors } from '../../../shared/ui/notice/error-notice';
 import { PageHeader } from '../../../shared/ui/page-header/page-header';
+import { toPageNumber } from '../../../shared/ui/pages/page-number';
+import { Pages } from '../../../shared/ui/pages/pages';
 import { SelectOption } from '../../../shared/ui/select-field/select-field';
 import { SuccessMessage } from '../../../shared/ui/success-message/success-message';
 import { DeactivateDialog } from '../deactivate-dialog/deactivate-dialog';
@@ -21,7 +23,7 @@ import { latestValue } from '../../../core/http/latest-value';
 import { ListActions } from '../list/list-actions';
 import { StateBadge } from '../list/state-badge';
 import { StaffForm } from './staff-form/staff-form';
-import { toActive, toPageNumber, toRole, toText } from './staff-query';
+import { toActive, toRole, toText } from './staff-query';
 
 type OpenDialog =
   | { kind: 'add' }
@@ -37,6 +39,7 @@ type OpenDialog =
     FilterSelect,
     Icon,
     PageHeader,
+    Pages,
     StaffForm,
     StateBadge,
     SuccessMessage,
@@ -125,11 +128,6 @@ export class StaffListPage {
       queryParams: { ...params, page: page > 1 ? page : null },
       queryParamsHandling: 'merge',
     });
-  }
-
-  /** The number in the URL can be after the last page. */
-  protected previousPage(totalPages: number): number {
-    return Math.max(1, Math.min(this.page() - 1, totalPages));
   }
 
   protected retry(): void {

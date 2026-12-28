@@ -151,29 +151,7 @@
       }
       <div class="footer">
         <p class="footer__count">{{ t('admin.staff.count', { count: result.totalElements }) }}</p>
-        @if (result.totalPages > 1 || page() > 1) {
-          <nav class="pages" [attr.aria-label]="t('admin.staff.pages')">
-            <button
-              class="button button--secondary"
-              type="button"
-              [disabled]="page() === 1"
-              (click)="openPage(previousPage(result.totalPages))"
-            >
-              {{ t('admin.staff.previous') }}
-            </button>
-            <span>
-              {{ t('admin.staff.pageOf', { page: page(), total: result.totalPages }) }}
-            </span>
-            <button
-              class="button button--secondary"
-              type="button"
-              [disabled]="page() >= result.totalPages"
-              (click)="openPage(page() + 1)"
-            >
-              {{ t('admin.staff.next') }}
-            </button>
-          </nav>
-        }
+        <app-pages [page]="page()" [total]="result.totalPages" (pageChange)="openPage($event)" />
       </div>
     } @else {
       <p role="status">{{ t('admin.list.loading') }}</p>

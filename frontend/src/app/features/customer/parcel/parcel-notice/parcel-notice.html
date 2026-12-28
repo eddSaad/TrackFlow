@@ -1,0 +1,64 @@
+<ng-container *transloco="let t">
+  @switch (name()) {
+    @case ('takeBack') {
+      @if (shipment().settlement; as settlement) {
+        <section class="card notice">
+          <app-take-back-notice [agency]="shipment().origin" [settlement]="settlement">
+            @if (settlement.type === 'RETURN_FEE') {
+              <p class="notice__more">{{ t('customer.takeBack.untilPaid') }}</p>
+            }
+          </app-take-back-notice>
+        </section>
+      }
+    }
+    @case ('comesBackFirst') {
+      <section class="card notice">
+        <app-notice
+          icon="back"
+          tone="info"
+          [heading]="t('customer.notices.comesBackFirst.title')"
+          [text]="t('customer.notices.comesBackFirst.text')"
+        >
+          <a routerLink="/customer/shipments">{{ t('customer.menu.shipments') }}</a>
+        </app-notice>
+      </section>
+    }
+    @case ('refused') {
+      <section class="card notice">
+        <app-notice
+          icon="back"
+          tone="warning"
+          [heading]="t('customer.notices.refused.title')"
+          [text]="t('customer.notices.refused.text')"
+        />
+      </section>
+    }
+    @case ('goesToAgency') {
+      <section class="card notice">
+        <app-notice
+          icon="box"
+          tone="warning"
+          [heading]="t('customer.notices.goesToAgency.title', place())"
+          [text]="t('customer.notices.goesToAgency.text')"
+        />
+      </section>
+    }
+    @case ('failed') {
+      @let day = shipment().expectedDeliveryDate | shortDay: language();
+      <section class="card notice">
+        <app-notice
+          icon="alert"
+          tone="warning"
+          [heading]="t('customer.notices.failed.title', { day })"
+          [text]="t('customer.notices.failed.text', place())"
+        >
+          @if (reason(); as why) {
+            <p class="notice__more">
+              {{ t('customer.notices.failed.reason', { reason: t('failureReasons.' + why) }) }}
+            </p>
+          }
+        </app-notice>
+      </section>
+    }
+  }
+</ng-container>

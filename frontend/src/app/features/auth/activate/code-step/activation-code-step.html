@@ -1,0 +1,44 @@
+<ng-container *transloco="let t; prefix: 'activate'">
+  <div>
+    <h1 class="title" appFocusOnShow>{{ t('code.title') }}</h1>
+    <p class="text">{{ t('code.text') }}</p>
+    <p class="email">
+      <span dir="ltr">{{ activation.maskedEmail() }}</span>
+    </p>
+  </div>
+  <form class="form" [formRoot]="codeForm">
+    <app-text-field
+      inputId="code"
+      autocomplete="one-time-code"
+      code
+      [label]="t('code.label')"
+      [field]="codeForm.code"
+    />
+    @if (codeError(); as apiError) {
+      <app-error-notice [error]="apiError" [specific]="codeErrors" />
+    }
+    <button class="button" type="submit" [disabled]="codeForm().submitting()">
+      @if (codeForm().submitting()) {
+        <span class="spinner" aria-hidden="true"></span>
+      }
+      {{ t('continue') }}
+    </button>
+  </form>
+  @if (sendError(); as apiError) {
+    <app-error-notice [error]="apiError" [specific]="sendErrors" />
+  }
+  <app-success-message
+    [message]="sentAgain() ? { key: 'activate.code.sentAgain', params: {} } : null"
+  />
+  @if (!activation.canSendAgain()) {
+    <p class="text">{{ t('code.noMore') }}</p>
+  }
+  <div class="links">
+    @if (activation.canSendAgain()) {
+      <app-send-again [sending]="sending()" (send)="sendAgain()" />
+    }
+    <button class="link-button" type="button" (click)="activation.startAgain()">
+      {{ t('startAgain') }}
+    </button>
+  </div>
+</ng-container>

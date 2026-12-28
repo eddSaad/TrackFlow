@@ -13,9 +13,3 @@ export function toRole(value: string | undefined): EmployeeRole | null {
 export function toActive(value: string | undefined): boolean | null {
   return value === 'true' || value === 'false' ? value === 'true' : null;
 }
-
-/** The first page is 1, as on the screen. */
-export function toPageNumber(value: string | undefined): number {
-  const page = Number(value);
-  return Number.isInteger(page) && page > 0 ? page : 1;
-}

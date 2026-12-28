@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
   HttpTestingController,
   provideHttpClientTesting,
@@ -7,6 +7,7 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Routes, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { authInterceptor } from '../../core/auth/auth.interceptor';
 import { translationsForTests } from '../../core/i18n/translations.testing';
 import { installDialogForTests } from '../ui/dialog/dialog.testing';
 
@@ -25,7 +26,7 @@ export class PageForTests {
       imports: [translationsForTests()],
       providers: [
         provideRouter(routes, withComponentInputBinding()),
-        provideHttpClient(),
+        provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
       ],
     });

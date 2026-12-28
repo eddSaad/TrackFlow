@@ -43,19 +43,87 @@
       "unavailable": "Le service est indisponible. Réessayez dans quelques minutes.",
       "unexpected": "Une erreur est survenue. Réessayez."
     },
-    "forgotPassword": "Mot de passe oublié ?"
+    "forgotPassword": "Mot de passe oublié ?",
+    "track": "Suivre un colis sans compte"
   },
   "activate": {
-    "title": "Activer mon compte",
-    "text": "L’activation du compte sera disponible dans une prochaine étape.",
-    "back": "Retour à la connexion"
-  },
-  "home": {
-    "title": "Vous êtes connecté",
-    "text": "Votre espace sera disponible dans une prochaine étape.",
-    "email": "E-mail",
-    "role": "Rôle",
-    "logout": "Se déconnecter"
+    "steps": {
+      "label": "Étapes de l’activation",
+      "identity": "Identité",
+      "contact": "Contact",
+      "code": "Code",
+      "password": "Mot de passe"
+    },
+    "continue": "Continuer",
+    "startAgain": "Recommencer",
+    "identity": {
+      "title": "Activer mon compte",
+      "text": "Pour un client qui a envoyé un colis dans une agence. Utilisez la même pièce d’identité qu’à l’agence.",
+      "idType": "Type de pièce",
+      "idNumber": "Numéro de pièce"
+    },
+    "notFound": {
+      "title": "Aucun compte à activer avec cette pièce d’identité.",
+      "text": "Si votre compte est déjà actif, connectez-vous ou utilisez Mot de passe oublié. Si vous n’avez jamais envoyé de colis, allez dans une agence.",
+      "login": "Se connecter",
+      "forgotPassword": "Mot de passe oublié"
+    },
+    "noEmail": {
+      "title": "L’agence n’a pas votre e-mail.",
+      "text": "Retournez-y avec votre pièce d’identité : l’agent l’ajoute."
+    },
+    "tooManyActivations": {
+      "title": "Trop d’essais",
+      "text": "Vous avez commencé l’activation trop de fois. Réessayez dans une heure."
+    },
+    "restart": {
+      "ended": {
+        "title": "L’activation a pris fin",
+        "text": "Vous avez 15 minutes pour la terminer. Pour votre sécurité, recommencez avec votre pièce d’identité."
+      },
+      "tooManyTries": {
+        "title": "Trop d’erreurs",
+        "text": "Pour votre sécurité, l’activation a été arrêtée. Recommencez avec votre pièce d’identité."
+      }
+    },
+    "contact": {
+      "title": "Est-ce votre e-mail ?",
+      "text": "L’agence a cet e-mail pour vous. Saisissez l’adresse complète : nous y envoyons un code.",
+      "email": "E-mail complet",
+      "send": "Recevoir le code",
+      "wrong": {
+        "title": "Ce n’est pas l’e-mail que l’agence a",
+        "text": "Vérifiez-le et réessayez. Si votre e-mail a changé, allez à l’agence avec votre pièce d’identité."
+      }
+    },
+    "code": {
+      "title": "Saisissez le code",
+      "text": "Nous avons envoyé un code à 6 chiffres à cet e-mail. Il est valable 5 minutes.",
+      "label": "Code",
+      "wrong": {
+        "title": "Ce code ne fonctionne pas",
+        "text": "Il est incorrect ou expiré. Vérifiez-le ou demandez-en un nouveau."
+      },
+      "sentAgain": "Un nouveau code a été envoyé. L’ancien ne fonctionne plus.",
+      "tooMany": {
+        "title": "Pas de nouveau code pour le moment",
+        "text": "Vous avez demandé trop de codes. Utilisez le dernier, ou recommencez."
+      },
+      "noMore": "Vous avez reçu les 3 codes. Si le dernier ne fonctionne pas, recommencez."
+    },
+    "password": {
+      "title": "Choisissez votre mot de passe",
+      "text": "Vous l’utiliserez avec votre e-mail pour vous connecter.",
+      "save": "Activer mon compte",
+      "emailInUse": {
+        "title": "Cet e-mail a déjà un compte",
+        "text": "Connectez-vous avec, ou utilisez Mot de passe oublié sur la page de connexion."
+      }
+    },
+    "done": {
+      "title": "Votre compte est prêt",
+      "text": "Vous pouvez maintenant vous connecter avec votre e-mail et votre mot de passe."
+    }
   },
   "brandShort": "TrackFlow",
   "statuses": {
@@ -72,6 +140,17 @@
     "RETURNED": "Retourné",
     "CANCELED": "Annulé"
   },
+  "senderStatuses": {
+    "IN_TRANSIT": "Sur la route",
+    "RETURNING": "Revient vers vous",
+    "RETURNED": "Prêt à récupérer",
+    "TAKEN_BACK": "Récupéré"
+  },
+  "publicStatuses": {
+    "READY_TO_COLLECT": "Prêt à retirer à l’agence",
+    "RETURNING": "En retour vers l’expéditeur",
+    "RETURNED": "Retourné à l’expéditeur"
+  },
   "deliveryModes": {
     "AGENCY": {
       "label": "Retrait à l’agence",
@@ -86,6 +165,30 @@
     "kg": "{{value}} kg",
     "km": "{{value}} km",
     "mad": "{{value}} MAD"
+  },
+  "price": {
+    "base": "Base, 5 premiers kg inclus",
+    "distance": "Distance, {{km}}",
+    "extraWeight": "Poids supplémentaire",
+    "homeDelivery": "Livraison à domicile",
+    "total": "Total"
+  },
+  "places": {
+    "AGENCY": "{{name}}, {{city}}",
+    "WAREHOUSE": "Entrepôt, {{city}}",
+    "ROAD": "En route vers {{city}}",
+    "HOME": "Au domicile du destinataire, {{city}}"
+  },
+  "pages": {
+    "label": "Pages",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "pageOf": "Page {{page}} sur {{total}}"
+  },
+  "shipmentSearch": {
+    "label": "Numéro de suivi",
+    "submit": "Rechercher",
+    "empty": "Saisissez le numéro de suivi, par exemple TF-20261227-4ECD94A2."
   },
   "idTypes": {
     "CIN": "CIN",
@@ -125,6 +228,10 @@
       "title": "Le statut a changé",
       "text": "Quelqu’un a modifié cette expédition avant vous. Rechargez-la pour voir le dernier statut."
     },
+    "tooMany": {
+      "title": "Trop de demandes",
+      "text": "Attendez quelques minutes, puis réessayez."
+    },
     "unavailable": {
       "title": "Le service est indisponible",
       "text": "Réessayez dans quelques minutes."
@@ -148,8 +255,6 @@
     },
     "search": {
       "title": "Rechercher un colis",
-      "label": "Numéro de suivi",
-      "submit": "Rechercher",
       "help": "Saisissez un numéro de suivi pour voir l’expédition et son historique."
     },
     "facts": {
@@ -218,11 +323,6 @@
       "title": "Prix et date",
       "empty": "Choisissez l’agence et saisissez le poids pour voir le prix.",
       "loading": "Calcul du prix…",
-      "base": "Base, 5 premiers kg inclus",
-      "distance": "Distance, {{km}}",
-      "extraWeight": "Poids supplémentaire",
-      "homeDelivery": "Livraison à domicile",
-      "total": "Total",
       "agencyClosed": {
         "title": "Votre agence est désactivée.",
         "text": "Demandez à un administrateur."
@@ -307,13 +407,7 @@
       "emptyText": "Le premier événement apparaît quelques secondes après la création de l’expédition.",
       "failedTitle": "Le suivi est indisponible",
       "failedText": "L’expédition n’est pas affectée. Réessayez dans quelques minutes.",
-      "retry": "Réessayer",
-      "places": {
-        "AGENCY": "{{name}}, {{city}}",
-        "WAREHOUSE": "Entrepôt, {{city}}",
-        "ROAD": "En route vers {{city}}",
-        "HOME": "Au domicile du destinataire, {{city}}"
-      }
+      "retry": "Réessayer"
     },
     "desk": {
       "title": "Mon agence",
@@ -644,10 +738,6 @@
       "inviteAgain": "Renvoyer l’invitation",
       "empty": "Aucun employé ne correspond à ces filtres.",
       "count": "Employés : {{count}}",
-      "pages": "Pages",
-      "previous": "Précédent",
-      "next": "Suivant",
-      "pageOf": "Page {{page}} sur {{total}}",
       "editTitle": "Modifier {{name}}",
       "roleHints": {
         "AGENT": "Travaille dans une agence",
@@ -718,6 +808,14 @@
       "few": "{{count}} essais échoués",
       "many": "{{count}} essais échoués",
       "other": "{{count}} essais échoués"
+    },
+    "otherParcels": {
+      "zero": "{{count}} autre colis",
+      "one": "{{count}} autre colis",
+      "two": "{{count}} autres colis",
+      "few": "{{count}} autres colis",
+      "many": "{{count}} autres colis",
+      "other": "{{count}} autres colis"
     }
   },
   "parcels": {
@@ -1079,6 +1177,153 @@
       "title": "Trajet",
       "titleOf": "Trajet vers {{city}}",
       "help": "Là-bas, le répartiteur confirme chaque colis."
+    }
+  },
+  "track": {
+    "title": "Suivre un colis",
+    "text": "Pas besoin de compte. Le numéro est dans l’e-mail, ou demandez-le à l’expéditeur.",
+    "login": "Se connecter",
+    "mySpace": "Mon espace",
+    "loading": "Recherche du colis…",
+    "retry": "Réessayer",
+    "route": "Trajet",
+    "city": "Ville",
+    "fromTo": "De {{from}} à {{to}}",
+    "expected": "Livraison prévue",
+    "more": "Pour plus de détails, l’expéditeur peut se connecter. Le destinataire peut appeler l’agence.",
+    "notFound": {
+      "title": "Nous n’avons pas trouvé ce colis.",
+      "text": "Vérifiez le numéro. Un nouveau colis peut mettre quelques secondes à apparaître."
+    },
+    "unavailable": {
+      "title": "Le suivi est indisponible",
+      "text": "Votre colis n’est pas affecté. Réessayez dans quelques minutes."
+    }
+  },
+  "customer": {
+    "menu": {
+      "label": "Menu client",
+      "shipments": "Mes envois"
+    },
+    "shipments": {
+      "title": "Mes envois",
+      "text": "Les colis que vous avez envoyés. Pour en envoyer un nouveau, allez dans une agence.",
+      "loading": "Chargement de vos envois…",
+      "retry": "Réessayer",
+      "filter": "Afficher",
+      "groups": {
+        "ALL": "Tous",
+        "ON_THE_WAY": "En route",
+        "DELIVERED": "Livrés",
+        "RETURNED_OR_CANCELED": "Retournés ou annulés"
+      },
+      "none": {
+        "title": "Vous n’avez pas encore envoyé de colis",
+        "text": "Pour en envoyer un, allez dans une agence avec votre pièce d’identité. Vous le suivrez ici."
+      },
+      "emptyGroup": "Aucun colis ici. Choisissez un autre filtre.",
+      "emptyPage": "Cette page est vide. Revenez à la précédente.",
+      "unavailable": {
+        "title": "Vos envois sont indisponibles",
+        "text": "Vos colis ne sont pas affectés. Réessayez dans quelques minutes."
+      }
+    },
+    "columns": {
+      "number": "Numéro",
+      "recipient": "Destinataire",
+      "destination": "Destination",
+      "status": "Statut",
+      "date": "Date"
+    },
+    "dates": {
+      "expected": "Prévu le {{day}}",
+      "newTry": "Nouvel essai le {{day}}",
+      "status": "{{status}}, {{day}}"
+    },
+    "takeBack": {
+      "title": "Un colis vous attend à l’agence {{agency}}, {{city}}.",
+      "RETURN_FEE": "Apportez votre pièce d’identité et {{amount}} en espèces pour le retour.",
+      "REFUND": "Apportez votre pièce d’identité. Nous vous rendons {{amount}}.",
+      "NOTHING": "Apportez votre pièce d’identité. Il n’y a rien à payer.",
+      "untilPaid": "L’agence garde le colis jusqu’au paiement.",
+      "see": "Voir le colis",
+      "others": "{{parcels}} à récupérer. Vous les trouvez dans la liste."
+    },
+    "parcel": {
+      "loading": "Chargement du colis…",
+      "notFound": {
+        "title": "Nous n’avons pas trouvé ce colis",
+        "text": "Vérifiez le numéro, ou choisissez le colis dans Mes envois."
+      },
+      "unavailable": {
+        "title": "Le colis ne peut pas être affiché maintenant",
+        "text": "Il n’est pas affecté. Réessayez dans quelques minutes."
+      }
+    },
+    "band": {
+      "expected": "Prévu le",
+      "newTry": "Nouvel essai le",
+      "lastDay": "Dernier jour pour le retrait",
+      "takenBackOn": "Récupéré le",
+      "deliveredOn": "Livré le",
+      "REFUND": "Nous vous rendons",
+      "RETURN_FEE": "À payer pour le retour"
+    },
+    "steps": {
+      "label": "Étapes du colis",
+      "received": "Reçu",
+      "onTheRoad": "Sur la route",
+      "arrived": "Arrivé à {{city}}",
+      "outForDelivery": "En cours de livraison",
+      "readyToCollect": "Prêt à retirer",
+      "delivered": "Livré",
+      "refused": "Refusé par le destinataire",
+      "notCollected": "Non retiré",
+      "comingBack": "En retour",
+      "canceled": "Annulé",
+      "atYourAgency": "À votre agence"
+    },
+    "notices": {
+      "failed": {
+        "title": "La livraison a échoué. Nouvel essai le {{day}}.",
+        "reason": "Raison : {{reason}}",
+        "text": "Après 3 essais, le colis attend 15 jours à l’agence {{agency}}, {{city}}."
+      },
+      "goesToAgency": {
+        "title": "Le destinataire retire le colis à l’agence {{agency}}, {{city}}.",
+        "text": "Il n’y a plus de livraison à domicile. Le colis y attend 15 jours."
+      },
+      "refused": {
+        "title": "Le destinataire a refusé le colis",
+        "text": "Il revient à l’agence où vous l’avez envoyé. Mes envois vous dit quand il y est."
+      },
+      "comesBackFirst": {
+        "title": "Votre envoi est annulé",
+        "text": "Il revient d’abord à l’agence. Mes envois vous dit quand il y est."
+      }
+    },
+    "history": {
+      "title": "Historique",
+      "loading": "Chargement de l’historique…",
+      "empty": "L’historique apparaît dans quelques secondes.",
+      "failed": {
+        "title": "L’historique est indisponible",
+        "text": "Le colis n’est pas affecté. Réessayez dans quelques minutes."
+      }
+    },
+    "details": {
+      "title": "Détails",
+      "from": "Départ",
+      "to": "Destination",
+      "recipient": "Destinataire",
+      "lastStep": "Dernière étape",
+      "weight": "Poids",
+      "price": "Prix payé"
+    },
+    "settled": {
+      "REFUND": "Nous vous avons rendu {{amount}} le {{day}}",
+      "RETURN_FEE": "Vous avez payé {{amount}} pour le retour le {{day}}",
+      "NOTHING": "Vous avez récupéré le colis le {{day}}, sans rien payer"
     }
   }
 }

@@ -1,0 +1,48 @@
+.parcel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+
+  &__number {
+    margin: 0;
+    color: var(--color-menu-muted);
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  &__status {
+    margin: 4px 0 0;
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  &__fact {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 200px;
+    padding: 12px 18px;
+    border-radius: var(--radius-card);
+    background: var(--color-menu-active);
+  }
+
+  &__value {
+    font-size: 22px;
+    font-weight: 600;
+  }
+}
+
+@media (width < 600px) {
+  .parcel {
+    &__status {
+      font-size: 28px;
+    }
+
+    &__fact {
+      flex: 1;
+    }
+  }
+}

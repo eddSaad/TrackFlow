@@ -1,0 +1,30 @@
+.result {
+  padding: 24px 28px 12px;
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-block-end: 12px;
+  }
+
+  &__number {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+
+.lines__item:last-child {
+  border: 0;
+}
+
+@media (width < 600px) {
+  .result {
+    padding: 20px 16px 8px;
+  }
+}

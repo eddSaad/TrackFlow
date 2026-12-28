@@ -90,6 +90,14 @@
   }
 }
 
+.track {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  font-weight: 600;
+}
+
 // Below this width the two 520px halves no longer fit side by side.
 @media (width < 1040px) {
   :host {
