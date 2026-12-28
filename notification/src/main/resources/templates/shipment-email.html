@@ -12,10 +12,14 @@
             <!-- The width attribute is for Outlook, which does not know max-width -->
             <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
                    style="width:100%; max-width:600px; font-family:Arial, Helvetica, sans-serif; font-size:16px; line-height:24px; color:#16222F;">
+                <tr>
+                    <td bgcolor="#12355B" style="padding:16px; font-size:20px; line-height:28px; font-weight:bold; color:#FFFFFF;">TrackFlow Express</td>
+                </tr>
                 <tr th:each="section : ${sections}">
                     <td th:lang="${section.language.code}" th:dir="${section.language.direction}"
                         th:align="${section.language.direction == 'rtl'} ? 'right' : 'left'"
-                        style="padding:16px 0 32px 0;">
+                        style="padding:24px 0 32px 0;"
+                        th:styleappend="${sectionStat.first} ? '' : 'border-top:2px solid #12355B;'">
                         <h1 style="margin:0 0 16px 0; font-size:24px; line-height:32px; color:#12355B;"
                             th:text="${section.title}"></h1>
                         <p style="margin:0 0 12px 0;" th:text="${section.greeting}"></p>
@@ -23,9 +27,12 @@
                            th:text="${paragraph}"></p>
                         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
                                style="margin:16px 0; font-size:16px; line-height:24px; color:#16222F;">
-                            <tr th:each="line : ${section.lines}">
-                                <td width="40%" valign="top" style="padding:6px 0;" th:text="${line.label}"></td>
-                                <td valign="top" style="padding:6px 0; font-weight:bold; word-break:break-word;">
+                            <tr th:each="line : ${section.lines}"
+                                th:with="border=${lineStat.first} ? '' : 'border-top:1px solid #DCE3EA;'">
+                                <td width="40%" valign="top" style="padding:8px 0;" th:styleappend="${border}"
+                                    th:text="${line.label}"></td>
+                                <td valign="top" style="padding:8px 0; font-weight:bold; word-break:break-word;"
+                                    th:styleappend="${border}">
                                     <span dir="auto" th:text="${line.value}"></span>
                                 </td>
                             </tr>
