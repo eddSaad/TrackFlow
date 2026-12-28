@@ -42,13 +42,7 @@ export class RegistrationApi {
   }
 }
 
-/** A wrong value and an ended session are both a 400: only the message of the backend is different. */
+/** The activation expired, or had too many wrong values: it must start again. */
 export function isRegistrationEnded(error: unknown): boolean {
-  const body: unknown = error instanceof HttpErrorResponse ? error.error : null;
-  return (
-    typeof body === 'object' &&
-    body !== null &&
-    'message' in body &&
-    body.message === 'Registration session is invalid or expired'
-  );
+  return error instanceof HttpErrorResponse && error.status === 410;
 }

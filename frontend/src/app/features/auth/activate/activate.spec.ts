@@ -10,7 +10,6 @@ const ID = 'AB123456';
 const EMAIL = 'sara@example.com';
 const CODE = '012345';
 const PASSWORD = 'long-enough';
-const ENDED = { message: 'Registration session is invalid or expired' };
 const en = TRANSLATIONS.en;
 const texts = en.activate;
 
@@ -56,8 +55,7 @@ describe('Activate', () => {
     await page.click(texts.password.save);
   };
   const accept = (call: string) => page.answer('POST', REGISTRATION_URL + call, null);
-  const refuse = (call: string, status = 400, body = {}) =>
-    page.fail('POST', REGISTRATION_URL + call, status, body);
+  const refuse = (call: string, status = 400) => page.fail('POST', REGISTRATION_URL + call, status);
 
   async function toCode(): Promise<void> {
     await found();
@@ -215,20 +213,23 @@ describe('Activate', () => {
   it('starts again when the session ended, on each step', async () => {
     await found();
     await submitEmail();
-    page
-      .request('POST', `${REGISTRATION_URL}verify-contact`)
-      .flush(ENDED, { status: 400, statusText: 'Bad Request' });
-    await page.settle();
+    await refuse('verify-contact', 410);
     expect(page.alert).toContain(texts.restart.ended.title);
 
     await toCode();
     await submitCode();
-    await refuse('verify-code', 400, ENDED);
+    await refuse('verify-code', 410);
+    expect(page.alert).toContain(texts.restart.ended.title);
+
+    await toCode();
+    await wait(60);
+    await page.click(en.setPassword.again);
+    await refuse('resend-code', 410);
     expect(page.alert).toContain(texts.restart.ended.title);
 
     await toPassword();
     await submitPassword();
-    await refuse('complete', 400, ENDED);
+    await refuse('complete', 410);
     expect(page.alert).toContain(texts.restart.ended.title);
     expect(current()).toContain(texts.steps.identity);
   });

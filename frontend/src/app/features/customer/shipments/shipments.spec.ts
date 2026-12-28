@@ -82,7 +82,16 @@ describe('ShipmentsPage', () => {
   it.each([
     [fakeSent('RECEIVED_AT_AGENCY'), 'Received at agency', 'Expected 26 December'],
     [fakeSent('IN_TRANSIT'), 'On the road', 'Expected 26 December'],
-    [fakeSent('DELIVERY_FAILED'), 'Delivery failed', 'New try 26 December'],
+    [
+      fakeSent('DELIVERY_FAILED', { failureReason: 'ABSENT' }),
+      'Delivery failed',
+      'New try 26 December',
+    ],
+    [
+      fakeSent('DELIVERY_FAILED', { failureReason: 'REFUSED' }),
+      'Delivery failed',
+      'Delivery failed, 20 December',
+    ],
     [fakeSent('READY_TO_COLLECT'), 'Ready to collect', 'Ready to collect, 20 December'],
     [fakeSent('DELIVERED'), 'Delivered', 'Delivered, 20 December'],
     [fakeSent('RETURNING'), 'Coming back to you', 'Coming back to you, 20 December'],

@@ -1,3 +1,4 @@
+import { FailureReason } from './delivery.models';
 import { Settlement } from './settlement';
 import {
   DeliveryMode,
@@ -16,6 +17,8 @@ export type AgencyPlace = Omit<ShipmentAgency, 'agencyId'>;
 export interface SentShipment {
   trackingNumber: string;
   status: ShipmentStatus;
+  /** Null when the status is not DELIVERY_FAILED. */
+  failureReason: FailureReason | null;
   recipientName: string;
   destination: AgencyPlace;
   expectedDeliveryDate: string;

@@ -58,6 +58,7 @@ export function fakeSent(
   return {
     trackingNumber: FAKE_NUMBER,
     status,
+    failureReason: null,
     recipientName: 'Hind Recipient',
     destination: { agencyName: 'Maârif', cityCode: 'CAS' },
     expectedDeliveryDate: '2026-12-26',

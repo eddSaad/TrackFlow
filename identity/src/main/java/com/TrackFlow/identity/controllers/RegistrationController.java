@@ -58,7 +58,8 @@ public class RegistrationController {
     )
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Contact verified, code sent"),
-            @ApiResponse(responseCode = "400", description = "Invalid request body, contact does not match, or session invalid/expired", content = @Content)
+            @ApiResponse(responseCode = "400", description = "Invalid request body, or contact does not match", content = @Content),
+            @ApiResponse(responseCode = "410", description = "Session invalid or expired", content = @Content)
     })
     @PostMapping("/verify-contact")
     public ResponseEntity<Void> verifyContact(
@@ -74,7 +75,8 @@ public class RegistrationController {
     )
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Code verified", content = @Content),
-            @ApiResponse(responseCode = "400", description = "Invalid request body, invalid or expired code, or session invalid/expired", content = @Content)
+            @ApiResponse(responseCode = "400", description = "Invalid request body, or invalid or expired code", content = @Content),
+            @ApiResponse(responseCode = "410", description = "Session invalid or expired", content = @Content)
     })
     @PostMapping("/verify-code")
     public ResponseEntity<Void> verifyCode(@Valid @RequestBody VerifyCodeRequest request) {
@@ -89,7 +91,8 @@ public class RegistrationController {
     )
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "New code sent", content = @Content),
-            @ApiResponse(responseCode = "400", description = "Invalid request body or session invalid/expired", content = @Content),
+            @ApiResponse(responseCode = "400", description = "Invalid request body", content = @Content),
+            @ApiResponse(responseCode = "410", description = "Session invalid or expired", content = @Content),
             @ApiResponse(responseCode = "429", description = "Less than 60 seconds since the last code, or too many codes", content = @Content)
     })
     @PostMapping("/resend-code")
@@ -110,8 +113,9 @@ public class RegistrationController {
                     description = "User account created",
                     content = @Content(schema = @Schema(implementation = RegisterResponse.class))
             ),
-            @ApiResponse(responseCode = "400", description = "Invalid request body, email mismatched, or session invalid/expired", content = @Content),
-            @ApiResponse(responseCode = "409", description = "Email already exists, or the customer has no email", content = @Content)
+            @ApiResponse(responseCode = "400", description = "Invalid request body, or email mismatched", content = @Content),
+            @ApiResponse(responseCode = "409", description = "Email already exists, or the customer has no email", content = @Content),
+            @ApiResponse(responseCode = "410", description = "Session invalid or expired", content = @Content)
     })
     @PostMapping("/complete")
     public ResponseEntity<RegisterResponse> complete(@Valid @RequestBody CompleteRegistrationRequest request) {

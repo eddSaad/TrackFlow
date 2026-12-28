@@ -37,7 +37,7 @@ class CustomerActivationTest extends IdentityIntegrationTest {
         customer = saveCustomer(ID_NUMBER, PHONE, EMAIL);
     }
 
-    // --- wrong values: the counters must survive the exception that answers 400 ---
+    // --- wrong values: the counters must survive the exception that answers 400, then the session is gone ---
 
     @Test
     void fiveWrongCodes_endTheSession() throws Exception {
@@ -48,7 +48,7 @@ class CustomerActivationTest extends IdentityIntegrationTest {
             verifyCode(session, wrong(code)).andExpect(status().isBadRequest());
         }
 
-        verifyCode(session, code).andExpect(status().isBadRequest());
+        assertGone(verifyCode(session, code));
     }
 
     @Test
@@ -71,7 +71,23 @@ class CustomerActivationTest extends IdentityIntegrationTest {
             verifyContact(session, "EMAIL", "other@example.com").andExpect(status().isBadRequest());
         }
 
-        verifyContact(session, "EMAIL", EMAIL).andExpect(status().isBadRequest());
+        assertGone(verifyContact(session, "EMAIL", EMAIL));
+    }
+
+    @Test
+    void endedSession_returns410_onEachStep() throws Exception {
+        String session = verifiedSession();
+        clock.advance(Duration.ofMinutes(16));
+
+        assertGone(verifyContact(session, "EMAIL", EMAIL));
+        assertGone(verifyCode(session, "000000"));
+        assertGone(resend(session));
+        assertGone(complete(session));
+    }
+
+    private static void assertGone(ResultActions response) throws Exception {
+        response.andExpect(status().isGone())
+                .andExpect(jsonPath("$.message").value("Registration session is invalid or expired"));
     }
 
     // --- limits ---

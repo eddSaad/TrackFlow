@@ -13,11 +13,12 @@ const MOVING: readonly ShipmentStatus[] = [
   'OUT_FOR_DELIVERY',
 ];
 
-export function shipmentDate({ status, givenBack }: SentShipment): ShipmentDate {
+export function shipmentDate({ status, failureReason, givenBack }: SentShipment): ShipmentDate {
   if (givenBack) {
     return 'takenBack';
   }
-  if (status === 'DELIVERY_FAILED') {
+  // A refused parcel goes back to its sender.
+  if (status === 'DELIVERY_FAILED' && failureReason !== 'REFUSED') {
     return 'newTry';
   }
   return MOVING.includes(status) ? 'expected' : 'status';

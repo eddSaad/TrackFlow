@@ -68,7 +68,7 @@ class CustomerShipmentsTest extends HomeDeliveryIntegrationTest {
         cancel(SARA, parcel, "35").andExpect(status().isOk());
 
         find(OMAR, "").andExpect(content().json("""
-                {"shipments":[{"trackingNumber":"%1$s","status":"CANCELED","recipientName":"Hind Recipient",
+                {"shipments":[{"trackingNumber":"%1$s","status":"CANCELED","failureReason":null,"recipientName":"Hind Recipient",
                                "destination":{"agencyName":"Agence Maârif","cityCode":"CAS"},
                                "expectedDeliveryDate":"2026-12-25","statusChangedAt":"2026-12-23T14:00:00Z",
                                "givenBack":false}],
@@ -77,6 +77,25 @@ class CustomerShipmentsTest extends HomeDeliveryIntegrationTest {
                  "toTakeBack":[{"trackingNumber":"%1$s","agency":{"agencyName":"Agence Guéliz","cityCode":"MAR"},
                                 "settlement":{"type":"REFUND","amount":35.00}}]}""".formatted(parcel),
                 JsonCompareMode.STRICT));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"REFUSED", "ABSENT"})
+    void failureReason_isGivenOnlyWhileTheDeliveryIsFailed(String reason) throws Exception {
+        String parcel = homeParcelInTheWarehouse();
+        assertFailure("AT_ORIGIN_WAREHOUSE", null);
+
+        goOut(MARRAKECH, parcel);
+        fail(MOUNIR, parcel, reason).andExpect(status().isOk());
+        assertFailure("DELIVERY_FAILED", reason);
+
+        confirmHome(MARRAKECH, MOTORBIKE, parcel).andExpect(status().isNoContent());
+        assertFailure(reason.equals("REFUSED") ? "RETURNING" : "AT_DESTINATION_WAREHOUSE", null);
+    }
+
+    private void assertFailure(String status, String reason) throws Exception {
+        find(OMAR, "").andExpect(jsonPath("$.shipments[0].status").value(status))
+                .andExpect(jsonPath("$.shipments[0].failureReason").value(reason));
     }
 
     // --- pages ---

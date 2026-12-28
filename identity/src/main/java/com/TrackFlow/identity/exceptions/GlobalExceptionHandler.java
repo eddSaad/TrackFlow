@@ -88,7 +88,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(InvalidRegistrationSessionException.class)
     public ResponseEntity<ExceptionDTO> handleInvalidSession(InvalidRegistrationSessionException ex) {
-        return refuse(HttpStatus.BAD_REQUEST,
+        return refuse(HttpStatus.GONE,
                 ex.getMessage());
     }
 

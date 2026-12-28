@@ -3,6 +3,7 @@ package com.TrackFlow.shipment.dtos.response;
 import com.TrackFlow.shipment.dtos.response.CustomerShipmentResponse.Agency;
 import com.TrackFlow.shipment.entities.CashAmount;
 import com.TrackFlow.shipment.entities.Shipment;
+import com.TrackFlow.shipment.entities.enums.FailureReason;
 import com.TrackFlow.shipment.entities.enums.ShipmentStatus;
 
 import java.time.Instant;
@@ -20,9 +21,11 @@ public record CustomerShipmentsResponse(
         List<ToTakeBack> toTakeBack
 ) {
 
+    /** The failure reason is null when the status is not DELIVERY_FAILED. */
     public record Item(
             String trackingNumber,
             ShipmentStatus status,
+            FailureReason failureReason,
             String recipientName,
             Agency destination,
             LocalDate expectedDeliveryDate,
@@ -31,7 +34,10 @@ public record CustomerShipmentsResponse(
     ) {
 
         public static Item from(Shipment shipment, Instant statusChangedAt) {
-            return new Item(shipment.getTrackingNumber(), shipment.getStatus(), shipment.getRecipient().name(),
+            FailureReason failureReason =
+                    shipment.getStatus() == ShipmentStatus.DELIVERY_FAILED ? shipment.getLastFailureReason() : null;
+            return new Item(shipment.getTrackingNumber(), shipment.getStatus(), failureReason,
+                    shipment.getRecipient().name(),
                     Agency.from(shipment.getDestination()), shipment.getExpectedDeliveryDate(), statusChangedAt,
                     shipment.getGivenBack() != null);
         }
