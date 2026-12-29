@@ -11,6 +11,8 @@ export interface Message {
   params: Record<string, string>;
   /** Number of parcels, for a text with {{parcels}}. */
   parcels?: number;
+  /** Number of visits, for a text with {{visits}}. */
+  visits?: number;
   /** In MAD, for a text with {{amount}}. */
   amount?: number;
 }
@@ -38,9 +40,11 @@ export class SuccessMessage {
   readonly message = input.required<Message | null>();
 
   protected readonly params = computed(() => {
-    const { params, parcels } = this.message() ?? {};
-    return parcels === undefined
-      ? params
-      : { ...params, parcels: this.counter.count(parcels, 'parcels') };
+    const { params, parcels = 0, visits = 0 } = this.message() ?? {};
+    return {
+      ...params,
+      parcels: this.counter.count(parcels, 'parcels'),
+      visits: this.counter.count(visits, 'visits'),
+    };
   });
 }

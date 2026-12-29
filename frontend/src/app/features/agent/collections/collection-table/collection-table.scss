@@ -1,0 +1,13 @@
+.phone {
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.button {
+  padding-inline: 16px;
+}

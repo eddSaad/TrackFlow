@@ -1,0 +1,32 @@
+/* A long form, with what matters beside it. */
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+
+  // The gap shows the background: a line between two sections.
+  &__fields {
+    display: grid;
+    flex: 999 1 520px;
+    gap: 1px;
+    min-inline-size: 0;
+    overflow: hidden;
+    background: var(--color-line);
+  }
+
+  &__summary {
+    display: flex;
+    flex: 1 1 320px;
+    flex-direction: column;
+    gap: 20px;
+    min-inline-size: 0;
+    padding: 28px;
+  }
+}
+
+@media (width < 600px) {
+  .layout__summary {
+    padding: 20px 16px 24px;
+  }
+}

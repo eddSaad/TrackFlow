@@ -1,0 +1,65 @@
+<app-work-page
+  *transloco="let t"
+  [heading]="t('driver.collections.title')"
+  [lists]="lists"
+  [loaded]="collections() !== undefined"
+  [specificErrors]="loadErrors"
+>
+  @if (collections(); as current) {
+    <p class="cash">
+      <app-icon name="cash" />
+      {{ t('driver.collections.cash') }}
+      <strong class="cash__amount">
+        {{ t('units.mad', { value: current.cash | localNumber: language() }) }}
+      </strong>
+    </p>
+    <section class="section">
+      <h2 class="section__title">{{ t('driver.collections.planned.title') }}</h2>
+      @for (group of days(); track group.day) {
+        <h3 class="section__day">{{ group.day | localDay: language() : 'long' }}</h3>
+        @for (part of group.halfDays; track part.key) {
+          <h4 class="section__half-day"><app-half-day-hours [halfDay]="part.key" /></h4>
+          <ul class="parcels">
+            @for (visit of part.visits; track visit.id) {
+              <li>
+                <a class="card parcel" [routerLink]="[url, visit.id]">
+                  <bdi class="parcel__main">{{ visit.collectionAddress }}</bdi>
+                  <bdi>{{ visit.sender.name }}</bdi>
+                  <span class="parcel__more">
+                    {{ t('collections.weights.' + (visit.moreThan20Kg ? 'moreThan20' : 'upTo20')) }}
+                  </span>
+                  @if (visit.late) {
+                    <app-badge tone="danger">{{ t('collections.late') }}</app-badge>
+                  }
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      } @empty {
+        <p class="help">{{ t('driver.collections.planned.empty') }}</p>
+      }
+    </section>
+    <section class="section">
+      <h2 class="section__title">{{ t('driver.collections.toBringBack.title') }}</h2>
+      @if (current.toBringBack.length > 0) {
+        <p class="help">{{ t('driver.collections.toBringBack.help') }}</p>
+        <ul class="parcels">
+          @for (parcel of current.toBringBack; track parcel.trackingNumber) {
+            <li class="card parcel">
+              <span class="parcel__number" dir="ltr">{{ parcel.trackingNumber }}</span>
+              <span class="parcel__main">
+                {{ t('units.mad', { value: parcel.cash | localNumber: language() }) }}
+              </span>
+              <span class="parcel__more">
+                {{ t('units.kg', { value: parcel.weightKg | localNumber: language() }) }}
+              </span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="help">{{ t('driver.collections.toBringBack.empty') }}</p>
+      }
+    </section>
+  }
+</app-work-page>

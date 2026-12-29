@@ -1,30 +1,7 @@
 <form class="layout" *transloco="let t" [formRoot]="shipmentForm">
   <div class="card layout__fields">
     <app-sender-section [sender]="shipmentForm.sender" />
-    <app-form-section
-      [heading]="t('agent.create.recipient')"
-      [hint]="t('agent.create.recipientHint')"
-    >
-      <div class="pair">
-        <app-text-field
-          inputId="recipient-name"
-          [label]="t('agent.create.fullName')"
-          [field]="shipmentForm.recipient.name"
-        />
-        <app-text-field
-          inputId="recipient-phone"
-          type="tel"
-          [label]="t('agent.create.phone')"
-          [field]="shipmentForm.recipient.phone"
-        />
-        <app-text-field
-          inputId="recipient-email"
-          type="email"
-          [label]="t('agent.create.email')"
-          [field]="shipmentForm.recipient.email"
-        />
-      </div>
-    </app-form-section>
+    <app-recipient-section [recipient]="shipmentForm.recipient" />
     <app-destination-section
       [destination]="shipmentForm.destination"
       [network]="network()"

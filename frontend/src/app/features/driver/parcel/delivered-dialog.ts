@@ -69,7 +69,7 @@ const deliveredSchema = schema<DeliveredDraft>((path) => {
       </button>
     </app-dialog>
   `,
-  styleUrl: './dialog-fields.scss',
+  styleUrl: '../dialog-fields.scss',
 })
 export class DeliveredDialog {
   private readonly driverApi = inject(DriverApi);

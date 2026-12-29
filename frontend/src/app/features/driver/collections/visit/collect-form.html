@@ -1,0 +1,149 @@
+<ng-container *transloco="let t">
+  @if (gone()) {
+    <div appFocusOnShow>
+      <app-error-notice error="notFound" [specific]="errors">
+        <a class="button" [routerLink]="listUrl">{{ t('driver.collections.title') }}</a>
+      </app-error-notice>
+    </div>
+  } @else {
+    @let sending = collectForm().submitting();
+    <form class="form" [formRoot]="collectForm">
+      <!-- What the driver confirms must not change while it is sent. -->
+      <div class="fields" [inert]="sending">
+        <section class="card step">
+          <h2 class="step__title" appFocusOnShow>{{ t('driver.collections.collect.card') }}</h2>
+          <dl class="lines">
+            <div class="lines__item">
+              <dt>{{ t('driver.collections.collect.name') }}</dt>
+              <dd>
+                <bdi>{{ visit().sender.name }}</bdi>
+              </dd>
+            </div>
+            <div class="lines__item">
+              <dt>{{ t('driver.collections.collect.idType') }}</dt>
+              <dd>{{ t('idTypes.' + visit().idType) }}</dd>
+            </div>
+            <div class="lines__item">
+              <dt>{{ t('driver.collections.collect.idNumber') }}</dt>
+              <dd class="step__number">
+                <span dir="ltr">{{ visit().idNumber }}</span>
+              </dd>
+            </div>
+          </dl>
+          <app-tick
+            #cardTick
+            [label]="t('driver.collections.collect.matches')"
+            [ticked]="cardMatches()"
+            [errorId]="cardMissing() ? 'card-error' : undefined"
+            (tickedChange)="cardMatches.set($event); cardMissing.set(false)"
+          />
+          @if (cardMissing()) {
+            <p id="card-error" class="field__error" role="alert">
+              {{ t('driver.collections.collect.matchesMissing') }}
+            </p>
+          }
+        </section>
+
+        <section class="card step">
+          <h2 class="step__title">{{ t('driver.collections.collect.weigh') }}</h2>
+          <app-text-field
+            inputId="weight"
+            type="number"
+            [label]="t('driver.collections.collect.weight')"
+            [hint]="
+              t('driver.collections.collect.weightHint', {
+                max: t('units.kg', { value: maxWeight() | localNumber: language() }),
+              })
+            "
+            [field]="collectForm.weight"
+          />
+          @if (tooHeavy()) {
+            <app-notice
+              role="alert"
+              icon="weight"
+              tone="warning"
+              [heading]="t('driver.collections.collect.tooHeavy.title')"
+              [text]="t('driver.collections.collect.tooHeavy.text')"
+            >
+              <button class="button" type="button" (click)="failed.emit('TOO_HEAVY')">
+                {{ t('driver.collections.collect.tooHeavy.action') }}
+              </button>
+            </app-notice>
+          }
+        </section>
+
+        @if (changedTotal(); as total) {
+          @let amount = t('units.mad', { value: total | localNumber: language() });
+          <app-notice
+            role="alert"
+            icon="alert"
+            tone="warning"
+            [heading]="t('driver.collections.collect.changed.title', { amount })"
+            [text]="t('driver.collections.collect.changed.text')"
+          />
+        }
+        <div role="status">
+          @if (currentQuote(); as current) {
+            @let amount = t('units.mad', { value: current.price.total | localNumber: language() });
+            <section class="card step price">
+              <h2 class="price__label">{{ t('driver.collections.collect.price') }}</h2>
+              <p class="price__total">{{ amount }}</p>
+              <app-price-lines [price]="current.price" [distanceKm]="current.distanceKm" />
+            </section>
+          } @else if (quote.isLoading()) {
+            <p>{{ t('driver.collections.collect.loading') }}</p>
+          }
+        </div>
+        @if (currentQuote(); as current) {
+          @let amount = t('units.mad', { value: current.price.total | localNumber: language() });
+          <section class="card step">
+            <app-tick
+              #cashTick
+              [label]="t('driver.collections.collect.cash', { amount })"
+              [ticked]="cashReceived()"
+              [errorId]="cashMissing() ? 'cash-error' : undefined"
+              (tickedChange)="cashReceived.set($event)"
+            />
+            @if (cashMissing()) {
+              <p id="cash-error" class="field__error" role="alert">
+                {{ t('driver.collections.collect.cashMissing') }}
+              </p>
+            }
+          </section>
+        }
+        @if (quoteError(); as error) {
+          <app-error-notice [error]="error" [specific]="errors">
+            <button class="button button--secondary" type="button" (click)="quote.reload()">
+              {{ t('parcels.retry') }}
+            </button>
+          </app-error-notice>
+        }
+      </div>
+
+      <app-bottom-action>
+        <!-- Beside the button, so that the driver sees it without scrolling. -->
+        @if (sendError(); as error) {
+          <app-error-notice [error]="error" [specific]="errors" />
+        }
+        <div class="pair pair--large">
+          <button
+            class="button button--secondary"
+            type="button"
+            [disabled]="sending"
+            (click)="failed.emit('')"
+          >
+            {{ t('driver.collections.failed.open') }}
+          </button>
+          <button
+            class="button"
+            type="submit"
+            [class.waiting]="!currentQuote()"
+            [disabled]="!currentQuote() || sending"
+          >
+            {{ t('driver.collections.collect.take') }}
+          </button>
+        </div>
+      </app-bottom-action>
+    </form>
+  }
+</ng-container>

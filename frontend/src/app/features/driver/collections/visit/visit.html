@@ -1,0 +1,109 @@
+<app-work-page
+  #page
+  *transloco="let t"
+  [heading]="t('driver.collections.visit')"
+  [lists]="lists"
+  [loaded]="collections() !== undefined"
+  [specificErrors]="loadErrors"
+>
+  @if (collecting() && !collected()) {
+    <button
+      pageAction
+      class="button button--secondary"
+      type="button"
+      (click)="collecting.set(false); returned.set(true)"
+    >
+      {{ t('driver.collections.collect.back') }}
+    </button>
+  }
+  @if (!collecting()) {
+    <a pageAction class="button button--secondary" [routerLink]="listUrl">
+      {{ t('driver.collections.title') }}
+    </a>
+  }
+  @if (collected(); as parcel) {
+    <app-collected-parcel-card [parcel]="parcel" />
+  } @else if (visit(); as current) {
+    @if (collecting()) {
+      <app-collect-form
+        [visit]="current"
+        (collected)="collected.set($event)"
+        (failed)="failing.set($event)"
+      />
+    } @else {
+      @let city = cities.of(current.cityCode);
+      <section class="card parcel">
+        <h2 class="parcel__street" [appFocusOnShow]="returned()">
+          <bdi>{{ current.collectionAddress }}</bdi>
+        </h2>
+        <p class="parcel__city">{{ city }}</p>
+        <dl class="lines">
+          <div class="lines__item">
+            <dt>{{ t('driver.collections.sender') }}</dt>
+            <dd>
+              <bdi>{{ current.sender.name }}</bdi>
+            </dd>
+          </div>
+          <div class="lines__item">
+            <dt>{{ t('driver.collections.phone') }}</dt>
+            <dd>
+              <span dir="ltr">{{ current.sender.phone }}</span>
+            </dd>
+          </div>
+          <div class="lines__item">
+            <dt>{{ t('collections.columns.visit') }}</dt>
+            <dd><app-visit-time-text [visit]="current" [late]="current.late" /></dd>
+          </div>
+          <div class="lines__item">
+            <dt>{{ t('driver.collections.destination') }}</dt>
+            <dd>
+              {{
+                t('places.AGENCY', {
+                  name: current.destination.agencyName,
+                  city: cities.of(current.destination.cityCode),
+                })
+              }}
+              <br />
+              {{ t('deliveryModes.' + current.deliveryMode + '.label') }}
+            </dd>
+          </div>
+          <div class="lines__item">
+            <dt>{{ t('driver.collections.announced') }}</dt>
+            <dd>
+              {{ t('collections.weights.' + (current.moreThan20Kg ? 'moreThan20' : 'upTo20')) }}
+            </dd>
+          </div>
+        </dl>
+        <app-contact-links
+          [phone]="current.sender.phone"
+          [address]="current.collectionAddress"
+          [city]="city"
+        />
+      </section>
+      <app-bottom-action>
+        <div class="pair pair--large">
+          <button class="button button--secondary" type="button" (click)="failing.set('')">
+            {{ t('driver.collections.failed.open') }}
+          </button>
+          <button class="button" type="button" (click)="collecting.set(true)">
+            {{ t('driver.collections.collect.open') }}
+          </button>
+        </div>
+      </app-bottom-action>
+    }
+    @let reason = failing();
+    @if (reason !== null) {
+      <app-not-collected-dialog
+        [visitId]="current.id"
+        [suggested]="reason"
+        (saved)="finish($event)"
+        (outdated)="reload(page)"
+        (closed)="failing.set(null)"
+      />
+    }
+  } @else if (collections()) {
+    <app-error-notice error="notFound" [specific]="goneErrors">
+      <a class="button" [routerLink]="listUrl">{{ t('driver.collections.title') }}</a>
+    </app-error-notice>
+  }
+</app-work-page>

@@ -5,6 +5,7 @@ import { driverRoutes } from './driver.routes';
 
 export const DRIVER = '/v1/api/shipment/driver';
 export const DELIVERIES = `${DRIVER}/deliveries`;
+export const COLLECTIONS = `${DRIVER}/collections`;
 
 /** A page of a driver, with the real layout and guards, before its lists are loaded. */
 export function openDriverPage(url: string, driverType?: DriverType): Promise<PageForTests> {

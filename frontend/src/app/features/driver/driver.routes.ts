@@ -18,6 +18,16 @@ export const driverRoutes: Routes = [
         loadComponent: () => import('./parcel/parcel').then((m) => m.ParcelPage),
       },
       {
+        path: 'collections',
+        canActivate: [driverTypeGuard('MOTORBIKE', 'VAN')],
+        loadComponent: () => import('./collections/collections').then((m) => m.CollectionsPage),
+      },
+      {
+        path: 'collections/:id',
+        canActivate: [driverTypeGuard('MOTORBIKE', 'VAN')],
+        loadComponent: () => import('./collections/visit/visit').then((m) => m.VisitPage),
+      },
+      {
         path: 'round',
         canActivate: [driverTypeGuard('VAN')],
         loadComponent: () => import('./transport/round').then((m) => m.RoundPage),

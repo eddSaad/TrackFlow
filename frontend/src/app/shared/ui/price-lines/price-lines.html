@@ -16,6 +16,12 @@
     <dt>{{ t('price.homeDelivery') }}</dt>
     <dd>{{ t('units.mad', { value: price().homeDelivery | localNumber: language() }) }}</dd>
   </div>
+  @if (price().homeCollection > 0) {
+    <div class="lines__item">
+      <dt>{{ t('price.homeCollection') }}</dt>
+      <dd>{{ t('units.mad', { value: price().homeCollection | localNumber: language() }) }}</dd>
+    </div>
+  }
   <div class="total">
     <dt class="total__label">{{ t('price.total') }}</dt>
     <dd class="total__value">

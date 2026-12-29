@@ -1,0 +1,18 @@
+/* Two buttons, side by side also on a phone. */
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-self: stretch;
+
+  .button {
+    padding-inline: 8px;
+    text-align: center;
+  }
+
+  &--large .button {
+    min-block-size: 60px;
+    font-size: 17px;
+    line-height: 1.25;
+  }
+}

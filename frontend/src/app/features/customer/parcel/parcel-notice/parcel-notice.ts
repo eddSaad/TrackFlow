@@ -4,6 +4,7 @@ import { TranslocoDirective } from '@jsverse/transloco';
 import { LanguageService } from '../../../../core/i18n/language.service';
 import { CityNames } from '../../../../core/network/city-names';
 import {
+  AgencyPlace,
   CustomerEvent,
   CustomerShipment,
 } from '../../../../core/shipments/customer-shipment.models';
@@ -30,8 +31,10 @@ export class ParcelNotice {
   protected readonly reason = computed(
     () => lastEvent(this.events(), 'DELIVERY_FAILED')?.failureReason,
   );
-  protected readonly place = computed(() => {
-    const { agencyName, cityCode } = this.shipment().destination;
+  protected readonly origin = computed(() => this.placeOf(this.shipment().origin));
+  protected readonly destination = computed(() => this.placeOf(this.shipment().destination));
+
+  private placeOf({ agencyName, cityCode }: AgencyPlace) {
     return { agency: agencyName, city: this.cities.of(cityCode) };
-  });
+  }
 }

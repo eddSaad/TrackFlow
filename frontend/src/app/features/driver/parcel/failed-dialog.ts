@@ -57,7 +57,7 @@ const failureSchema = schema<FailureDraft>((path) => required(path.reason));
       </button>
     </app-dialog>
   `,
-  styleUrl: './dialog-fields.scss',
+  styleUrl: '../dialog-fields.scss',
 })
 export class FailedDialog {
   private readonly driverApi = inject(DriverApi);

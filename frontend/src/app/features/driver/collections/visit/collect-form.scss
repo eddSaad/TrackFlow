@@ -1,0 +1,56 @@
+:host {
+  display: contents;
+}
+
+.form {
+  display: contents;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 16px;
+
+  &__title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+  }
+
+  &__number {
+    font-family: var(--font-mono);
+    font-size: 20px;
+  }
+}
+
+.price {
+  &__label {
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  &__total {
+    margin: 0;
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+}
+
+.waiting:disabled {
+  background: var(--color-line);
+  color: var(--color-muted);
+  cursor: not-allowed;
+}

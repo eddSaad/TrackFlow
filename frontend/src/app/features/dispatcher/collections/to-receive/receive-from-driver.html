@@ -1,0 +1,81 @@
+<section class="split" *transloco="let t" [attr.aria-labelledby]="'receive-' + receipt().driver.id">
+  <div class="split__main">
+    <h2 class="driver" [id]="'receive-' + receipt().driver.id">
+      <bdi>{{ receipt().driver.name }}</bdi>
+    </h2>
+    <app-tick-all class="tick-all" [selection]="selection" />
+    <table class="table">
+      <thead>
+        <tr>
+          <td></td>
+          <th scope="col">{{ t('collections.columns.parcel') }}</th>
+          <th scope="col">{{ t('collections.columns.visit') }}</th>
+          <th scope="col">{{ t('collections.columns.cash') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (parcel of parcels(); track parcel.trackingNumber) {
+          @let number = parcel.trackingNumber;
+          <tr>
+            <td class="table__tick">
+              <app-tick
+                textHidden
+                [label]="t('parcels.tick', { number })"
+                [ticked]="selection.isTicked(number)"
+                (tickedChange)="selection.tick([number], $event)"
+              />
+            </td>
+            <th scope="row">
+              <span class="table__code nowrap" dir="ltr">{{ number }}</span>
+              <span class="table__details">
+                {{ t('units.kg', { value: parcel.weightKg | localNumber: language() }) }}
+              </span>
+            </th>
+            <td [attr.data-label]="t('collections.columns.visit')">
+              <app-visit-time-text [visit]="parcel" />
+            </td>
+            <td class="nowrap" [attr.data-label]="t('collections.columns.cash')">
+              {{ t('units.mad', { value: parcel.cash | localNumber: language() }) }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="split__side">
+    @let count = selection.ticked().length;
+    @let amount = t('units.mad', { value: cash() | localNumber: language() });
+    <dl class="lines">
+      <div class="lines__item">
+        <dt>{{ t('dispatcher.collections.toReceive.cash') }}</dt>
+        <dd class="cash">{{ amount }}</dd>
+      </div>
+    </dl>
+    @if (selection.missing()) {
+      <p class="field__error" role="alert">{{ t('dispatcher.collections.toReceive.tickOne') }}</p>
+    }
+    @if (change.failure(); as failure) {
+      <app-change-failure-notice
+        [failure]="failure"
+        [specific]="{ conflict: 'parcels.conflict' }"
+        (reload)="change.failure.set(null); page.reload()"
+      />
+    }
+    <!-- During a reload, the amount on the page can be an old one. -->
+    <button
+      class="button"
+      type="button"
+      [disabled]="change.busy() || page.lists().isLoading()"
+      (click)="confirm()"
+    >
+      {{
+        count
+          ? t('dispatcher.collections.toReceive.confirm', {
+              parcels: (count | counted: 'parcels'),
+              amount,
+            })
+          : t('dispatcher.collections.toReceive.confirmNone')
+      }}
+    </button>
+  </div>
+</section>

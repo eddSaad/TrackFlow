@@ -4,6 +4,7 @@ import { SessionStore } from '../../core/auth/session-store';
 import { DriverType } from '../../core/staff/staff.models';
 
 export const DELIVERIES_URL = '/driver/deliveries';
+export const COLLECTIONS_URL = '/driver/collections';
 export const ROUND_URL = '/driver/round';
 const TRIP_URL = '/driver/trip';
 const LOG_IN_AGAIN_URL = '/driver/log-in-again';

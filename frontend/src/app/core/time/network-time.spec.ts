@@ -1,4 +1,4 @@
-import { daysUntil, isSunday, networkDay, networkTime } from './network-time';
+import { addDays, daysUntil, isSunday, networkDay, networkTime } from './network-time';
 
 describe('network time', () => {
   it('is the time of the agencies, not the one of the computer', () => {
@@ -12,6 +12,11 @@ describe('network time', () => {
     ['2027-01-02', -1],
   ])('counts the days until %s', (day, expected) => {
     expect(daysUntil(day, '2027-01-03')).toBe(expected);
+  });
+
+  it('adds days, also to the next year', () => {
+    expect(addDays('2026-12-28', 0)).toBe('2026-12-28');
+    expect(addDays('2026-12-28', 7)).toBe('2027-01-04');
   });
 
   it('knows Sunday', () => {

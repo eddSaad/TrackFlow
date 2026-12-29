@@ -3,23 +3,23 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FieldTree } from '@angular/forms/signals';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { finalize, Subscription } from 'rxjs';
-import { CustomerApi } from '../../../../../core/customers/customer-api';
-import { Customer } from '../../../../../core/customers/customer.models';
-import { ApiError, toApiError } from '../../../../../core/http/api-error';
-import { ID_TYPES } from '../../../../../core/shipments/shipment.models';
-import { ErrorNotice } from '../../../../../shared/ui/notice/error-notice';
-import { Notice } from '../../../../../shared/ui/notice/notice';
-import { SelectField, SelectOption } from '../../../../../shared/ui/select-field/select-field';
-import { TextField } from '../../../../../shared/ui/text-field/text-field';
+import { CustomerApi } from '../../../../core/customers/customer-api';
+import { Customer } from '../../../../core/customers/customer.models';
+import { ApiError, toApiError } from '../../../../core/http/api-error';
+import { ID_TYPES } from '../../../../core/shipments/shipment.models';
+import { ErrorNotice } from '../../../../shared/ui/notice/error-notice';
+import { Notice } from '../../../../shared/ui/notice/notice';
+import { SelectField, SelectOption } from '../../../../shared/ui/select-field/select-field';
+import { TextField } from '../../../../shared/ui/text-field/text-field';
 import { FormSection } from '../form-section/form-section';
-import { EMPTY_SENDER, SenderDraft } from '../shipment-draft';
+import { EMPTY_SENDER, SenderDraft } from '../section-drafts';
 
 /** Finds the sender with an ID, then asks only for what is missing. */
 @Component({
   selector: 'app-sender-section',
   imports: [ErrorNotice, FormSection, Notice, SelectField, TextField, TranslocoDirective],
   templateUrl: './sender-section.html',
-  styleUrls: ['../../../../../shared/forms/form.scss', './sender-section.scss'],
+  styleUrls: ['../../../../shared/forms/form.scss', './sender-section.scss'],
 })
 export class SenderSection {
   private readonly customerApi = inject(CustomerApi);

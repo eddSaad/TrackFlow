@@ -2,6 +2,7 @@ import { Component, computed, inject, input, output } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LanguageService } from '../../../../core/i18n/language.service';
 import { City } from '../../../../core/network/network.models';
+import { placeKey } from '../../../../core/shipments/place-words';
 import { CityNamePipe } from '../../../../shared/format/city-name.pipe';
 import { LocalDateTimePipe } from '../../../../shared/format/locale-format.pipes';
 import { Notice } from '../../../../shared/ui/notice/notice';
@@ -20,6 +21,7 @@ export class HistoryCard {
   readonly cities = input.required<readonly City[]>();
   readonly retry = output();
 
+  protected readonly placeKey = placeKey;
   protected readonly language = inject(LanguageService).current;
   protected readonly newestFirst = computed(() => {
     const state = this.state();

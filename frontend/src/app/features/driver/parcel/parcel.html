@@ -35,21 +35,11 @@
           <dd>{{ t('units.kg', { value: current.weightKg | localNumber: language() }) }}</dd>
         </div>
       </dl>
-      <div class="pair">
-        <a class="button button--secondary" [href]="phoneUrl()">
-          <app-icon name="phone" />
-          {{ t('driver.parcel.call') }}
-        </a>
-        <a
-          class="button button--secondary"
-          target="_blank"
-          rel="noopener noreferrer"
-          [href]="mapUrl()"
-        >
-          <app-icon name="pin" />
-          {{ t('driver.parcel.map') }}
-        </a>
-      </div>
+      <app-contact-links
+        [phone]="current.recipient.phone"
+        [address]="current.streetAddress"
+        [city]="city()"
+      />
     </section>
     <app-bottom-action>
       <div class="pair pair--large">

@@ -1,0 +1,45 @@
+<form class="layout" *transloco="let t" [formRoot]="collectionForm">
+  <div class="card layout__fields">
+    <app-sender-section [sender]="collectionForm.sender" />
+    <app-form-section
+      [heading]="t('agent.collections.form.collection')"
+      [hint]="t('agent.collections.form.collectionHint')"
+    >
+      @let city = places()?.origin?.cityCode ?? '' | cityName: places()?.cities ?? [] : language();
+      <app-text-field
+        inputId="collection-address"
+        [label]="t('agent.collections.form.address')"
+        [hint]="city ? t('agent.collections.form.addressHint', { city }) : undefined"
+        [field]="collectionForm.collectionAddress"
+      />
+      <app-visit-fields [visit]="collectionForm.visit" [now]="now()" />
+      <app-choice-field
+        inputId="weight-class"
+        [label]="t('agent.collections.form.weight')"
+        [choices]="weightChoices(t)"
+        [field]="collectionForm.weight"
+      />
+    </app-form-section>
+    <app-recipient-section [recipient]="collectionForm.recipient" />
+    <app-destination-section
+      [destination]="collectionForm.destination"
+      [network]="network()"
+      [agencies]="agencies"
+    />
+  </div>
+
+  <aside class="card layout__summary">
+    <app-tell-sender [quote]="quote" />
+    @if (error(); as apiError) {
+      <app-error-notice [error]="apiError" [specific]="specificErrors" />
+    }
+    <button class="button" type="submit" [disabled]="collectionForm().submitting()">
+      @if (collectionForm().submitting()) {
+        <span class="spinner" aria-hidden="true"></span>
+        {{ t('agent.collections.form.submitting') }}
+      } @else {
+        {{ t('agent.collections.form.submit') }}
+      }
+    </button>
+  </aside>
+</form>

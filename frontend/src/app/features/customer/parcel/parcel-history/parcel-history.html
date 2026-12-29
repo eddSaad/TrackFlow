@@ -17,9 +17,7 @@
             <span>{{ t('failureReasons.' + reason) }}</span>
           }
           <span>
-            {{
-              t('places.' + event.placeType, { name: event.place, city: cities.of(event.cityCode) })
-            }}
+            {{ t(placeKey(event), { name: event.place, city: cities.of(event.cityCode) }) }}
           </span>
           <time class="events__date" [attr.datetime]="event.occurredAt">
             {{ event.occurredAt | localDateTime: language() }}

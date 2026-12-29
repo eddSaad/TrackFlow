@@ -17,6 +17,13 @@ describe('Counter', () => {
     const counter = TestBed.inject(Counter);
 
     expect([0, 1, 2, 11].map((value) => counter.count(value, 'parcels'))).toEqual(expected);
+    expect([1, 2, 3].map((value) => counter.count(value, 'visits'))).toEqual(
+      {
+        en: ['1 visit', '2 visits', '3 visits'],
+        fr: ['1 passage', '2 passages', '3 passages'],
+        ar: ['زيارة واحدة', 'زيارتين', '3 زيارات'],
+      }[language],
+    );
     expect(counter.count(3, 'days')).toBe({ en: '3 days', fr: '3 jours', ar: '3 أيام' }[language]);
   });
 });

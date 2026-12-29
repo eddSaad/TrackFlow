@@ -20,6 +20,11 @@ export function isSunday(day = networkDay()): boolean {
   return new Date(day).getUTCDay() === 0;
 }
 
+/** The day that comes this number of days later. */
+export function addDays(day: string, days: number): string {
+  return new Date(Date.parse(day) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
 /** 0 on the last day, negative after it. */
 export function daysUntil(day: string, today = networkDay()): number {
   return Math.round((Date.parse(day) - Date.parse(today)) / DAY_MS);

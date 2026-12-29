@@ -84,6 +84,8 @@
   &__item {
     display: flex;
     flex: 0 1 360px;
+    min-inline-size: 0;
+    padding-inline: 4px;
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -91,6 +93,7 @@
     color: var(--color-menu-muted);
     font-size: 14px;
     font-weight: 500;
+    line-height: 1.2;
     text-align: center;
     text-decoration: none;
 

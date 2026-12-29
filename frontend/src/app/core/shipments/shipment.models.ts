@@ -31,6 +31,8 @@ export interface Price {
   distance: number;
   extraWeight: number;
   homeDelivery: number;
+  /** 0 when the sender brought the parcel to the agency. */
+  homeCollection: number;
   total: number;
 }
 
@@ -38,12 +40,23 @@ export interface QuoteRequest {
   destinationAgencyId: string;
   deliveryMode: DeliveryMode;
   weightKg: number;
+  /** A driver goes to the home of the sender. */
+  collectedAtHome?: boolean;
 }
 
 export interface Quote {
   distanceKm: number;
   price: Price;
   expectedDeliveryDate: string;
+}
+
+export interface Sender {
+  idType: IdType;
+  idNumber: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  email: string | null;
 }
 
 export interface Recipient {
@@ -93,14 +106,7 @@ export interface Shipment extends Quote {
 export interface NewShipment extends QuoteRequest {
   /** The same request sent again returns the first shipment, not a second one. */
   requestId: string;
-  sender: {
-    idType: IdType;
-    idNumber: string;
-    firstName: string;
-    lastName: string;
-    phone: string;
-    email: string | null;
-  };
+  sender: Sender;
   recipient: Recipient;
   streetAddress: string | null;
   /** The total of the quote. The backend refuses any other amount. */

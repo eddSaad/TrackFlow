@@ -9,7 +9,7 @@ import { TabPanel } from '../../../shared/ui/tabs/tab-panel';
 import { selectedTab, Tabs } from '../../../shared/ui/tabs/tabs';
 import { WorkPage } from '../../../shared/ui/work-page/work-page';
 import { LOAD_ERRORS } from '../driver-errors';
-import { LastDelivery } from '../last-delivery';
+import { LastAction } from '../last-action';
 import { ToBringBack } from './to-bring-back';
 import { ToDeliver } from './to-deliver';
 import { ToTake } from './to-take';
@@ -85,7 +85,7 @@ export class DeliveriesPage {
   );
 
   constructor() {
-    const message = inject(LastDelivery).take();
+    const message = inject(LastAction).take();
     if (message) {
       afterNextRender(() => this.page().succeed(message));
     }

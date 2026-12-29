@@ -6,6 +6,7 @@ import { ShipmentStatus } from '../../../../core/shipments/shipment.models';
 import { lastEvent } from '../last-event';
 
 export type StepName =
+  | 'collectedAtHome'
   | 'received'
   | 'onTheRoad'
   | 'arrived'
@@ -27,6 +28,7 @@ export interface ParcelStep {
 
 /** Status that dates each step. A return has no event of its own when nobody collected the parcel. */
 const STATUS_OF_STEP: Record<StepName, ShipmentStatus> = {
+  collectedAtHome: 'CREATED',
   received: 'RECEIVED_AT_AGENCY',
   onTheRoad: 'IN_TRANSIT',
   arrived: 'AT_DESTINATION_WAREHOUSE',
@@ -81,36 +83,50 @@ function wayOf(
   events: readonly CustomerEvent[],
 ): { names: StepName[]; current: StepName } {
   const { status, givenBackAt } = shipment;
+  const first = firstStep(shipment, events);
   if (status === 'CANCELED') {
     const isAtAgency = givenBackAt !== null || isCanceledAtAgency(events);
     return {
-      names: ['received', 'canceled', 'atYourAgency'],
+      names: [first, 'canceled', 'atYourAgency'],
       current: isAtAgency ? 'atYourAgency' : 'canceled',
     };
   }
   const refused = isRefused(shipment, events);
   if (refused || status === 'RETURNING' || status === 'RETURNED') {
     return {
-      names: ['received', refused ? 'refused' : 'notCollected', 'comingBack', 'atYourAgency'],
+      names: [first, refused ? 'refused' : 'notCollected', 'comingBack', 'atYourAgency'],
       current:
         status === 'RETURNED' ? 'atYourAgency' : status === 'RETURNING' ? 'comingBack' : 'refused',
     };
   }
-  return { names: wayToRecipient(shipment), current: currentToRecipient(shipment) };
+  return {
+    names: [first, ...wayToRecipient(shipment)],
+    current: currentToRecipient(shipment) ?? first,
+  };
+}
+
+/** The history can be missing: the price also tells that a driver went to the sender. */
+function firstStep(
+  { status, price }: CustomerShipment,
+  events: readonly CustomerEvent[],
+): StepName {
+  const firstStatus = events.at(0)?.newStatus ?? status;
+  return firstStatus === 'CREATED' || price.homeCollection > 0 ? 'collectedAtHome' : 'received';
 }
 
 function wayToRecipient(shipment: CustomerShipment): StepName[] {
   const { origin, destination } = shipment;
   const trip: StepName[] = origin.cityCode === destination.cityCode ? [] : ['onTheRoad', 'arrived'];
   const last = isCollectedAtAgency(shipment) ? 'readyToCollect' : 'outForDelivery';
-  return ['received', ...trip, last, 'delivered'];
+  return [...trip, last, 'delivered'];
 }
 
 function isCollectedAtAgency({ deliveryMode, goesToAgency }: CustomerShipment): boolean {
   return deliveryMode === 'AGENCY' || goesToAgency;
 }
 
-function currentToRecipient({ status, goesToAgency }: CustomerShipment): StepName {
+/** Null while the parcel is still at its first step. */
+function currentToRecipient({ status, goesToAgency }: CustomerShipment): StepName | null {
   switch (status) {
     case 'IN_TRANSIT':
       return 'onTheRoad';
@@ -125,14 +141,14 @@ function currentToRecipient({ status, goesToAgency }: CustomerShipment): StepNam
     case 'DELIVERED':
       return 'delivered';
     default:
-      return 'received';
+      return null;
   }
 }
 
 function dateOf(name: StepName, events: readonly CustomerEvent[]): string | null {
   // The parcel arrives and is received once, whatever happens later.
   const event =
-    name === 'received'
+    name === 'received' || name === 'collectedAtHome'
       ? events.at(0)
       : name === 'arrived'
         ? events.find(({ newStatus }) => newStatus === STATUS_OF_STEP.arrived)

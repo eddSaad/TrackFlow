@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { ParcelSelection } from './parcel-selection';
+import { Selection } from './selection';
 import { Tick } from './tick';
 
 /** Above a table and not in its header, which a phone does not show. */
@@ -18,5 +18,5 @@ import { Tick } from './tick';
   `,
 })
 export class TickAll {
-  readonly selection = input.required<ParcelSelection>();
+  readonly selection = input.required<Selection>();
 }

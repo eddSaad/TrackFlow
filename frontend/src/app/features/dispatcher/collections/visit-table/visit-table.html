@@ -1,0 +1,56 @@
+<table class="table" *transloco="let t">
+  <thead>
+    <tr>
+      <td></td>
+      <th scope="col">{{ t('collections.columns.sender') }}</th>
+      <th scope="col">{{ t('collections.columns.address') }}</th>
+      <th scope="col">{{ t('collections.columns.visit') }}</th>
+      @if (withDriver()) {
+        <th scope="col">{{ t('collections.columns.driver') }}</th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (visit of visits(); track visit.id) {
+      @let name = visit.sender.name;
+      <tr>
+        <td class="table__tick">
+          <app-tick
+            textHidden
+            [label]="t('dispatcher.collections.tick', { name, address: visit.collectionAddress })"
+            [ticked]="selection().isTicked(visit.id)"
+            (tickedChange)="selection().tick([visit.id], $event)"
+          />
+        </td>
+        <th scope="row">
+          <bdi>{{ name }}</bdi>
+          <span class="table__details">
+            <span class="nowrap" dir="ltr">{{ visit.sender.phone }}</span>
+          </span>
+        </th>
+        <td [attr.data-label]="t('collections.columns.address')">
+          <bdi>{{ visit.collectionAddress }}</bdi>
+          <span class="table__details">
+            {{ t('dispatcher.collections.agency', { name: visit.agencyName }) }}
+          </span>
+          @if (visit.moreThan20Kg) {
+            <app-badge tone="warning">{{ t('collections.weights.moreThan20') }}</app-badge>
+          } @else {
+            <span class="table__details">{{ t('collections.weights.upTo20') }}</span>
+          }
+        </td>
+        <td [attr.data-label]="t('collections.columns.visit')">
+          <app-visit-time-text [visit]="visit" [late]="visit.late" />
+          @if (visit.missedVisits > 0) {
+            <span class="table__details">{{ t('dispatcher.collections.lastVisit') }}</span>
+          }
+        </td>
+        @if (withDriver()) {
+          <td [attr.data-label]="t('collections.columns.driver')">
+            <bdi>{{ visit.driver?.name }}</bdi>
+          </td>
+        }
+      </tr>
+    }
+  </tbody>
+</table>

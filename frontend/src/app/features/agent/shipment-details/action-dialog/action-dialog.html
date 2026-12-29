@@ -16,6 +16,9 @@
     @if (cash()) {
       <p class="cash">{{ t(textKey('cash'), params) }}</p>
     }
+    @if (action() === 'CANCEL' && shipment().price.homeCollection > 0) {
+      <p class="text">{{ t('agent.cancel.homeCollection') }}</p>
+    }
     <p class="text">{{ t(textKey('text')) }}</p>
   </app-confirm-dialog>
 </ng-container>

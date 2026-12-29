@@ -7,14 +7,14 @@ import { latestValue } from '../../../core/http/latest-value';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { CityNames } from '../../../core/network/city-names';
 import { LocalNumberPipe } from '../../../shared/format/locale-format.pipes';
-import { Icon } from '../../../shared/ui/icon/icon';
 import { ErrorNotice } from '../../../shared/ui/notice/error-notice';
 import { Message } from '../../../shared/ui/success-message/success-message';
 import { WorkPage } from '../../../shared/ui/work-page/work-page';
 import { BottomAction } from '../bottom-action';
+import { ContactLinks } from '../contact-links';
 import { LOAD_ERRORS, PARCEL_ERRORS } from '../driver-errors';
 import { DELIVERIES_URL } from '../driver-home';
-import { LastDelivery } from '../last-delivery';
+import { LastAction } from '../last-action';
 import { TryBadge } from '../try-badge';
 import { DeliveredDialog } from './delivered-dialog';
 import { FailedDialog } from './failed-dialog';
@@ -24,10 +24,10 @@ import { FailedDialog } from './failed-dialog';
   selector: 'app-parcel',
   imports: [
     BottomAction,
+    ContactLinks,
     DeliveredDialog,
     ErrorNotice,
     FailedDialog,
-    Icon,
     LocalNumberPipe,
     RouterLink,
     TranslocoDirective,
@@ -36,12 +36,12 @@ import { FailedDialog } from './failed-dialog';
   ],
   providers: [CityNames],
   templateUrl: './parcel.html',
-  styleUrls: ['../../../shared/ui/lines.scss', './parcel.scss'],
+  styleUrls: ['../../../shared/ui/lines.scss', '../door.scss', '../pair.scss'],
 })
 export class ParcelPage {
   private readonly driverApi = inject(DriverApi);
   private readonly router = inject(Router);
-  private readonly lastDelivery = inject(LastDelivery);
+  private readonly lastAction = inject(LastAction);
   private readonly cities = inject(CityNames);
   protected readonly language = inject(LanguageService).current;
 
@@ -60,19 +60,11 @@ export class ParcelPage {
   );
 
   protected readonly city = computed(() => this.cities.of(this.parcel()?.cityCode ?? ''));
-  protected readonly phoneUrl = computed(
-    () => `tel:${this.parcel()?.recipient.phone.replace(/[^\d+]/g, '')}`,
-  );
-  /** Only the place: the name of the recipient must not leave the application. */
-  protected readonly mapUrl = computed(() => {
-    const place = encodeURIComponent(`${this.parcel()?.streetAddress}, ${this.city()}`);
-    return `https://www.google.com/maps/search/?api=1&query=${place}`;
-  });
 
   protected readonly asking = signal<'delivered' | 'failed' | null>(null);
 
   protected finish(message: Message): void {
-    this.lastDelivery.keep(message);
+    this.lastAction.keep(message);
     // The back button must not return to a parcel that is done.
     void this.router.navigateByUrl(DELIVERIES_URL, { replaceUrl: true });
   }

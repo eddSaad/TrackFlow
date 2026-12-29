@@ -1,0 +1,50 @@
+:host {
+  display: contents;
+}
+
+.collected {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 16px;
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    color: var(--color-success-text);
+    font-size: 24px;
+    font-weight: 600;
+  }
+
+  &__text {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 500;
+  }
+
+  // The number stays on one line at 360 px.
+  &__number {
+    padding: 20px 4px;
+    border-radius: var(--radius-card);
+    background: var(--color-background);
+    font-family: var(--font-mono);
+    font-size: clamp(16px, 5.4vw, 34px);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  &__cash {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 14px 16px;
+    border-radius: 8px;
+    background: var(--color-success-background);
+    color: var(--color-success-text);
+    font-size: 18px;
+    font-weight: 600;
+  }
+}

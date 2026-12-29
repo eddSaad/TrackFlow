@@ -19,9 +19,9 @@
   <div class="content">
     <router-outlet />
   </div>
-  @if (hasLinks()) {
+  @if (links().length > 0) {
     <nav class="links" [attr.aria-label]="t('driver.menu.label')">
-      @for (link of links; track link.url) {
+      @for (link of links(); track link.url) {
         <a
           class="links__item"
           routerLinkActive

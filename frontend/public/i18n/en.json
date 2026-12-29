@@ -161,6 +161,34 @@
       "text": "+20 MAD"
     }
   },
+  "collections": {
+    "halfDays": {
+      "MORNING": {
+        "label": "Morning",
+        "hours": "9:00 to 13:00"
+      },
+      "AFTERNOON": {
+        "label": "Afternoon",
+        "hours": "14:00 to 18:00"
+      }
+    },
+    "halfDayHours": "{{halfDay}}, {{hours}}",
+    "late": "Late",
+    "weights": {
+      "upTo20": "Up to 20 kg",
+      "moreThan20": "More than 20 kg"
+    },
+    "columns": {
+      "sender": "Sender",
+      "address": "Address",
+      "visit": "Visit",
+      "state": "State",
+      "action": "Action",
+      "driver": "Driver",
+      "parcel": "Parcel",
+      "cash": "Cash"
+    }
+  },
   "units": {
     "kg": "{{value}} kg",
     "km": "{{value}} km",
@@ -171,13 +199,15 @@
     "distance": "Distance, {{km}}",
     "extraWeight": "Extra weight",
     "homeDelivery": "Home delivery",
+    "homeCollection": "Home collection",
     "total": "Total"
   },
   "places": {
     "AGENCY": "{{name}}, {{city}}",
     "WAREHOUSE": "{{city}} warehouse",
     "ROAD": "On the road to {{city}}",
-    "HOME": "At the recipient’s home, {{city}}"
+    "HOME": "At the recipient’s home, {{city}}",
+    "SENDER_HOME": "At the sender’s home, {{city}}"
   },
   "pages": {
     "label": "Pages",
@@ -208,8 +238,10 @@
     "passwordTooLong": "This password is too long. Use fewer characters: accented letters, Arabic letters and emojis count more.",
     "tooHeavy": "Enter a weight up to 100 kg.",
     "tooHeavyForDriver": "This driver cannot carry the heaviest parcel. Choose another driver.",
+    "tooHeavyForMotorbike": "A motorbike takes parcels up to 20 kg.",
     "tooManyDecimals": "Use 2 decimals at most.",
-    "ownAgency": "This parcel is already at this agency. Choose another agency or home delivery."
+    "ownAgency": "This parcel is already at this agency. Choose another agency or home delivery.",
+    "visitOver": "This time is over. Choose another one."
   },
   "apiErrors": {
     "invalid": {
@@ -247,6 +279,7 @@
       "newShipment": "New shipment",
       "findShipment": "Find a shipment",
       "desk": "My agency",
+      "collections": "Home collections",
       "cash": "Cash of the day"
     },
     "noAgency": {
@@ -277,7 +310,7 @@
       "idType": "ID type",
       "idNumber": "ID number",
       "find": "Find the customer",
-      "findFirst": "Find the customer before you create the shipment.",
+      "findFirst": "Find the customer first.",
       "known": {
         "title": "{{name}} is already a customer.",
         "text": "You can correct the phone and the email."
@@ -394,7 +427,8 @@
       "cash": {
         "REFUND": "To give back with the parcel: {{amount}}",
         "NOTHING": "Nothing to give back with the parcel"
-      }
+      },
+      "homeCollection": "The home collection is not paid back: the driver already went to the sender."
     },
     "history": {
       "title": "History",
@@ -460,6 +494,106 @@
         "NOTHING": "Nothing to give back"
       }
     },
+    "collections": {
+      "title": "Home collections",
+      "titleOf": "Home collections: {{name}}, {{city}}",
+      "tabs": "Home collections",
+      "new": "New home collection",
+      "planned": {
+        "tab": "Planned",
+        "help": "A driver goes to the home of these senders.",
+        "empty": "No home collection is planned."
+      },
+      "toCallAgain": {
+        "tab": "To call again",
+        "help": "The driver did not find these senders. Call them to plan the last visit, or cancel.",
+        "empty": "There is no sender to call."
+      },
+      "finishedToday": {
+        "tab": "Finished today",
+        "help": "Nothing more to do here. The driver gives each collected parcel to the warehouse.",
+        "empty": "No home collection is finished today."
+      },
+      "states": {
+        "noDriver": "No driver yet",
+        "withDriver": "With {{name}}",
+        "callSender": "Call the sender",
+        "collected": "Collected"
+      },
+      "closed": {
+        "CANCELED_BY_SENDER": "Canceled",
+        "NOT_HOME": "The sender was not there, two times",
+        "SENDER_REFUSED": "The sender did not pay or gave up",
+        "ID_MISMATCH": "The ID card did not match"
+      },
+      "changed": {
+        "title": "This request has changed",
+        "text": "Nothing was saved. The parcel may be collected, or the request canceled. Reload the list."
+      },
+      "visitRefused": {
+        "title": "This visit cannot be planned",
+        "text": "The time you chose may be over. Choose another day or half-day."
+      },
+      "cancel": {
+        "open": "Cancel",
+        "openOf": "Cancel the home collection of {{name}}",
+        "title": "Cancel the home collection of {{name}}?",
+        "text": "The sender has paid nothing: there is nothing to give back. No driver will come. This is final.",
+        "action": "Cancel the collection",
+        "back": "Go back",
+        "done": "The home collection of {{name}} is canceled."
+      },
+      "plan": {
+        "open": "Plan a new visit",
+        "openOf": "Plan a new visit for {{name}}",
+        "title": "Plan a new visit for {{name}}",
+        "phone": "Phone of the sender",
+        "last": "Call the sender first. This is the last visit: if nobody is there, the request is closed.",
+        "save": "Plan the visit",
+        "done": "The last visit for {{name}} is planned."
+      },
+      "form": {
+        "collection": "Visit",
+        "collectionHint": "Where and when the driver takes the parcel.",
+        "address": "Address of the collection",
+        "addressHint": "In {{city}}",
+        "day": "Day",
+        "halfDay": "Half-day",
+        "weight": "Weight of the parcel",
+        "motorbikeText": "A motorbike can take it",
+        "vanText": "Only a van can take it",
+        "submit": "Record the home collection",
+        "submitting": "Recording…",
+        "refused": {
+          "title": "The home collection was not recorded",
+          "text": "This ID may belong to a customer with another name: find the customer again. Or your agency is deactivated: ask an administrator."
+        },
+        "invalid": {
+          "title": "The home collection was not recorded",
+          "text": "Check the visit and the destination: the time may be over, or the agency closed."
+        },
+        "unknownResult": {
+          "title": "We do not know if the home collection was recorded.",
+          "text": "Send it again: it will not be recorded twice."
+        }
+      },
+      "tell": {
+        "title": "Tell the sender",
+        "from": "Price from",
+        "empty": "Choose the destination to see the price.",
+        "loading": "Calculating the price…",
+        "basis": "For a parcel up to 5 kg:",
+        "weighed": "The driver weighs the parcel and says the final price.",
+        "prepare": "Prepare the ID card and cash.",
+        "noPayment": "Without payment, the driver does not take the parcel."
+      },
+      "created": {
+        "title": "Home collection recorded",
+        "number": "There is no tracking number yet: the driver gives it to the sender when taking the parcel.",
+        "list": "See the home collections",
+        "another": "New home collection"
+      }
+    },
     "handOver": {
       "action": "Hand over the parcel",
       "title": "Give the parcel to {{person}}?",
@@ -514,7 +648,7 @@
     },
     "next": {
       "canCancel": "The sender can still cancel this shipment.",
-      "CREATED": "The driver brings the parcel to an agency.",
+      "CREATED": "Next: the driver brings the parcel to the warehouse.",
       "RECEIVED_AT_AGENCY": "Next: a van takes the parcel to the warehouse.",
       "AT_ORIGIN_WAREHOUSE": "Next: the parcel leaves the warehouse for {{destination}}.",
       "IN_TRANSIT": "The parcel is on the road to {{destination}}.",
@@ -816,6 +950,14 @@
       "few": "{{count}} other parcels",
       "many": "{{count}} other parcels",
       "other": "{{count}} other parcels"
+    },
+    "visits": {
+      "zero": "{{count}} visits",
+      "one": "{{count}} visit",
+      "two": "{{count}} visits",
+      "few": "{{count}} visits",
+      "many": "{{count}} visits",
+      "other": "{{count}} visits"
     }
   },
   "parcels": {
@@ -864,7 +1006,8 @@
       "rounds": "Agency rounds",
       "arrivals": "Receive parcels",
       "trips": "Evening trips",
-      "homes": "Home deliveries"
+      "homes": "Home deliveries",
+      "collections": "Home collections"
     },
     "totalWeight": "Total weight",
     "driver": {
@@ -1051,6 +1194,51 @@
           "text": "Someone corrected it before you. Reload the list."
         }
       }
+    },
+    "collections": {
+      "title": "Home collections: {{city}}",
+      "tabs": "Home collections",
+      "toGive": {
+        "tab": "To give",
+        "help": "Tick the visits, then choose their driver.",
+        "empty": "No visit is waiting for a driver."
+      },
+      "withDriver": {
+        "tab": "With a driver",
+        "help": "You can still give these visits to another driver, until the parcel is collected.",
+        "empty": "No driver has a visit."
+      },
+      "tick": "Tick the visit of {{name}}, {{address}}",
+      "agency": "Agency {{name}}",
+      "lastVisit": "Last visit",
+      "visits": "Number of visits",
+      "tooHeavy": "You cannot choose a motorbike driver: a motorbike cannot take a parcel of more than 20 kg.",
+      "give": "Give {{visits}}",
+      "giveNone": "Give the visits",
+      "tickOne": "Tick at least one visit.",
+      "done": "You gave {{visits}} to {{driver}}.",
+      "refused": {
+        "title": "Some visits were refused",
+        "text": "Nothing was saved. These visits were canceled, collected or changed before you. The list is now up to date."
+      },
+      "toReceive": {
+        "tab": "To receive",
+        "help": "Count the money in front of the driver. If something is missing, do not confirm.",
+        "empty": "No driver has a collected parcel.",
+        "cash": "Cash to receive",
+        "confirm": "Confirm {{parcels}} and {{amount}}",
+        "confirmNone": "Confirm the parcels",
+        "tickOne": "Tick at least one parcel.",
+        "done": "You received {{parcels}} and {{amount}} from {{driver}}.",
+        "refused": {
+          "title": "Some parcels were refused",
+          "text": "Nothing was confirmed. Someone received these parcels before you. The list is now up to date."
+        },
+        "amountChanged": {
+          "title": "The right amount for {{driver}} is {{amount}}.",
+          "text": "Nothing was confirmed. The list is now up to date: count the money again."
+        }
+      }
     }
   },
   "failureReasons": {
@@ -1065,7 +1253,8 @@
     "menu": {
       "label": "Driver",
       "round": "Round",
-      "deliveries": "Home deliveries"
+      "deliveries": "Home deliveries",
+      "collections": "Collections"
     },
     "noType": {
       "heading": "Driver",
@@ -1177,6 +1366,80 @@
       "title": "Trip",
       "titleOf": "Trip to {{city}}",
       "help": "The dispatcher there confirms each parcel."
+    },
+    "collections": {
+      "title": "My collections",
+      "cash": "Cash with me",
+      "planned": {
+        "title": "Visits to do",
+        "empty": "No visit to do. The dispatcher gives them to you."
+      },
+      "toBringBack": {
+        "title": "Parcels to bring back",
+        "help": "Give the parcels and the money to the dispatcher.",
+        "empty": "No parcel to bring back."
+      },
+      "visit": "Home collection",
+      "sender": "Sender",
+      "phone": "Phone",
+      "destination": "Destination",
+      "announced": "Weight said by the sender",
+      "gone": {
+        "title": "This visit is no longer yours",
+        "text": "It was canceled, given to another driver, or it is already done. Look at your list."
+      },
+      "collect": {
+        "open": "Collect the parcel",
+        "back": "Back to the visit",
+        "card": "Compare with the ID card",
+        "name": "Name",
+        "idType": "ID type",
+        "idNumber": "ID number",
+        "matches": "The card matches",
+        "matchesMissing": "Compare the card, then tick this box.",
+        "weigh": "Weigh the parcel",
+        "weight": "Weight (kg)",
+        "weightHint": "Up to {{max}}",
+        "tooHeavy": {
+          "title": "Too heavy for your motorbike",
+          "text": "Leave the parcel with the sender and choose the reason “Too heavy”. The dispatcher sends a van.",
+          "action": "It is too heavy"
+        },
+        "price": "Price to pay",
+        "loading": "Asking for the price…",
+        "cash": "I have {{amount}} in cash",
+        "cashMissing": "Take the cash, then tick this box.",
+        "changed": {
+          "title": "The price is now {{amount}}.",
+          "text": "Nothing was saved. Take the right amount, then tick the box again."
+        },
+        "take": "Take the parcel"
+      },
+      "collected": {
+        "title": "Parcel collected",
+        "number": "Write this number on the parcel and give it to the sender",
+        "received": "{{amount}} received in cash",
+        "next": "Give the parcel and the money to the dispatcher."
+      },
+      "failed": {
+        "open": "I cannot collect it",
+        "reason": "What happened?",
+        "reasons": {
+          "NOBODY_HOME": "Nobody at home",
+          "NO_ANSWER": "The phone does not answer",
+          "TOO_HEAVY": "Too heavy for my motorbike",
+          "SENDER_REFUSES": "The sender does not pay or changed their mind",
+          "ID_MISMATCH": "The ID card does not match"
+        },
+        "confirm": "Save the reason",
+        "done": {
+          "PLANNED": "Saved. The dispatcher gives this visit to a van.",
+          "TO_CALL_AGAIN": "Saved. The agency calls the sender to plan another visit.",
+          "NOT_HOME": "Saved. It was the last visit: the request is closed.",
+          "SENDER_REFUSED": "Saved. The request is closed: leave the parcel with the sender.",
+          "ID_MISMATCH": "Saved. The request is closed: leave the parcel with the sender."
+        }
+      }
     }
   },
   "track": {
@@ -1271,6 +1534,7 @@
     },
     "steps": {
       "label": "Steps of the parcel",
+      "collectedAtHome": "Collected at home",
       "received": "Received",
       "onTheRoad": "On the road",
       "arrived": "Arrived in {{city}}",
@@ -1295,11 +1559,11 @@
       },
       "refused": {
         "title": "The recipient refused the parcel",
-        "text": "It comes back to the agency where you sent it. My shipments tells you when it is there."
+        "text": "It goes to the agency {{agency}}, {{city}}. My shipments tells you when it is there."
       },
       "comesBackFirst": {
         "title": "Your shipment is canceled",
-        "text": "It first comes back to the agency. My shipments tells you when it is there."
+        "text": "The parcel first goes to the agency {{agency}}, {{city}}. My shipments tells you when it is there."
       }
     },
     "history": {

@@ -15,6 +15,7 @@ import { DeliveryTry } from '../../../core/shipments/delivery.models';
 import { Call } from '../../../core/shipments/call.models';
 import {
   FAKE_NUMBER,
+  FAKE_QUOTE,
   fakeCall,
   fakeEvent,
   fakeShipment,
@@ -375,6 +376,21 @@ describe('ShipmentDetails', () => {
 
       expect(dialogText()).toContain('To give back with the parcel: 76 MAD');
       expect(dialogText()).toContain('not now');
+      expect(dialogText()).not.toContain(en.agent.cancel.homeCollection);
+    });
+
+    it('says that the home collection is not paid back', async () => {
+      const price = { ...FAKE_QUOTE.price, homeCollection: 20 };
+      await answerShipment('AT_ORIGIN_WAREHOUSE', {
+        price,
+        allowedActions: ['CANCEL'],
+        cancelRefund: 36,
+      });
+      await answerHistory([RECEIVED]);
+      await click(cancelButton());
+
+      expect(dialogText()).toContain('To give back with the parcel: 36 MAD');
+      expect(dialogText()).toContain(en.agent.cancel.homeCollection);
     });
 
     it('cancels a shipment without any refund', async () => {

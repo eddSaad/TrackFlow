@@ -20,20 +20,21 @@ import { expectedAmountOf } from '../../../../core/http/expected-amount';
 import { valueOf } from '../../../../core/http/resource';
 import { untilDestroyed } from '../../../../core/http/until-destroyed';
 import { LanguageService } from '../../../../core/i18n/language.service';
-import { NetworkApi } from '../../../../core/network/network-api';
 import { ShipmentApi } from '../../../../core/shipments/shipment-api';
 import { CreationResult, QuoteRequest } from '../../../../core/shipments/shipment.models';
 import { LocalNumberPipe } from '../../../../shared/format/locale-format.pipes';
 import { ErrorNotice, SpecificErrors } from '../../../../shared/ui/notice/error-notice';
 import { Notice } from '../../../../shared/ui/notice/notice';
 import { TextField } from '../../../../shared/ui/text-field/text-field';
+import { agenciesOf, AgentNetwork } from '../../form-sections/agent-network';
+import { DestinationSection } from '../../form-sections/destination-section/destination-section';
+import { FormSection } from '../../form-sections/form-section/form-section';
+import { RecipientSection } from '../../form-sections/recipient-section/recipient-section';
+import { focusFirstError } from '../../form-sections/section-drafts';
+import { SenderSection } from '../../form-sections/sender-section/sender-section';
 import { CashPayment } from './cash-payment/cash-payment';
-import { DestinationSection } from './destination-section/destination-section';
-import { FormSection } from './form-section/form-section';
 import { PricePanel } from './price-panel/price-panel';
-import { SenderSection } from './sender-section/sender-section';
 import { EMPTY_DRAFT, shipmentDraftSchema, toNewShipment, toQuoteRequest } from './shipment-draft';
-import { ShipmentNetwork } from './shipment-network';
 
 const QUOTE_DELAY_MS = 400;
 
@@ -48,21 +49,25 @@ const QUOTE_DELAY_MS = 400;
     LocalNumberPipe,
     Notice,
     PricePanel,
+    RecipientSection,
     SenderSection,
     TextField,
     TranslocoDirective,
   ],
   templateUrl: './shipment-form.html',
-  styleUrls: ['../../../../shared/forms/form.scss', './shipment-form.scss'],
+  styleUrls: [
+    '../../../../shared/forms/form.scss',
+    '../../form-sections/form-layout.scss',
+    './shipment-form.scss',
+  ],
 })
 export class ShipmentForm {
-  private readonly networkApi = inject(NetworkApi);
   private readonly shipmentApi = inject(ShipmentApi);
   private readonly destroyRef = inject(DestroyRef);
   private readonly cashPayment = viewChild(CashPayment);
   protected readonly language = inject(LanguageService).current;
 
-  readonly network = input.required<ResourceRef<ShipmentNetwork | undefined>>();
+  readonly network = input.required<ResourceRef<AgentNetwork | undefined>>();
   readonly created = output<CreationResult>();
 
   /** One for the whole life of the form: a new try must never create a second shipment. */
@@ -83,17 +88,14 @@ export class ShipmentForm {
         action: () => this.create(),
         onInvalid: () => {
           this.cashMissing.set(!this.cashReceived());
-          this.focusFirstError();
+          focusFirstError(this.shipmentForm, this.shipmentForm.sender);
         },
       },
     },
   );
 
   protected readonly places = computed(() => valueOf(this.network()));
-  protected readonly agencies = rxResource({
-    params: () => this.draft().destination.cityCode || undefined,
-    stream: ({ params }) => this.networkApi.activeAgencies(params),
-  });
+  protected readonly agencies = agenciesOf(computed(() => this.draft().destination.cityCode));
   protected readonly destination = computed(() =>
     valueOf(this.agencies)?.find(({ id }) => id === this.draft().destination.agencyId),
   );
@@ -159,15 +161,6 @@ export class ShipmentForm {
   private askForNewPrice(): void {
     this.quote.set(undefined); // a reload alone would keep the old price on the page
     this.quote.reload();
-  }
-
-  private focusFirstError(): void {
-    const { sender } = this.shipmentForm;
-    // The result of the search has no field of its own.
-    const field = sender.customer().invalid()
-      ? sender.idNumber
-      : this.shipmentForm().errorSummary()[0]?.fieldTree;
-    field?.().focusBoundControl();
   }
 }
 

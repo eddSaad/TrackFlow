@@ -1,0 +1,62 @@
+<ng-container *transloco="let t; prefix: 'agent.collections'">
+  @let place = agency();
+  @let heading = place ? t('titleOf', place) : t('title');
+  @if (!agencyId()) {
+    <app-page-header [heading]="heading" />
+    <main class="page">
+      <app-no-agency-notice />
+    </main>
+  } @else {
+    <app-work-page #page [heading]="heading" [lists]="lists" [loaded]="collections() !== undefined">
+      <a pageAction class="button" routerLink="/agent/collections/new">
+        <app-icon name="plus" />
+        {{ t('new') }}
+      </a>
+      @if (collections(); as current) {
+        <section class="card">
+          <app-tabs #tabs [label]="t('tabs')" [(selected)]="selected">
+            @for (name of tabNames; track name) {
+              <app-tab [value]="name">
+                {{ t(name + '.tab') }} ({{ current[name].length }})
+              </app-tab>
+            }
+          </app-tabs>
+          @for (name of tabNames; track name) {
+            <div class="panel" [appTabPanel]="name" [tabs]="tabs">
+              @if (current[name].length > 0) {
+                <p class="help">{{ t(name + '.help') }}</p>
+                <app-collection-table
+                  [collections]="current[name]"
+                  [canCancel]="name !== 'finishedToday'"
+                  [canPlan]="name === 'toCallAgain'"
+                  (canceled)="page.clearMessage(); canceling.set($event)"
+                  (planned)="page.clearMessage(); planning.set($event)"
+                />
+              } @else {
+                <p class="help">{{ t(name + '.empty') }}</p>
+              }
+            </div>
+          }
+        </section>
+      }
+      @if (canceling(); as collection) {
+        <app-confirm-dialog
+          [heading]="t('cancel.title', { name: collection.sender.name })"
+          [action]="t('cancel.action')"
+          [closeLabel]="t('cancel.back')"
+          [danger]="true"
+          [request]="cancelRequest()"
+          [specificErrors]="errors"
+          (done)="finishCancel(page, collection)"
+          (outdated)="canceling.set(null); page.reload()"
+          (closed)="canceling.set(null)"
+        >
+          <p class="text">{{ t('cancel.text') }}</p>
+        </app-confirm-dialog>
+      }
+      @if (planning(); as collection) {
+        <app-plan-visit [collection]="collection" (closed)="planning.set(null)" />
+      }
+    </app-work-page>
+  }
+</ng-container>

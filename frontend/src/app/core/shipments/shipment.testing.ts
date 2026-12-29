@@ -6,7 +6,14 @@ export const FAKE_NUMBER = 'TF-20261224-4B5D240A';
 
 export const FAKE_QUOTE: Quote = {
   distanceKm: 285,
-  price: { base: 25, distance: 10, extraWeight: 21, homeDelivery: 20, total: 76 },
+  price: {
+    base: 25,
+    distance: 10,
+    extraWeight: 21,
+    homeDelivery: 20,
+    homeCollection: 0,
+    total: 76,
+  },
   expectedDeliveryDate: '2026-12-28',
 };
 

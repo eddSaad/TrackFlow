@@ -6,6 +6,7 @@ import {
 
 const NEW_SHIPMENT_URL = '/agent/shipments/new';
 const DESK_URL = '/agent/desk';
+const COLLECTIONS_URL = '/agent/collections';
 const CASH_URL = '/agent/cash';
 
 @Component({
@@ -26,6 +27,12 @@ export class AgentLayout {
       icon: 'box',
       label: 'agent.menu.desk',
       isCurrent: (url) => url.startsWith(DESK_URL),
+    },
+    {
+      url: COLLECTIONS_URL,
+      icon: 'pickup',
+      label: 'agent.menu.collections',
+      isCurrent: (url) => url.startsWith(COLLECTIONS_URL),
     },
     {
       url: '/agent/shipments',

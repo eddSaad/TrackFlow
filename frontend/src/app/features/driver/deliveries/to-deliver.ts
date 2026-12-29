@@ -33,7 +33,7 @@ import { TryBadge } from '../try-badge';
       }
     </ng-container>
   `,
-  styleUrl: './parcel-cards.scss',
+  styleUrl: '../parcel-cards.scss',
   styles: `
     .link {
       padding: 14px 16px;

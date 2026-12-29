@@ -26,7 +26,7 @@ import { FailedParcel } from '../../../core/deliveries/driver.models';
       }
     </ng-container>
   `,
-  styleUrl: './parcel-cards.scss',
+  styleUrl: '../parcel-cards.scss',
   styles: '.item { padding: 14px 16px; }',
 })
 export class ToBringBack {

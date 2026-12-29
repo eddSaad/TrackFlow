@@ -41,7 +41,7 @@
                   </th>
                   <td>
                     {{
-                      t('places.' + event.placeType, {
+                      t(placeKey(event), {
                         name: event.place,
                         city: event.cityCode | cityName: cities() : language(),
                       })

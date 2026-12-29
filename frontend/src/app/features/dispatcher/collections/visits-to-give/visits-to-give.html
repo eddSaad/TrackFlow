@@ -1,0 +1,72 @@
+<ng-container *transloco="let t; prefix: 'dispatcher.collections'">
+  @let list = withDriver() ? 'withDriver' : 'toGive';
+  @if (refused().length > 0) {
+    <div class="refused">
+      <app-notice
+        role="alert"
+        icon="back"
+        tone="warning"
+        [heading]="t('refused.title')"
+        [text]="t('refused.text')"
+      >
+        <ul class="names">
+          @for (visit of refused(); track visit.id) {
+            <li>
+              <bdi>{{ visit.sender.name }}</bdi>
+            </li>
+          }
+        </ul>
+      </app-notice>
+    </div>
+  }
+  @if (visits().length > 0) {
+    <div class="split">
+      <div class="split__main">
+        <p class="help">{{ t(list + '.help') }}</p>
+        <app-tick-all class="tick-all" [selection]="selection" />
+        <app-visit-table [visits]="visits()" [selection]="selection" [withDriver]="withDriver()" />
+      </div>
+      <form class="split__side" *transloco="let all" [formRoot]="giveForm">
+        @let count = selection.ticked().length;
+        <dl class="lines">
+          <div class="lines__item">
+            <dt>{{ t('visits') }}</dt>
+            <dd>{{ count | localNumber: language() }}</dd>
+          </div>
+        </dl>
+        <app-driver-select
+          withType
+          [inputId]="inputId()"
+          [label]="all('dispatcher.driver.home')"
+          [field]="giveForm.driverId"
+          [drivers]="drivers()"
+          [disabledTypes]="disabledTypes()"
+        />
+        <div class="explanation" role="status">
+          @if (heavy()) {
+            <p class="too-heavy">{{ t('tooHeavy') }}</p>
+          }
+        </div>
+        @if (selection.missing()) {
+          <p class="field__error" role="alert">{{ t('tickOne') }}</p>
+        }
+        @if (change.failure(); as failure) {
+          <app-change-failure-notice
+            [failure]="failure"
+            [specific]="specificErrors"
+            (reload)="change.failure.set(null); page.reload()"
+          />
+        }
+        @if (hasDrivers()) {
+          <button class="button" type="submit" [disabled]="change.busy()">
+            {{ count ? t('give', { visits: (count | counted: 'visits') }) : t('giveNone') }}
+          </button>
+        }
+      </form>
+    </div>
+  } @else {
+    <div class="split__main">
+      <p class="help">{{ t(list + '.empty') }}</p>
+    </div>
+  }
+</ng-container>

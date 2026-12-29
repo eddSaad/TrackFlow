@@ -80,7 +80,7 @@ import { CHANGE_ERRORS } from '../driver-errors';
       }
     </ng-container>
   `,
-  styleUrl: './parcel-cards.scss',
+  styleUrl: '../parcel-cards.scss',
   styles: `
     app-tick {
       display: grid;

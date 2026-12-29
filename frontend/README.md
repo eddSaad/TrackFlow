@@ -27,10 +27,12 @@ src/app/core/shipments/  shipment and tracking APIs (agent, customer, public), c
 src/app/core/payments/  cash of the day: API and models
 src/app/core/transports/ agency desk and dispatch APIs, models
 src/app/core/deliveries/ home deliveries: APIs of the driver and of the dispatcher, maximum weights, models
+src/app/core/collections/ home collections: APIs of the agent, of the dispatcher and of the driver, days of a visit, models
 src/app/core/time/    day and time of the agencies (Africa/Casablanca)
 src/app/shared/format/   dates and numbers in the current language
 src/app/shared/forms/    validation messages, text rules, base of the fields
-src/app/shared/parcels/  selection of parcels in a table, their badges
+src/app/shared/parcels/  selection of parcels or visits in a table, their badges
+src/app/shared/collections/ day, half-day and hours of a visit
 src/app/shared/ui/    layout of the workspaces, headers, page of lists, search of a parcel, price, tabs, dialogs, fields, badges, notices, icons, logo
 src/app/shared/testing/  real router and fake backend for the page tests
 src/app/features/     pages: auth (login, activate, set-password), agent, dispatcher, driver, admin, customer, track
@@ -46,13 +48,18 @@ src/app/features/     pages: auth (login, activate, set-password), agent, dispat
 | `/agent/shipments/new`                | create a shipment: price, cash received, tracking number      | AGENT                                 |
 | `/agent/shipments/:trackingNumber`    | details, history, calls and actions of a shipment             | AGENT                                 |
 | `/agent/desk`                         | parcels of the agency: to send, arriving, ready, to give back | AGENT                                 |
+| `/agent/collections`                  | home collections: planned, to call again, finished today      | AGENT                                 |
+| `/agent/collections/new`              | request of a sender who calls, with what to tell them         | AGENT                                 |
 | `/agent/cash`                         | cash received and given back at the agency, one day at a time | AGENT                                 |
 | `/dispatcher/rounds`                  | send the rounds of the agencies, planned or extra             | DISPATCHER                            |
 | `/dispatcher/arrivals`                | confirm the parcels of a van, a truck or a failed delivery    | DISPATCHER                            |
 | `/dispatcher/trips`                   | choose the parcels and start the trips to other cities        | DISPATCHER                            |
 | `/dispatcher/homes`                   | give the home deliveries to the drivers, correct an address   | DISPATCHER                            |
+| `/dispatcher/collections`             | give the visits to the drivers, receive the parcels and cash  | DISPATCHER                            |
 | `/driver/deliveries`                  | home deliveries: to take, to deliver, to bring back           | DELIVERY_PERSON, `MOTORBIKE` or `VAN` |
 | `/driver/deliveries/:trackingNumber`  | call, map, then delivered or failed                           | DELIVERY_PERSON, `MOTORBIKE` or `VAN` |
+| `/driver/collections`                 | cash with the driver, visits to do, parcels to bring back     | DELIVERY_PERSON, `MOTORBIKE` or `VAN` |
+| `/driver/collections/:id`             | call, map, then collect the parcel or say why not             | DELIVERY_PERSON, `MOTORBIKE` or `VAN` |
 | `/driver/round`                       | round of the agencies, to read only                           | DELIVERY_PERSON, `VAN`                |
 | `/driver/trip`                        | trip to another city, to read only                            | DELIVERY_PERSON, `INTERCITY`          |
 | `/driver/log-in-again`                | for a token without the driver type                           | DELIVERY_PERSON                       |

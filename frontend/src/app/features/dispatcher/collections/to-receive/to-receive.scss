@@ -1,0 +1,19 @@
+:host {
+  display: block;
+  padding-block-start: 20px;
+}
+
+.problem {
+  padding: 0 20px 20px;
+
+  @media (width < 600px) {
+    padding-inline: 16px;
+  }
+}
+
+.numbers {
+  margin: 0;
+  padding-inline-start: 20px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+}

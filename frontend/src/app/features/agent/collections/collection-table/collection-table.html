@@ -1,0 +1,62 @@
+<table class="table" *transloco="let t">
+  <thead>
+    <tr>
+      <th scope="col">{{ t('collections.columns.sender') }}</th>
+      <th scope="col">{{ t('collections.columns.address') }}</th>
+      <th scope="col">{{ t('collections.columns.visit') }}</th>
+      <th scope="col">{{ t('collections.columns.state') }}</th>
+      @if (canCancel()) {
+        <th scope="col">{{ t('collections.columns.action') }}</th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (collection of collections(); track collection.id) {
+      @let name = collection.sender.name;
+      <tr>
+        <th scope="row">
+          <bdi>{{ name }}</bdi>
+          <span class="table__details">
+            <span class="phone" dir="ltr">{{ collection.sender.phone }}</span>
+          </span>
+        </th>
+        <td [attr.data-label]="t('collections.columns.address')">
+          <bdi>{{ collection.collectionAddress }}</bdi>
+          <span class="table__details">
+            {{ t('collections.weights.' + (collection.moreThan20Kg ? 'moreThan20' : 'upTo20')) }}
+          </span>
+        </td>
+        <td [attr.data-label]="t('collections.columns.visit')">
+          <app-visit-time-text [visit]="collection" />
+        </td>
+        <td [attr.data-label]="t('collections.columns.state')">
+          <app-collection-state [collection]="collection" />
+        </td>
+        @if (canCancel()) {
+          <td [attr.data-label]="t('collections.columns.action')">
+            <div class="actions">
+              @if (canPlan()) {
+                <button
+                  class="button"
+                  type="button"
+                  [attr.aria-label]="t('agent.collections.plan.openOf', { name })"
+                  (click)="planned.emit(collection)"
+                >
+                  {{ t('agent.collections.plan.open') }}
+                </button>
+              }
+              <button
+                class="button button--secondary"
+                type="button"
+                [attr.aria-label]="t('agent.collections.cancel.openOf', { name })"
+                (click)="canceled.emit(collection)"
+              >
+                {{ t('agent.collections.cancel.open') }}
+              </button>
+            </div>
+          </td>
+        }
+      </tr>
+    }
+  </tbody>
+</table>

@@ -1,0 +1,24 @@
+.panel {
+  padding-block: 20px;
+}
+
+.help {
+  margin: 0;
+  padding-inline: 20px;
+  color: var(--color-muted);
+
+  + app-collection-table {
+    display: block;
+    margin-block-start: 16px;
+  }
+}
+
+.text {
+  margin: 0;
+}
+
+@media (width < 600px) {
+  .help {
+    padding-inline: 16px;
+  }
+}

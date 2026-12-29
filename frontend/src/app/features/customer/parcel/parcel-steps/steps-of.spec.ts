@@ -2,7 +2,7 @@ import {
   fakeCustomerShipment as shipment,
   fakeHistory as history,
 } from '../../../../core/shipments/customer-shipment.testing';
-import { REFUND, RETURN_FEE } from '../../../../core/shipments/shipment.testing';
+import { FAKE_QUOTE, REFUND, RETURN_FEE } from '../../../../core/shipments/shipment.testing';
 import { bandFact } from '../parcel-band/band-fact';
 import { noticeOf } from '../parcel-notice/notice-of';
 import { stepsOf } from './steps-of';
@@ -31,13 +31,18 @@ function read(...[parcel, events]: Parameters<typeof stepsOf>): string {
 describe('steps, notice and main fact of a parcel', () => {
   it.each([
     // home
-    [shipment('CREATED'), history('CREATED'), '[received:1] onTheRoad arrived outForDelivery delivered', null, 'expected'],
+    [shipment('CREATED'), history('CREATED'), '[collectedAtHome:1] onTheRoad arrived outForDelivery delivered', null, 'expected'],
     [shipment('RECEIVED_AT_AGENCY'), history(START[0]), '[received:1] onTheRoad arrived outForDelivery delivered', null, 'expected'],
     [shipment('AT_ORIGIN_WAREHOUSE'), history(...START), '[received:1] onTheRoad arrived outForDelivery delivered', null, 'expected'],
     [shipment('IN_TRANSIT'), history(...START, 'IN_TRANSIT'), 'received:1 [onTheRoad:3] arrived outForDelivery delivered', null, 'expected'],
     [shipment('AT_DESTINATION_WAREHOUSE'), history(...TRIP), 'received:1 onTheRoad:3 [arrived:4] outForDelivery delivered', null, 'expected'],
     [shipment('OUT_FOR_DELIVERY'), history(...OUT), 'received:1 onTheRoad:3 arrived:4 [outForDelivery:5] delivered', null, 'expected'],
     [shipment('DELIVERED'), history(...OUT, 'DELIVERED'), 'received:1 onTheRoad:3 arrived:4 outForDelivery:5 [delivered:6]', null, 'deliveredOn'],
+    // collected at home
+    [shipment('AT_ORIGIN_WAREHOUSE'), history('CREATED', 'AT_ORIGIN_WAREHOUSE'), '[collectedAtHome:1] onTheRoad arrived outForDelivery delivered', null, 'expected'],
+    [shipment('CANCELED', { settlement: REFUND }), history('CREATED', 'AT_ORIGIN_WAREHOUSE', 'CANCELED'), 'collectedAtHome:1 [canceled:3] atYourAgency', 'comesBackFirst', 'REFUND'],
+    [shipment('RETURNING', { settlement: RETURN_FEE }), history('CREATED', ['DELIVERY_FAILED', 'REFUSED'], 'RETURNING'), 'collectedAtHome:1 refused:2 [comingBack:3] atYourAgency', null, 'RETURN_FEE'],
+    [shipment('IN_TRANSIT', { price: { ...FAKE_QUOTE.price, homeCollection: 20 } }), [], 'collectedAtHome [onTheRoad] arrived outForDelivery delivered', null, 'expected'],
     // failed deliveries
     [shipment('DELIVERY_FAILED'), history(...OUT, ['DELIVERY_FAILED', 'ABSENT']), 'received:1 onTheRoad:3 arrived:4 [outForDelivery:5] delivered', 'failed', 'newTry'],
     [shipment('AT_DESTINATION_WAREHOUSE'), history(...OUT, ['DELIVERY_FAILED', 'ABSENT'], 'AT_DESTINATION_WAREHOUSE'), 'received:1 onTheRoad:3 [arrived:4] outForDelivery delivered', null, 'expected'],

@@ -1,9 +1,9 @@
 import { Injectable } from '@angular/core';
 import { Message } from '../../shared/ui/success-message/success-message';
 
-/** What the driver has just done on the page of a parcel. The list of deliveries says it, once. */
+/** What the driver has just done on the page of a parcel or of a visit. The list says it, once. */
 @Injectable({ providedIn: 'root' })
-export class LastDelivery {
+export class LastAction {
   private message: Message | null = null;
 
   keep(message: Message): void {

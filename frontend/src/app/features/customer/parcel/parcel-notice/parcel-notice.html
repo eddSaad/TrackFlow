@@ -17,7 +17,7 @@
           icon="back"
           tone="info"
           [heading]="t('customer.notices.comesBackFirst.title')"
-          [text]="t('customer.notices.comesBackFirst.text')"
+          [text]="t('customer.notices.comesBackFirst.text', origin())"
         >
           <a routerLink="/customer/shipments">{{ t('customer.menu.shipments') }}</a>
         </app-notice>
@@ -29,7 +29,7 @@
           icon="back"
           tone="warning"
           [heading]="t('customer.notices.refused.title')"
-          [text]="t('customer.notices.refused.text')"
+          [text]="t('customer.notices.refused.text', origin())"
         />
       </section>
     }
@@ -38,7 +38,7 @@
         <app-notice
           icon="box"
           tone="warning"
-          [heading]="t('customer.notices.goesToAgency.title', place())"
+          [heading]="t('customer.notices.goesToAgency.title', destination())"
           [text]="t('customer.notices.goesToAgency.text')"
         />
       </section>
@@ -50,7 +50,7 @@
           icon="alert"
           tone="warning"
           [heading]="t('customer.notices.failed.title', { day })"
-          [text]="t('customer.notices.failed.text', place())"
+          [text]="t('customer.notices.failed.text', destination())"
         >
           @if (reason(); as why) {
             <p class="notice__more">

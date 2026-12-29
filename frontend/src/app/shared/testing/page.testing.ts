@@ -8,6 +8,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Routes, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { authInterceptor } from '../../core/auth/auth.interceptor';
+import { Language, LanguageService } from '../../core/i18n/language.service';
 import { translationsForTests } from '../../core/i18n/translations.testing';
 import { installDialogForTests } from '../ui/dialog/dialog.testing';
 
@@ -35,6 +36,27 @@ export class PageForTests {
     await harness.navigateByUrl(url);
     await page.settle();
     return page;
+  }
+
+  async use(language: Language): Promise<void> {
+    const languages = TestBed.inject(LanguageService);
+    languages.use(language);
+    await this.settle();
+    if (languages.current() !== language) {
+      throw new Error(`The page is not in "${language}"`);
+    }
+  }
+
+  /** Transloco shows the key of a text that it does not find. */
+  get missingTexts(): string[] {
+    const found = [...this.element.querySelectorAll('[aria-label]')].map(
+      (element) => element.getAttribute('aria-label') ?? '',
+    );
+    const nodes = document.createTreeWalker(this.element, NodeFilter.SHOW_TEXT);
+    while (nodes.nextNode()) {
+      found.push(nodes.currentNode.textContent ?? '');
+    }
+    return found.filter((text) => /(^|\s)[a-z]\w*(\.\w+)+(\s|$)/.test(text));
   }
 
   get element(): HTMLElement {

@@ -2,12 +2,17 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiError, toApiError } from './api-error';
+import { expectedAmountOf } from './expected-amount';
 import { untilDestroyed } from './until-destroyed';
 
 export interface ChangeFailure {
   error: ApiError;
   /** Parcels that were refused. Nothing was saved for the others either. */
   refusedParcels: string[];
+  /** Ids of the home collections that were refused. */
+  refusedCollections: string[];
+  /** Right amount, when the cash was refused. */
+  expectedAmount: number | null;
 }
 
 /** Sends one change at a time, and keeps the reason of the last failure. Provided by each component. */
@@ -30,20 +35,23 @@ export class ChangeRequest {
         done(result);
       }
     } catch (error) {
-      this.failure.set({ error: toApiError(error), refusedParcels: refusedParcelsOf(error) });
+      this.failure.set({
+        error: toApiError(error),
+        refusedParcels: refusedOf(error, 'trackingNumbers'),
+        refusedCollections: refusedOf(error, 'collectionIds'),
+        expectedAmount: expectedAmountOf(error),
+      });
     } finally {
       this.busy.set(false);
     }
   }
 }
 
-function refusedParcelsOf(error: unknown): string[] {
+function refusedOf(error: unknown, list: 'trackingNumbers' | 'collectionIds'): string[] {
   const body: unknown = error instanceof HttpErrorResponse ? error.error : null;
-  if (typeof body !== 'object' || body === null || !('trackingNumbers' in body)) {
+  if (typeof body !== 'object' || body === null || !(list in body)) {
     return [];
   }
-  const { trackingNumbers } = body;
-  return Array.isArray(trackingNumbers)
-    ? trackingNumbers.filter((number) => typeof number === 'string')
-    : [];
+  const refused = (body as Record<string, unknown>)[list];
+  return Array.isArray(refused) ? refused.filter((item) => typeof item === 'string') : [];
 }

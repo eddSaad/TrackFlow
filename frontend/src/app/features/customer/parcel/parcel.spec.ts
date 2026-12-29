@@ -54,6 +54,17 @@ describe('ParcelPage', () => {
     expect(read('app-parcel-notice')).toBe('');
   });
 
+  it('starts at the home of the sender when a driver collected the parcel', async () => {
+    const [collected] = fakeHistory('CREATED');
+    const events = [{ ...collected, placeType: 'HOME' as const, place: null }];
+    const shipment = fakeCustomerShipment('CREATED');
+    await show({ ...shipment, price: { ...shipment.price, homeCollection: 20 } }, events);
+
+    expect(read('app-parcel-steps [aria-current=step]')).toBe('Collected at home1 December');
+    expect(read('app-parcel-history')).toContain('At the sender’s home, Marrakech');
+    expect(read('app-parcel-details')).toContain('Home collection20 MAD');
+  });
+
   it('explains a failed delivery', async () => {
     const events = fakeHistory('OUT_FOR_DELIVERY', ['DELIVERY_FAILED', 'ABSENT']);
     await show(fakeCustomerShipment('DELIVERY_FAILED'), events);
@@ -95,7 +106,9 @@ describe('ParcelPage', () => {
     const canceled = fakeCustomerShipment('CANCELED', { settlement: REFUND });
     await show(canceled, fakeHistory('RECEIVED_AT_AGENCY', 'AT_ORIGIN_WAREHOUSE', 'CANCELED'));
 
-    expect(read('app-parcel-notice')).toContain(texts.notices.comesBackFirst.text);
+    expect(read('app-parcel-notice')).toContain(
+      'The parcel first goes to the agency Guéliz, Marrakech.',
+    );
   });
 
   it.each([

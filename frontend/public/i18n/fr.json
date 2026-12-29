@@ -161,6 +161,34 @@
       "text": "+20 MAD"
     }
   },
+  "collections": {
+    "halfDays": {
+      "MORNING": {
+        "label": "Matin",
+        "hours": "de 9:00 à 13:00"
+      },
+      "AFTERNOON": {
+        "label": "Après-midi",
+        "hours": "de 14:00 à 18:00"
+      }
+    },
+    "halfDayHours": "{{halfDay}}, {{hours}}",
+    "late": "En retard",
+    "weights": {
+      "upTo20": "Jusqu’à 20 kg",
+      "moreThan20": "Plus de 20 kg"
+    },
+    "columns": {
+      "sender": "Expéditeur",
+      "address": "Adresse",
+      "visit": "Passage",
+      "state": "État",
+      "action": "Action",
+      "driver": "Chauffeur",
+      "parcel": "Colis",
+      "cash": "Espèces"
+    }
+  },
   "units": {
     "kg": "{{value}} kg",
     "km": "{{value}} km",
@@ -171,13 +199,15 @@
     "distance": "Distance, {{km}}",
     "extraWeight": "Poids supplémentaire",
     "homeDelivery": "Livraison à domicile",
+    "homeCollection": "Collecte à domicile",
     "total": "Total"
   },
   "places": {
     "AGENCY": "{{name}}, {{city}}",
     "WAREHOUSE": "Entrepôt, {{city}}",
     "ROAD": "En route vers {{city}}",
-    "HOME": "Au domicile du destinataire, {{city}}"
+    "HOME": "Au domicile du destinataire, {{city}}",
+    "SENDER_HOME": "Au domicile de l’expéditeur, {{city}}"
   },
   "pages": {
     "label": "Pages",
@@ -208,8 +238,10 @@
     "passwordTooLong": "Ce mot de passe est trop long. Utilisez moins de caractères : les lettres accentuées, les lettres arabes et les emojis comptent davantage.",
     "tooHeavy": "Saisissez un poids de 100 kg au maximum.",
     "tooHeavyForDriver": "Ce chauffeur ne peut pas prendre le colis le plus lourd. Choisissez un autre chauffeur.",
+    "tooHeavyForMotorbike": "Une moto prend des colis de 20 kg au maximum.",
     "tooManyDecimals": "Utilisez 2 décimales au maximum.",
-    "ownAgency": "Ce colis est déjà dans cette agence. Choisissez une autre agence ou la livraison à domicile."
+    "ownAgency": "Ce colis est déjà dans cette agence. Choisissez une autre agence ou la livraison à domicile.",
+    "visitOver": "Ce moment est passé. Choisissez-en un autre."
   },
   "apiErrors": {
     "invalid": {
@@ -247,6 +279,7 @@
       "newShipment": "Nouvelle expédition",
       "findShipment": "Rechercher un colis",
       "desk": "Mon agence",
+      "collections": "Collectes à domicile",
       "cash": "Caisse du jour"
     },
     "noAgency": {
@@ -277,7 +310,7 @@
       "idType": "Type de pièce",
       "idNumber": "Numéro de pièce",
       "find": "Rechercher le client",
-      "findFirst": "Recherchez le client avant de créer l’expédition.",
+      "findFirst": "Recherchez d’abord le client.",
       "known": {
         "title": "{{name}} est déjà client.",
         "text": "Vous pouvez corriger le téléphone et l’e-mail."
@@ -394,7 +427,8 @@
       "cash": {
         "REFUND": "À rendre avec le colis : {{amount}}",
         "NOTHING": "Rien à rendre avec le colis"
-      }
+      },
+      "homeCollection": "La collecte à domicile n’est pas remboursée : le chauffeur est déjà allé chez l’expéditeur."
     },
     "history": {
       "title": "Historique",
@@ -460,6 +494,106 @@
         "NOTHING": "Rien à rendre"
       }
     },
+    "collections": {
+      "title": "Collectes à domicile",
+      "titleOf": "Collectes à domicile : {{name}}, {{city}}",
+      "tabs": "Collectes à domicile",
+      "new": "Nouvelle collecte à domicile",
+      "planned": {
+        "tab": "Prévues",
+        "help": "Un chauffeur passe chez ces expéditeurs.",
+        "empty": "Aucune collecte à domicile n’est prévue."
+      },
+      "toCallAgain": {
+        "tab": "À rappeler",
+        "help": "Le chauffeur n’a pas trouvé ces expéditeurs. Appelez-les pour prévoir le dernier passage, ou annulez.",
+        "empty": "Il n’y a aucun expéditeur à appeler."
+      },
+      "finishedToday": {
+        "tab": "Terminées aujourd’hui",
+        "help": "Il n’y a plus rien à faire ici. Le chauffeur remet chaque colis collecté à l’entrepôt.",
+        "empty": "Aucune collecte à domicile n’est terminée aujourd’hui."
+      },
+      "states": {
+        "noDriver": "Pas encore de chauffeur",
+        "withDriver": "Avec {{name}}",
+        "callSender": "Appelez l’expéditeur",
+        "collected": "Collecté"
+      },
+      "closed": {
+        "CANCELED_BY_SENDER": "Annulée",
+        "NOT_HOME": "L’expéditeur était absent deux fois",
+        "SENDER_REFUSED": "L’expéditeur n’a pas payé ou a renoncé",
+        "ID_MISMATCH": "La pièce d’identité ne correspondait pas"
+      },
+      "changed": {
+        "title": "Cette demande a changé",
+        "text": "Rien n’a été enregistré. Le colis est peut-être collecté, ou la demande annulée. Actualisez la liste."
+      },
+      "visitRefused": {
+        "title": "Ce passage ne peut pas être prévu",
+        "text": "Le moment choisi est peut-être passé. Choisissez un autre jour ou une autre demi-journée."
+      },
+      "cancel": {
+        "open": "Annuler",
+        "openOf": "Annuler la collecte chez {{name}}",
+        "title": "Annuler la collecte chez {{name}} ?",
+        "text": "L’expéditeur n’a rien payé : il n’y a rien à rendre. Aucun chauffeur ne passera. Cette action est définitive.",
+        "action": "Annuler la collecte",
+        "back": "Retour",
+        "done": "La collecte chez {{name}} est annulée."
+      },
+      "plan": {
+        "open": "Prévoir un passage",
+        "openOf": "Prévoir un passage chez {{name}}",
+        "title": "Prévoir un passage chez {{name}}",
+        "phone": "Téléphone de l’expéditeur",
+        "last": "Appelez d’abord l’expéditeur. C’est le dernier passage : si personne n’est là, la demande est fermée.",
+        "save": "Prévoir le passage",
+        "done": "Le dernier passage chez {{name}} est prévu."
+      },
+      "form": {
+        "collection": "Passage",
+        "collectionHint": "Où et quand le chauffeur prend le colis.",
+        "address": "Adresse de la collecte",
+        "addressHint": "À {{city}}",
+        "day": "Jour",
+        "halfDay": "Demi-journée",
+        "weight": "Poids du colis",
+        "motorbikeText": "Une moto peut le prendre",
+        "vanText": "Seule une camionnette peut le prendre",
+        "submit": "Enregistrer la collecte",
+        "submitting": "Enregistrement…",
+        "refused": {
+          "title": "La collecte n’a pas été enregistrée",
+          "text": "Cette pièce d’identité appartient peut-être à un client qui porte un autre nom : recherchez à nouveau le client. Ou votre agence est désactivée : demandez à un administrateur."
+        },
+        "invalid": {
+          "title": "La collecte n’a pas été enregistrée",
+          "text": "Vérifiez le passage et la destination : le moment est peut-être passé, ou l’agence fermée."
+        },
+        "unknownResult": {
+          "title": "Nous ne savons pas si la collecte a été enregistrée.",
+          "text": "Envoyez-la à nouveau : elle ne sera pas enregistrée deux fois."
+        }
+      },
+      "tell": {
+        "title": "À dire à l’expéditeur",
+        "from": "Prix à partir de",
+        "empty": "Choisissez la destination pour voir le prix.",
+        "loading": "Calcul du prix…",
+        "basis": "Pour un colis de 5 kg au maximum :",
+        "weighed": "Le chauffeur pèse le colis et annonce le prix final.",
+        "prepare": "Préparez la pièce d’identité et des espèces.",
+        "noPayment": "Sans paiement, le chauffeur ne prend pas le colis."
+      },
+      "created": {
+        "title": "Collecte à domicile enregistrée",
+        "number": "Il n’y a pas encore de numéro de suivi : le chauffeur le donne à l’expéditeur en prenant le colis.",
+        "list": "Voir les collectes",
+        "another": "Nouvelle collecte à domicile"
+      }
+    },
     "handOver": {
       "action": "Remettre le colis",
       "title": "Donner le colis à {{person}} ?",
@@ -514,7 +648,7 @@
     },
     "next": {
       "canCancel": "L’expéditeur peut encore annuler cette expédition.",
-      "CREATED": "Le livreur apporte le colis à une agence.",
+      "CREATED": "Ensuite : le chauffeur apporte le colis à l’entrepôt.",
       "RECEIVED_AT_AGENCY": "Ensuite : une camionnette emmène le colis à l’entrepôt.",
       "AT_ORIGIN_WAREHOUSE": "Ensuite : le colis quitte l’entrepôt vers {{destination}}.",
       "IN_TRANSIT": "Le colis est en route vers {{destination}}.",
@@ -816,6 +950,14 @@
       "few": "{{count}} autres colis",
       "many": "{{count}} autres colis",
       "other": "{{count}} autres colis"
+    },
+    "visits": {
+      "zero": "{{count}} passage",
+      "one": "{{count}} passage",
+      "two": "{{count}} passages",
+      "few": "{{count}} passages",
+      "many": "{{count}} passages",
+      "other": "{{count}} passages"
     }
   },
   "parcels": {
@@ -864,7 +1006,8 @@
       "rounds": "Tournées des agences",
       "arrivals": "Réception des colis",
       "trips": "Trajets du soir",
-      "homes": "Livraisons à domicile"
+      "homes": "Livraisons à domicile",
+      "collections": "Collectes à domicile"
     },
     "totalWeight": "Poids total",
     "driver": {
@@ -1051,6 +1194,51 @@
           "text": "Quelqu’un l’a corrigée avant vous. Actualisez la liste."
         }
       }
+    },
+    "collections": {
+      "title": "Collectes à domicile : {{city}}",
+      "tabs": "Collectes à domicile",
+      "toGive": {
+        "tab": "À donner",
+        "help": "Cochez les passages, puis choisissez leur chauffeur.",
+        "empty": "Aucun passage n’attend un chauffeur."
+      },
+      "withDriver": {
+        "tab": "Avec un chauffeur",
+        "help": "Vous pouvez encore donner ces passages à un autre chauffeur, jusqu’à la collecte du colis.",
+        "empty": "Aucun chauffeur n’a de passage."
+      },
+      "tick": "Cocher le passage chez {{name}}, {{address}}",
+      "agency": "Agence {{name}}",
+      "lastVisit": "Dernier passage",
+      "visits": "Nombre de passages",
+      "tooHeavy": "Vous ne pouvez pas choisir un chauffeur à moto : une moto ne peut pas prendre un colis de plus de 20 kg.",
+      "give": "Donner {{visits}}",
+      "giveNone": "Donner les passages",
+      "tickOne": "Cochez au moins un passage.",
+      "done": "Vous avez donné {{visits}} à {{driver}}.",
+      "refused": {
+        "title": "Des passages ont été refusés",
+        "text": "Rien n’a été enregistré. Ces passages ont été annulés, faits ou modifiés avant vous. La liste est maintenant à jour."
+      },
+      "toReceive": {
+        "tab": "À recevoir",
+        "help": "Comptez l’argent devant le chauffeur. S’il manque quelque chose, ne confirmez pas.",
+        "empty": "Aucun chauffeur n’a de colis collecté.",
+        "cash": "Espèces à recevoir",
+        "confirm": "Confirmer {{parcels}} et {{amount}}",
+        "confirmNone": "Confirmer les colis",
+        "tickOne": "Cochez au moins un colis.",
+        "done": "Vous avez reçu {{parcels}} et {{amount}} de {{driver}}.",
+        "refused": {
+          "title": "Des colis ont été refusés",
+          "text": "Rien n’a été confirmé. Quelqu’un a reçu ces colis avant vous. La liste est maintenant à jour."
+        },
+        "amountChanged": {
+          "title": "Le bon montant pour {{driver}} est de {{amount}}.",
+          "text": "Rien n’a été confirmé. La liste est maintenant à jour : recomptez l’argent."
+        }
+      }
     }
   },
   "failureReasons": {
@@ -1065,7 +1253,8 @@
     "menu": {
       "label": "Chauffeur",
       "round": "Tournée",
-      "deliveries": "Livraisons à domicile"
+      "deliveries": "Livraisons à domicile",
+      "collections": "Collectes"
     },
     "noType": {
       "heading": "Chauffeur",
@@ -1177,6 +1366,80 @@
       "title": "Trajet",
       "titleOf": "Trajet vers {{city}}",
       "help": "Là-bas, le répartiteur confirme chaque colis."
+    },
+    "collections": {
+      "title": "Mes collectes",
+      "cash": "Espèces sur moi",
+      "planned": {
+        "title": "Passages à faire",
+        "empty": "Aucun passage à faire. C’est le répartiteur qui vous les donne."
+      },
+      "toBringBack": {
+        "title": "Colis à rapporter",
+        "help": "Remettez les colis et l’argent au répartiteur.",
+        "empty": "Aucun colis à rapporter."
+      },
+      "visit": "Collecte à domicile",
+      "sender": "Expéditeur",
+      "phone": "Téléphone",
+      "destination": "Destination",
+      "announced": "Poids annoncé",
+      "gone": {
+        "title": "Ce passage n’est plus à vous",
+        "text": "Il a été annulé, donné à un autre chauffeur, ou il est déjà fait. Regardez votre liste."
+      },
+      "collect": {
+        "open": "Prendre le colis",
+        "back": "Retour au passage",
+        "card": "Comparez avec la pièce d’identité",
+        "name": "Nom",
+        "idType": "Type de pièce",
+        "idNumber": "Numéro de pièce",
+        "matches": "La pièce correspond",
+        "matchesMissing": "Comparez la pièce, puis cochez cette case.",
+        "weigh": "Pesez le colis",
+        "weight": "Poids (kg)",
+        "weightHint": "Jusqu’à {{max}}",
+        "tooHeavy": {
+          "title": "Trop lourd pour votre moto",
+          "text": "Laissez le colis à l’expéditeur et choisissez la raison « Trop lourd ». Le répartiteur envoie une camionnette.",
+          "action": "C’est trop lourd"
+        },
+        "price": "Prix à payer",
+        "loading": "Demande du prix…",
+        "cash": "J’ai {{amount}} en espèces",
+        "cashMissing": "Encaissez l’argent, puis cochez cette case.",
+        "changed": {
+          "title": "Le prix est maintenant de {{amount}}.",
+          "text": "Rien n’a été enregistré. Encaissez le bon montant, puis cochez à nouveau la case."
+        },
+        "take": "Emporter le colis"
+      },
+      "collected": {
+        "title": "Colis collecté",
+        "number": "Écrivez ce numéro sur le colis et donnez-le à l’expéditeur",
+        "received": "{{amount}} reçus en espèces",
+        "next": "Remettez le colis et l’argent au répartiteur."
+      },
+      "failed": {
+        "open": "Je ne peux pas le prendre",
+        "reason": "Que s’est-il passé ?",
+        "reasons": {
+          "NOBODY_HOME": "Personne à la maison",
+          "NO_ANSWER": "Le téléphone ne répond pas",
+          "TOO_HEAVY": "Trop lourd pour ma moto",
+          "SENDER_REFUSES": "L’expéditeur ne paie pas ou a changé d’avis",
+          "ID_MISMATCH": "La pièce d’identité ne correspond pas"
+        },
+        "confirm": "Enregistrer la raison",
+        "done": {
+          "PLANNED": "Enregistré. Le répartiteur donne ce passage à une camionnette.",
+          "TO_CALL_AGAIN": "Enregistré. L’agence appelle l’expéditeur pour prévoir un autre passage.",
+          "NOT_HOME": "Enregistré. C’était le dernier passage : la demande est fermée.",
+          "SENDER_REFUSED": "Enregistré. La demande est fermée : laissez le colis à l’expéditeur.",
+          "ID_MISMATCH": "Enregistré. La demande est fermée : laissez le colis à l’expéditeur."
+        }
+      }
     }
   },
   "track": {
@@ -1271,6 +1534,7 @@
     },
     "steps": {
       "label": "Étapes du colis",
+      "collectedAtHome": "Collecté à domicile",
       "received": "Reçu",
       "onTheRoad": "Sur la route",
       "arrived": "Arrivé à {{city}}",
@@ -1295,11 +1559,11 @@
       },
       "refused": {
         "title": "Le destinataire a refusé le colis",
-        "text": "Il revient à l’agence où vous l’avez envoyé. Mes envois vous dit quand il y est."
+        "text": "Il va à l’agence {{agency}}, {{city}}. Mes envois vous dit quand il y est."
       },
       "comesBackFirst": {
         "title": "Votre envoi est annulé",
-        "text": "Il revient d’abord à l’agence. Mes envois vous dit quand il y est."
+        "text": "Le colis va d’abord à l’agence {{agency}}, {{city}}. Mes envois vous dit quand il y est."
       }
     },
     "history": {

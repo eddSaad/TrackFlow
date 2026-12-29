@@ -11,6 +11,8 @@ const TRANSLATED_KINDS = [
   'notPositive',
   'tooHeavy',
   'tooHeavyForDriver',
+  'tooHeavyForMotorbike',
+  'visitOver',
   'tooManyDecimals',
   'ownAgency',
   'phone',
