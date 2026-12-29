@@ -1,0 +1,14 @@
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+
+    location / {
+        try_files $uri /index.html;
+    }
+
+    location /v1/ {
+        proxy_pass ${GATEWAY_URL};
+        # With another host, the gateway would see these calls as cross-origin and refuse them
+        proxy_set_header Host $http_host;
+    }
+}

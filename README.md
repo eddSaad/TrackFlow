@@ -1,5 +1,7 @@
 # TrackFlow
 
+[![CI](https://github.com/eddSaad/TrackFlow/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/eddSaad/TrackFlow/actions/workflows/ci.yml)
+
 Shipment tracking platform for a fictional logistics company. Agents register shipments, customers follow their own parcels, and every status change is recorded as an event and turned into a tracking timeline.
 
 The backend is split into independent Spring Boot microservices behind an API gateway. Services communicate through Kafka events and direct REST calls.
@@ -414,13 +416,29 @@ To run one service alone, use `./mvnw spring-boot:run` from its folder.
 
 - `identity`: customer, staff, drivers, password, login, customer activation and JWT tests, on H2 with real transactions.
 - `shipment`: price, date and status unit tests, plus API tests on H2 (quote, creation, cancel, full paths, rounds, trips, arrivals, agency desk, home deliveries, driver, cash, customer list, public page, data of the emails, simultaneous requests, access); the other services and Kafka are mocked.
-- `tracking`: controller, service and exception handler tests. `TrackingApplicationTests` needs the local MongoDB. The Kafka consumer test uses Testcontainers (Kafka, MongoDB) and runs only with `./mvnw test -Dtest=ShipmentEventConsumerIT`.
+- `tracking`: controller, service and exception handler tests. The Kafka consumer test uses Testcontainers (Kafka, MongoDB) and runs only with `./mvnw test -Dtest=ShipmentEventConsumerIT`.
 - `network`: API, security, distance and starting data tests on H2.
 - `payment`: consumer, cash of the day and access tests on H2. The test with a real Kafka uses Testcontainers and runs only with `./mvnw test -Dtest=CashEventConsumerIT`.
 - `gateway`: application context test and route tests (`network`, `staff`, `payment`, public URLs).
 - `notification`: codes, content of the 7 emails in both languages, ignored events, answers of `shipment` and of a mail server. The test with a real Kafka and a fake mail server (GreenMail) uses Testcontainers and runs only with `./mvnw test -Dtest=ShipmentEmailIT`.
 - `discovery`: application context test only.
 - `frontend`: `npm test -- --watch=false`, pages tested in the real router with a fake backend.
+
+## CI/CD
+
+`.github/workflows/ci.yml` runs on every push, and on the pull requests to `main`:
+
+1. The unit tests of the 8 services, without the `*IT` tests, and the lint, the tests and the build of the frontend. No `.env` is needed.
+2. When all of them pass, one Docker image per application is built.
+3. Only on a push to `main`, the images are published to `ghcr.io/eddsaad/trackflow/<application>`, with the tags `latest` and the SHA of the commit.
+
+To build one image:
+
+```bash
+docker build -t trackflow/discovery discovery
+```
+
+An image contains no `.env`: give the variables of [Getting started](#getting-started) when you start it. The addresses are `localhost` by default, so also set `EUREKA_CLIENT_SERVICEURL_DEFAULTZONE` (`EUREKA_URL` for `gateway`), `SPRING_KAFKA_BOOTSTRAP_SERVERS` and `SPRING_MAIL_HOST` for the services that use them. The `frontend` image listens on port 80 and sends `/v1` to `GATEWAY_URL` (default `http://gateway:8083`).
 
 ## Tech stack
 
