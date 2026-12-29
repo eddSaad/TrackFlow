@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The admin creates the staff of Marrakech and Casablanca. Each one chooses his password with the code received in Mailpit.
 # An agent creates a shipment twice with the same requestId, cancels it and gives it back with its refund.
+# A parcel is collected at home in Marrakech, until its driver brings it to the warehouse with its cash.
 # Then a second shipment goes from MAR-GUELIZ to CAS-MAARIF, until the recipient collects it.
 # A third one is delivered at home in Casablanca, at the second try.
 # A fourth one is refused at home, comes back to MAR-GUELIZ and is given back with its return fee.
@@ -364,6 +365,7 @@ dispatcher_cas_token=$token
 # A driver must have chosen his password before he can be sent on the road
 employ DELIVERY_PERSON van.mar@trackflow.local DR100001 "Vera Van" '"cityCode":"MAR","driverType":"VAN"'
 van_mar=$staff_id
+van_mar_token=$token
 employ DELIVERY_PERSON truck.mar@trackflow.local DR100002 "Tarik Truck" '"cityCode":"MAR","driverType":"INTERCITY"'
 truck_mar=$staff_id
 employ DELIVERY_PERSON van.cas@trackflow.local DR100003 "Victor Van" '"cityCode":"CAS","driverType":"VAN"'
@@ -428,6 +430,59 @@ expect_cash "the refund"
 customer_list ALL
 expect_in_list "canceled parcel given back" '.shipments[0].trackingNumber == $number and .shipments[0].givenBack
   and all(.toTakeBack[]; .trackingNumber != $number)'
+
+echo "--- a parcel collected at home in Marrakech, until the warehouse"
+# Tomorrow is never over, at any time. There is no visit on Sunday
+visit_day=$(TZ=Africa/Casablanca date -d tomorrow +%F)
+[[ "$(date -d "$visit_day" +%u)" != 7 ]] || visit_day=$(date -d "$visit_day + 1 day" +%F)
+collection="{\"requestId\":\"$(uuidgen)\",$people,\"collectionAddress\":\"5 rue du Client\",
+  \"destinationAgencyId\":\"$destination_id\",\"deliveryMode\":\"AGENCY\",
+  \"visitDay\":\"$visit_day\",\"halfDay\":\"MORNING\",\"moreThan20Kg\":false}"
+response=$(send POST /shipment/agent/collections "$agent_token" "$collection")
+expect "agent records a collection for $visit_day" "$response" "201"
+collection_id=$(field "$response" id)
+response=$(send POST /shipment/agent/collections "$agent_token" "$collection")
+expect "agent sends the same collection again" "$response" "200"
+expect_equal "id of the second answer" "$(field "$response" id)" "$collection_id"
+
+response=$(send POST /shipment/dispatch/collections/give "$dispatcher_mar_token" \
+  "{\"driverId\":\"$van_mar\",\"collectionIds\":[\"$collection_id\"]}")
+expect "dispatcher gives the visit to the van driver" "$response" "204"
+response=$(send GET /shipment/driver/collections "$van_mar_token")
+expect "driver reads his visits" "$response" "200"
+expect_equal "visit with the ID number" "$(jq --arg id "$collection_id" \
+  'any(.planned[]; .id == $id and .idNumber == "CL200001")' <<<"${response%$'\n'*}")" true
+response=$(send GET /shipment/dispatch/collections "$dispatcher_mar_token")
+expect_equal "ID numbers for the dispatcher" "$(jq '[.. | objects | select(has("idNumber"))] | length' \
+  <<<"${response%$'\n'*}")" 0
+
+quote "\"destinationAgencyId\":\"$destination_id\",\"deliveryMode\":\"AGENCY\",\"weightKg\":3,\"collectedAtHome\":true"
+response=$(send POST "/shipment/driver/collections/$collection_id/quote" "$van_mar_token" '{"weightKg":3}')
+expect "driver asks for the price" "$response" "200"
+expect_equal "price at the door, in centimes" "$(centimes "$(field "$response" price.total)")" "$(centimes "$total")"
+response=$(send POST "/shipment/driver/collections/$collection_id/collect" "$van_mar_token" \
+  '{"idChecked":true,"weightKg":3,"cashReceived":1}')
+expect_wrong_amount "driver sends a wrong amount" "$response" "$total"
+collected="{\"idChecked\":true,\"weightKg\":3,\"cashReceived\":$total}"
+response=$(send POST "/shipment/driver/collections/$collection_id/collect" "$van_mar_token" "$collected")
+expect "driver collects the parcel" "$response" "200"
+tracking_number=$(field "$response" trackingNumber)
+expected_emails[$tracking_number]=""
+response=$(send POST "/shipment/driver/collections/$collection_id/collect" "$van_mar_token" "$collected")
+expect "driver taps twice" "$response" "200"
+expect_equal "tracking number of the second tap" "$(field "$response" trackingNumber)" "$tracking_number"
+expect_status CREATED "the collection"
+
+response=$(send POST /shipment/dispatch/collections/receive "$dispatcher_mar_token" \
+  "{\"driverId\":\"$van_mar\",\"trackingNumbers\":[\"$tracking_number\"],\"cashReceived\":1}")
+expect_wrong_amount "dispatcher counts a wrong amount" "$response" "$total"
+response=$(send POST /shipment/dispatch/collections/receive "$dispatcher_mar_token" \
+  "{\"driverId\":\"$van_mar\",\"trackingNumbers\":[\"$tracking_number\"],\"cashReceived\":$total}")
+expect "dispatcher receives the parcel and the cash" "$response" "204"
+expect_status AT_ORIGIN_WAREHOUSE "the confirmation"
+expect_history "CREATED AT_ORIGIN_WAREHOUSE"
+# Checked again after the next shipments: payment has then surely read the cash event of this parcel
+expect_cash "the collection at home, which is not in the cash of the agency"
 
 echo "--- a shipment from $AGENCY_CODE to $DESTINATION_CODE, until its recipient"
 create_parcel AGENCY

@@ -72,7 +72,7 @@ abstract class ShipmentIntegrationTest {
 
     private static final PriceCalculator PRICES = new PriceCalculator(new PricingProperties(
             new BigDecimal("25"), new BigDecimal("5"), new BigDecimal("3"), new BigDecimal("10"), 300,
-            new BigDecimal("20"), new BigDecimal("20")));
+            new BigDecimal("20"), new BigDecimal("20"), new BigDecimal("20")));
 
     protected static final JwtRequestPostProcessor SARA = agent("Sara Agent", GUELIZ);
     protected static final JwtRequestPostProcessor AGENT_OF_MAARIF = agent("Nadia Other", MAARIF);
@@ -114,6 +114,7 @@ abstract class ShipmentIntegrationTest {
     @BeforeEach
     void prepareDatabaseAndServices() {
         clock.set(LocalDateTime.of(2026, 12, 23, 14, 0));
+        jdbcTemplate.update("DELETE FROM collection_request");
         jdbcTemplate.update("DELETE FROM delivery_try");
         jdbcTemplate.update("DELETE FROM recipient_call");
         jdbcTemplate.update("DELETE FROM transport_line");
@@ -167,7 +168,7 @@ abstract class ShipmentIntegrationTest {
     private static String rightPrice(UUID destinationAgencyId, String deliveryMode, String weightKg) {
         BigDecimal weight = weightKg.equals("null") ? BigDecimal.ONE : new BigDecimal(weightKg);
         int distanceKm = destinationAgencyId.equals(MAARIF) ? 285 : 0;
-        return PRICES.calculate(distanceKm, weight, DeliveryMode.valueOf(deliveryMode)).total().toPlainString();
+        return PRICES.calculate(distanceKm, weight, DeliveryMode.valueOf(deliveryMode), false).total().toPlainString();
     }
 
     protected static String homeDeliveryBody(UUID requestId) {

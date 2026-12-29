@@ -15,7 +15,7 @@ class PriceCalculatorTest {
 
     private final PriceCalculator calculator = new PriceCalculator(new PricingProperties(
             new BigDecimal("25"), new BigDecimal("5"), new BigDecimal("3"), new BigDecimal("10"), 300, new BigDecimal("20"),
-            new BigDecimal("20")));
+            new BigDecimal("20"), new BigDecimal("20")));
 
     @ParameterizedTest(name = "{0} km, {1} kg, {2} = {6} MAD")
     @CsvSource({
@@ -31,12 +31,29 @@ class PriceCalculatorTest {
     })
     void price_isTheSumOfItsParts(int km, BigDecimal kg, DeliveryMode mode, BigDecimal distance,
                                   BigDecimal extraWeight, BigDecimal homeDelivery, BigDecimal total) {
-        Price price = calculator.calculate(km, kg, mode);
+        Price price = calculator.calculate(km, kg, mode, false);
 
         assertThat(price.base()).isEqualByComparingTo("25");
         assertThat(price.distance()).isEqualByComparingTo(distance);
         assertThat(price.extraWeight()).isEqualByComparingTo(extraWeight);
         assertThat(price.homeDelivery()).isEqualByComparingTo(homeDelivery);
+        assertThat(price.homeCollection()).isEqualByComparingTo("0");
+        assertThat(price.total()).isEqualByComparingTo(total);
+    }
+
+    @ParameterizedTest(name = "delivery {0}, collected at home {1}: {4} MAD")
+    @CsvSource({
+            "AGENCY, false, 0, 0, 56",
+            "HOME, false, 20, 0, 76",
+            "AGENCY, true, 0, 20, 76",
+            "HOME, true, 20, 20, 96"
+    })
+    void homeDeliveryAndHomeCollection_areTwoAmounts(DeliveryMode mode, boolean collectedAtHome, BigDecimal homeDelivery,
+                                                     BigDecimal homeCollection, BigDecimal total) {
+        Price price = calculator.calculate(285, new BigDecimal("12"), mode, collectedAtHome);
+
+        assertThat(price.homeDelivery()).isEqualByComparingTo(homeDelivery);
+        assertThat(price.homeCollection()).isEqualByComparingTo(homeCollection);
         assertThat(price.total()).isEqualByComparingTo(total);
     }
 }

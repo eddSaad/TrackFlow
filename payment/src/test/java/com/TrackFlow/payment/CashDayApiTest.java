@@ -10,6 +10,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import java.util.UUID;
 
 import static com.TrackFlow.payment.CashEvents.event;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -79,6 +80,20 @@ class CashDayApiTest extends PaymentIntegrationTest {
                 .andExpect(jsonPath("$.total").value(76));
         getDay(SARA, "?onlyMine=false").andExpect(jsonPath("$.total").value(111));
         getDay(SARA, "").andExpect(jsonPath("$.total").value(111));
+    }
+
+    /** The driver brings this cash to the warehouse. */
+    @Test
+    void cashCollectedAtHome_isNotInTheCashOfTheAgency() throws Exception {
+        saraMoves("TF-1", "SHIPMENT_PAID", "76", "2026-12-25T09:00:00Z");
+        saraMoves("TF-2", "COLLECTED_AT_HOME", "96", "2026-12-25T10:00:00Z");
+
+        for (String filter : new String[]{"", "?onlyMine=true"}) {
+            getDay(SARA, filter).andExpect(jsonPath("$.movements[*].trackingNumber", contains("TF-1")))
+                    .andExpect(jsonPath("$.received").value(76))
+                    .andExpect(jsonPath("$.total").value(76));
+        }
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM cash_movement", Integer.class)).isEqualTo(2);
     }
 
     @Test

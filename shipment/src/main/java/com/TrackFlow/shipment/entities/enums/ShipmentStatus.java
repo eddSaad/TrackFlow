@@ -43,7 +43,7 @@ public enum ShipmentStatus {
     /** Status of a parcel that arrives at a warehouse, the same one when only its location changes. */
     public ShipmentStatus atWarehouse() {
         return switch (this) {
-            case RECEIVED_AT_AGENCY -> AT_ORIGIN_WAREHOUSE;
+            case CREATED, RECEIVED_AT_AGENCY -> AT_ORIGIN_WAREHOUSE;
             case IN_TRANSIT, DELIVERY_FAILED -> AT_DESTINATION_WAREHOUSE;
             default -> this;
         };

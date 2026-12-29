@@ -16,4 +16,8 @@ public record HomeDeliveryProperties(
         @Positive int maxTries,
         @NotEmpty Map<DriverType, @Positive BigDecimal> maxWeightKg
 ) {
+
+    public boolean isTooHeavy(BigDecimal weightKg, DriverType type) {
+        return weightKg.compareTo(maxWeightKg.get(type)) > 0;
+    }
 }

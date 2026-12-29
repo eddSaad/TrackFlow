@@ -9,8 +9,10 @@ import lombok.RequiredArgsConstructor;
 public enum CashType {
     SHIPMENT_PAID(true),
     REFUND(false),
-    RETURN_FEE(true);
+    RETURN_FEE(true),
+    /** Brought to the warehouse by a driver: never in the cash box of an agency. */
+    COLLECTED_AT_HOME(true);
 
-    /** True when the agency receives the cash, false when it gives the cash back. */
+    /** True when the cash is received, false when it is given back. */
     private final boolean received;
 }

@@ -103,7 +103,12 @@ class TransportAccessTest extends HomeDeliveryIntegrationTest {
                 json(HOMES + "/give", "{\"driverId\":\"" + VAN + "\",\"trackingNumbers\":[\"TF-1\"]}"),
                 json(HOMES + "/returns", "{\"driverId\":\"" + VAN + "\",\"trackingNumbers\":[\"TF-1\"]}"),
                 put(HOMES + "/TF-1/address").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"streetAddress\":\"14 rue Neuve\"}"));
+                        .content("{\"streetAddress\":\"14 rue Neuve\"}"),
+                get(DISPATCH_API + "/collections"),
+                json(DISPATCH_API + "/collections/give", "{\"driverId\":\"" + VAN + "\",\"collectionIds\":[\""
+                        + UUID.randomUUID() + "\"]}"),
+                json(DISPATCH_API + "/collections/receive", "{\"driverId\":\"" + VAN
+                        + "\",\"trackingNumbers\":[\"TF-1\"],\"cashReceived\":55}"));
     }
 
     private static List<MockHttpServletRequestBuilder> agencyRequests() {
@@ -113,14 +118,24 @@ class TransportAccessTest extends HomeDeliveryIntegrationTest {
                 json(AGENT_API + "/TF-1/calls", "{\"result\":\"ANSWERED\"}"),
                 post(AGENT_API + "/TF-1/hand-over"),
                 post(AGENT_API + "/TF-1/send-back"),
-                post(AGENT_API + "/TF-1/give-back"));
+                post(AGENT_API + "/TF-1/give-back"),
+                get(AGENT_API + "/collections"),
+                json(AGENT_API + "/collections", CollectionIntegrationTest.collectionBody(UUID.randomUUID())),
+                put(AGENT_API + "/collections/" + UUID.randomUUID() + "/visit").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"visitDay\":\"2026-12-24\",\"halfDay\":\"MORNING\"}"),
+                post(AGENT_API + "/collections/" + UUID.randomUUID() + "/cancel"));
     }
 
     private static List<MockHttpServletRequestBuilder> driverRequests() {
         return List.of(get(DELIVERIES), get(DRIVER_API + "/transport"),
                 json(DELIVERIES + "/take", "{\"trackingNumbers\":[\"TF-1\"]}"),
                 json(DELIVERIES + "/TF-1/delivered", "{\"receivedBy\":\"RECIPIENT\"}"),
-                json(DELIVERIES + "/TF-1/failed", "{\"reason\":\"ABSENT\"}"));
+                json(DELIVERIES + "/TF-1/failed", "{\"reason\":\"ABSENT\"}"),
+                get(DRIVER_API + "/collections"),
+                json(DRIVER_API + "/collections/" + UUID.randomUUID() + "/quote", "{\"weightKg\":3}"),
+                json(DRIVER_API + "/collections/" + UUID.randomUUID() + "/collect",
+                        "{\"idChecked\":true,\"weightKg\":3,\"cashReceived\":55}"),
+                json(DRIVER_API + "/collections/" + UUID.randomUUID() + "/failed", "{\"reason\":\"NO_ANSWER\"}"));
     }
 
     private static MockHttpServletRequestBuilder json(String url, String body) {

@@ -28,7 +28,8 @@ public class AgentCashController {
     @Operation(
             summary = "Get the cash of one day",
             description = "Always for the agency of the agent, latest movement first. An amount is always positive: "
-                    + "SHIPMENT_PAID and RETURN_FEE are received, REFUND is given back."
+                    + "SHIPMENT_PAID and RETURN_FEE are received, REFUND is given back. "
+                    + "The cash that the drivers collect at home is not included."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Movements and totals of the day"),

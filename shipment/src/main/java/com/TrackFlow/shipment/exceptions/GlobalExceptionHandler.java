@@ -1,8 +1,11 @@
 package com.TrackFlow.shipment.exceptions;
 
+import com.TrackFlow.shipment.dtos.exceptions.CollectionConflictDTO;
 import com.TrackFlow.shipment.dtos.exceptions.ExceptionDTO;
 import com.TrackFlow.shipment.dtos.exceptions.ParcelConflictDTO;
 import com.TrackFlow.shipment.dtos.exceptions.WrongAmountDTO;
+import com.TrackFlow.shipment.exceptions.exceptons.CollectionConflictException;
+import com.TrackFlow.shipment.exceptions.exceptons.CollectionNotFoundException;
 import com.TrackFlow.shipment.exceptions.exceptons.InvalidDriverException;
 import com.TrackFlow.shipment.exceptions.exceptons.InvalidShipmentException;
 import com.TrackFlow.shipment.exceptions.exceptons.InvalidStatusTransitionException;
@@ -64,7 +67,8 @@ public class GlobalExceptionHandler {
                 .body(new ExceptionDTO(Instant.now(), "Content type not supported, use application/json"));
     }
 
-    @ExceptionHandler({ShipmentNotFoundException.class, TransportNotFoundException.class})
+    @ExceptionHandler({ShipmentNotFoundException.class, TransportNotFoundException.class,
+            CollectionNotFoundException.class})
     public ResponseEntity<ExceptionDTO> handleNotFound(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ExceptionDTO(Instant.now(), ex.getMessage()));
@@ -86,6 +90,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ParcelConflictDTO> handleParcelConflict(ParcelConflictException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ParcelConflictDTO(Instant.now(), ex.getMessage(), ex.getTrackingNumbers()));
+    }
+
+    @ExceptionHandler(CollectionConflictException.class)
+    public ResponseEntity<CollectionConflictDTO> handleCollectionConflict(CollectionConflictException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new CollectionConflictDTO(Instant.now(), ex.getMessage(), ex.getCollectionIds()));
     }
 
     @ExceptionHandler(WrongAmountException.class)

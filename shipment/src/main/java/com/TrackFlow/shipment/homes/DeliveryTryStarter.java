@@ -14,7 +14,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -54,8 +53,7 @@ public class DeliveryTryStarter {
                 .filter(parcel -> parcel.getLocation().isWarehouseOf(dispatcher.cityCode()))
                 .filter(parcel -> parcel.nextStep().type() == NextStepType.HOME_DELIVERY));
         ParcelCheck.noneMatch(parcels, Shipment::isAddressToCorrect, "The address of these parcels must be corrected");
-        BigDecimal maxWeight = properties.maxWeightKg().get(driver.type());
-        ParcelCheck.noneMatch(parcels, parcel -> parcel.getWeightKg().compareTo(maxWeight) > 0,
+        ParcelCheck.noneMatch(parcels, parcel -> properties.isTooHeavy(parcel.getWeightKg(), driver.type()),
                 "These parcels are too heavy for this driver");
     }
 }

@@ -27,6 +27,21 @@ class QuoteApiTest extends ShipmentIntegrationTest {
     }
 
     @Test
+    void parcelCollectedAtHome_costs20More() throws Exception {
+        String body = quoteBody(MAARIF, "HOME", "12");
+
+        postAs(SARA, "/quote", body.replace("}", ",\"collectedAtHome\":true}")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.price.homeCollection").value(20))
+                .andExpect(jsonPath("$.price.total").value(96));
+        for (String notAtHome : new String[]{body, body.replace("}", ",\"collectedAtHome\":false}"),
+                body.replace("}", ",\"collectedAtHome\":null}")}) {
+            postAs(SARA, "/quote", notAtHome).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.price.homeCollection").value(0))
+                    .andExpect(jsonPath("$.price.total").value(76));
+        }
+    }
+
+    @Test
     void quote_followsTheSameRulesAsTheCreation() throws Exception {
         postAs(SARA, "/quote", quoteBody(CLOSED_AGENCY, "HOME", "12")).andExpect(status().isBadRequest());
         postAs(SARA, "/quote", quoteBody(GUELIZ, "AGENCY", "12")).andExpect(status().isBadRequest());

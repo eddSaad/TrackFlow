@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class CashEventConsumerTest extends PaymentIntegrationTest {
 
     @ParameterizedTest
-    @CsvSource({"SHIPMENT_PAID, 76.00", "REFUND, 15.50", "RETURN_FEE, 35.00"})
+    @CsvSource({"SHIPMENT_PAID, 76.00", "REFUND, 15.50", "RETURN_FEE, 35.00", "COLLECTED_AT_HOME, 96.00"})
     void eachType_isSaved(String type, BigDecimal amount, CapturedOutput output) {
         UUID eventId = UUID.randomUUID();
 

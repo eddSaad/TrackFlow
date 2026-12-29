@@ -14,12 +14,13 @@ public class PriceCalculator {
 
     private final PricingProperties properties;
 
-    public Price calculate(int distanceKm, BigDecimal weightKg, DeliveryMode mode) {
+    public Price calculate(int distanceKm, BigDecimal weightKg, DeliveryMode mode, boolean collectedAtHome) {
         return Price.of(
                 properties.base(),
                 distancePrice(distanceKm),
                 extraWeightPrice(weightKg),
-                mode == DeliveryMode.HOME ? properties.homeDelivery() : BigDecimal.ZERO);
+                mode == DeliveryMode.HOME ? properties.homeDelivery() : BigDecimal.ZERO,
+                collectedAtHome ? properties.homeCollection() : BigDecimal.ZERO);
     }
 
     private BigDecimal distancePrice(int distanceKm) {

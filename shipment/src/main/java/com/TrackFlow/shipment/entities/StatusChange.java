@@ -41,7 +41,7 @@ public record StatusChange(
                 employee.id(), employee.name(), changedAt, null);
     }
 
-    /** The failure reason is null when the parcel is delivered. */
+    /** The failure reason is null when the parcel is delivered, or collected from its sender. */
     public static StatusChange atHome(String cityCode, Employee employee, Instant changedAt,
                                       FailureReason failureReason) {
         return new StatusChange(PlaceType.HOME, null, cityCode,

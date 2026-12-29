@@ -6,7 +6,7 @@ import com.TrackFlow.shipment.entities.Shipment;
 import com.TrackFlow.shipment.entities.ShipmentStatusHistory;
 import com.TrackFlow.shipment.entities.StatusChange;
 import com.TrackFlow.shipment.repositories.OutboxEventRepository;
-import com.TrackFlow.shipment.security.Agent;
+import com.TrackFlow.shipment.security.Employee;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -44,14 +44,14 @@ public class ShipmentOutbox {
                 shipment.getTrackingNumber(), line.getFromStatus(), line.getToStatus());
     }
 
-    /** An amount of 0 moves no cash, so it has no event. */
-    public void addCash(Shipment shipment, CashAmount cash, Agent agent, Instant paidAt) {
+    /** The cash is always of the origin agency. An amount of 0 moves no cash, so it has no event. */
+    public void addCash(Shipment shipment, CashAmount cash, Employee employee, Instant paidAt) {
         if (cash.amount().signum() == 0) {
             return;
         }
         save(shipment, "SHIPMENT_CASH", new ShipmentCashEvent(
                 UUID.randomUUID(), shipment.getTrackingNumber(), cash.type(), cash.amount(),
-                agent.agencyId(), agent.id(), agent.name(), paidAt));
+                shipment.getOrigin().agencyId(), employee.id(), employee.name(), paidAt));
         log.info("Shipment {} cash: {} {} MAD", shipment.getTrackingNumber(), cash.type(), cash.amount());
     }
 

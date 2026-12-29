@@ -19,6 +19,7 @@ public record PricingProperties(
         @NotNull @Amount BigDecimal perDistanceStep,
         @Positive int distanceStepKm,
         @NotNull @Amount BigDecimal homeDelivery,
+        @NotNull @Amount BigDecimal homeCollection,
         @NotNull @Amount BigDecimal warehouseCancelFee
 ) {
 }

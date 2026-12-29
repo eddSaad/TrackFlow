@@ -68,14 +68,15 @@ Infrastructure for local development (`docker-compose.yaml`): Oracle Free, Kafka
   | Distance | 10 per 300 km started, 0 for 0 km |
   | Extra weight | 3 per kg started above 5 kg |
   | Home delivery | 20 |
+  | Collection at the home of the sender | 20, or 0 for a parcel brought to the agency |
 
-  Example: 12 kg from Marrakech to Casablanca (285 km), delivered at home: 25 + 10 + 21 + 20 = 76 MAD.
+  Example: 12 kg from Marrakech to Casablanca (285 km), delivered at home: 25 + 10 + 21 + 20 = 76 MAD. Collected at home too: 96 MAD. `collectedAtHome` in the quote gives this price.
 - Without payment, a parcel is not accepted: see "Cash" below.
 - Expected delivery date (`shipment.delivery.*`): 1 day of preparation, 1 day per 400 km started and 1 day for a home delivery. Sundays do not count. After 17:00 (Africa/Casablanca) or on a Sunday, the reception counts from the next day that is not a Sunday.
 - Status lifecycle enforced in the domain model; an invalid transition returns HTTP 409.
 
   ```
-  CREATED (collected at home, later phase) → AT_ORIGIN_WAREHOUSE
+  CREATED (collected at home) → AT_ORIGIN_WAREHOUSE
   RECEIVED_AT_AGENCY       → AT_ORIGIN_WAREHOUSE, CANCELED
   AT_ORIGIN_WAREHOUSE      → IN_TRANSIT, OUT_FOR_DELIVERY, READY_TO_COLLECT, CANCELED
   IN_TRANSIT               → AT_DESTINATION_WAREHOUSE
@@ -86,7 +87,7 @@ Infrastructure for local development (`docker-compose.yaml`): Oracle Free, Kafka
   RETURNING                → RETURNED
   ```
 - `allowedActions` in the response tells what the agent can do now: `CANCEL`, `HAND_OVER`, `SEND_BACK`, `GIVE_BACK`, `ADD_CALL`. Only the agents of the origin agency can cancel, and never while the parcel is on the road.
-- Every transition is stored in a status history table, with the type of place (`AGENCY`, `WAREHOUSE`, `ROAD`, `HOME`), the name of the agency, the city, the employee and the reason of a failed home delivery. For `ROAD`, the city is the destination of the trip, or the city of the home delivery. Optimistic locking (`@Version`) on the shipment.
+- Every transition is stored in a status history table, with the type of place (`AGENCY`, `WAREHOUSE`, `ROAD`, `HOME`), the name of the agency, the city, the employee and the reason of a failed home delivery. `HOME` is the address of the sender for `CREATED`, of the recipient for the other statuses. For `ROAD`, the city is the destination of the trip, or the city of the home delivery. Optimistic locking (`@Version`) on the shipment.
 - Customers can only read their own shipments (the shipment is looked up by tracking number **and** the `customerId` claim of the JWT).
 
 **Path of a parcel** (`shipment`)
@@ -155,25 +156,70 @@ warehouse ──given──▶ driver takes it ──▶ delivered to the recipi
   | `shipment.homes.max-weight-kg.motorbike` | `20` | Maximum weight of a parcel for a motorbike |
   | `shipment.homes.max-weight-kg.van` | `100` | Maximum weight of a parcel for a van |
 
+**Collection at home** (`shipment`)
+
+```
+agent records ──▶ dispatcher gives ──▶ driver at the door ──▶ shipment CREATED ──▶ warehouse
+     ▲                                        │                              (parcel and cash together)
+     └──────── new visit ◀── missed ──────────┘
+```
+
+- A sender phones an agency: the agent records a collection request with a day and a half-day. There is no shipment yet, and nothing is paid. The customer is found or created in `identity` after all the other checks.
+- The dispatcher gives the visits to a `MOTORBIKE` or `VAN` driver of the city, and can change the driver until the parcel is collected. A parcel of more than 20 kg, as said by the sender, is never for a motorbike.
+- At the door, the driver checks the ID card, weighs the parcel, says the price and takes the cash. Only then the shipment is created, with the status `CREATED`, in one transaction with its history, its two events and the request. The id of the request is the `requestId` of the shipment: a driver who taps twice gets the first shipment.
+- The origin is the agency that took the call. A `CREATED` parcel is on the road in its city and cannot be canceled.
+- At the warehouse, the dispatcher confirms the parcels and the exact total of their cash together. The other parcels stay in the name of the driver. Then the usual rules apply.
+- States of a request:
+
+  | State | Meaning |
+  |---|---|
+  | `PLANNED` | With or without a driver |
+  | `TO_CALL_AGAIN` | A visit was missed: the agent calls the sender and plans a new one, without a driver |
+  | `COLLECTED` | The shipment exists |
+  | `CLOSED` | `CANCELED_BY_SENDER`, `NOT_HOME`, `SENDER_REFUSED` or `ID_MISMATCH` |
+
+- When a visit fails, its reason decides what happens next:
+
+  | Reason | Missed visit | Next |
+  |---|---|---|
+  | `NOBODY_HOME`, `NO_ANSWER` | yes | `TO_CALL_AGAIN`, or `CLOSED` with `NOT_HOME` at the last visit |
+  | `TOO_HEAVY` | no | `PLANNED` without a driver, for a van only. Only a motorbike can say it |
+  | `SENDER_REFUSES` | no | `CLOSED` with `SENDER_REFUSED` |
+  | `ID_MISMATCH` | no | `CLOSED` with `ID_MISMATCH` |
+
+- A visit day is refused on a Sunday, in the past, too far away, or today when the half-day is over. The dispatcher sees the visits that are `late`.
+- The ID number is only shown to the driver of a planned visit: never to an agent or a dispatcher, in an event or in a log.
+- Settings (the maximum weight for each type of driver is the one of the home deliveries):
+
+  | Property | Value | Meaning |
+  |---|---|---|
+  | `shipment.collections.max-visits` | `2` | Missed visits before the request is closed |
+  | `shipment.collections.max-days-ahead` | `7` | Last day that can be chosen for a visit |
+  | `shipment.collections.morning.start`, `.end` | `09:00`, `13:00` | `MORNING` |
+  | `shipment.collections.afternoon.start`, `.end` | `14:00`, `18:00` | `AFTERNOON` |
+
 **Cash** (`shipment` → Kafka → `payment`)
 - `shipment` decides every amount, in MAD with 2 decimals:
 
   | Type | Amount | When the cash moves |
   |---|---|---|
   | `SHIPMENT_PAID` | total price | at the creation |
-  | `REFUND` | canceled at the agency: total price. Canceled at the origin warehouse: total price minus 20, never below 0 | when the parcel is given back to the sender |
-  | `RETURN_FEE` | base and distance of the saved price, without the extra weight and the home delivery | when the parcel is given back to the sender |
+  | `COLLECTED_AT_HOME` | total price | when the driver collects the parcel at home |
+  | `REFUND` | canceled at the agency: total price. Canceled at the origin warehouse: total price minus the home collection and minus 20, never below 0 | when the parcel is given back to the sender |
+  | `RETURN_FEE` | base and distance of the saved price, without the extra weight, the home delivery and the home collection | when the parcel is given back to the sender |
 
 - The agent sends the amount that he saw: `cashReceived` at the creation, `refund` for a cancel, `amount` to give back. When it is not the right one, the answer is 409 with `message` and `expectedAmount`, and nothing is saved: at the creation, not even the customer. A parcel that reached the warehouse meanwhile is an example.
 - The refund is saved in the shipment at the cancel, so new rates never change it.
 - In the answers for the agent, `cancelRefund` is what the sender would get back now (null when `CANCEL` is not allowed), and `settlement` (`type`, `amount`) is what is paid when the parcel is given back, for `CANCELED`, `RETURNING` and `RETURNED`.
 - One event for each amount, in the outbox with the change of the shipment. A refund of 0 has no event. `shipment` never calls `payment`: when `payment` is stopped the agencies still work, and the movements arrive when it starts again.
 - `payment` saves one movement for each event, with the id of the event: a duplicate is ignored. A movement is never updated or deleted. An invalid event goes to `shipment.cash.DLT` at once. When the database is unavailable, the event waits: a new try every 5 seconds, without limit, and never the dead-letter topic. After any other failure there are 3 more tries, 1 second apart, before the dead-letter topic.
-- The cash of the day is always the one of the agency of the JWT: `total` = `received` (`SHIPMENT_PAID` and `RETURN_FEE`) - `givenBack` (`REFUND`). The amounts are positive, the type gives the direction.
+- The cash of the day is always the one of the agency of the JWT: `total` = `received` (`SHIPMENT_PAID` and `RETURN_FEE`) - `givenBack` (`REFUND`). The amounts are positive, the type gives the direction. `COLLECTED_AT_HOME` is saved with the origin agency and the driver, but it is never in the cash of the day: the driver brings it to the warehouse.
+- **Deploy `payment` before `shipment`**: an old `payment` does not know `COLLECTED_AT_HOME` and would send these events to the dead-letter topic. On a database created before this type, also run the update script first (see [Getting started](#getting-started)).
 - Settings:
 
   | Property | Value | Meaning |
   |---|---|---|
+  | `shipment.pricing.home-collection` | `20` | Price of a collection at home |
   | `shipment.pricing.warehouse-cancel-fee` | `20` | Kept from the refund of a parcel canceled at the origin warehouse |
   | `payment.time-zone` | `Africa/Casablanca` | Time zone of the cash days |
 
@@ -273,7 +319,7 @@ All paths below are called through the gateway.
 | POST | `/v1/api/auth/registration/complete` | public | Create the user account |
 | POST | `/v1/api/customer/search` | `AGENT` | Find a customer by ID; 404 when unknown |
 | POST | `/v1/api/customer/find-or-create` | `AGENT` | Find or create a customer by ID; 409 when the ID belongs to another name |
-| POST | `/v1/api/shipment/agent/quote` | `AGENT` | Distance, price and expected delivery date; saves nothing |
+| POST | `/v1/api/shipment/agent/quote` | `AGENT` | Distance, price and expected delivery date; `collectedAtHome` is optional; saves nothing |
 | POST | `/v1/api/shipment/agent` | `AGENT` | Create a shipment, with `cashReceived` equal to the total price; the same `requestId` returns the first one |
 | GET | `/v1/api/shipment/agent/{trackingNumber}` | `AGENT` | Read any shipment, with the `allowedActions` of the agent, `cancelRefund`, `settlement`, the `tries` of a home delivery, `addressToCorrect` and `goesToAgency` |
 | POST | `/v1/api/shipment/agent/{trackingNumber}/cancel` | `AGENT` of the origin agency | Cancel a shipment before it leaves the origin warehouse: `refund`; 409 while it is on the road |
@@ -285,6 +331,10 @@ All paths below are called through the gateway.
 | GET | `/v1/api/shipment/agent/desk` | `AGENT` | Parcels to send, arriving, ready and to give back (with their `settlement`), and the rounds on the road |
 | POST | `/v1/api/shipment/agent/desk/give` | `AGENT` | Give parcels to a round: `roundId`, `trackingNumbers` |
 | POST | `/v1/api/shipment/agent/desk/receive` | `AGENT` | Confirm parcels that arrive: `trackingNumbers` |
+| POST | `/v1/api/shipment/agent/collections` | `AGENT` | Record a collection at home; the same `requestId` returns the first one |
+| GET | `/v1/api/shipment/agent/collections` | `AGENT` | Requests of the agency: `planned`, `toCallAgain`, `finishedToday` |
+| PUT | `/v1/api/shipment/agent/collections/{id}/visit` | `AGENT` of the agency of the request | Plan a new visit after a missed one: `visitDay`, `halfDay` (`MORNING` or `AFTERNOON`) |
+| POST | `/v1/api/shipment/agent/collections/{id}/cancel` | `AGENT` of the agency of the request | Cancel a request until the parcel is collected |
 | GET | `/v1/api/shipment/dispatch/rounds` | `DISPATCHER` | Rounds of today, started or to prepare |
 | POST | `/v1/api/shipment/dispatch/rounds` | `DISPATCHER` | Start a round: `time` (`HH:mm`), `driverId` |
 | GET | `/v1/api/shipment/dispatch/trips` | `DISPATCHER` | Parcels waiting for a trip, per city, and the trips of today |
@@ -296,10 +346,17 @@ All paths below are called through the gateway.
 | PUT | `/v1/api/shipment/dispatch/homes/{trackingNumber}/address` | `DISPATCHER` | Correct a wrong address: `streetAddress` |
 | GET | `/v1/api/shipment/dispatch/homes/returns` | `DISPATCHER` | Failed deliveries to confirm at the warehouse, per driver |
 | POST | `/v1/api/shipment/dispatch/homes/returns` | `DISPATCHER` | Confirm parcels that a driver brings back: `driverId`, `trackingNumbers` |
+| GET | `/v1/api/shipment/dispatch/collections` | `DISPATCHER` | Collections of the city: `toGive`, `withDriver`, and `toReceive` with the parcels and the cash of each driver |
+| POST | `/v1/api/shipment/dispatch/collections/give` | `DISPATCHER` | Give visits to a driver, or change their driver: `driverId`, `collectionIds` |
+| POST | `/v1/api/shipment/dispatch/collections/receive` | `DISPATCHER` | Confirm parcels and their exact cash: `driverId`, `trackingNumbers`, `cashReceived` |
 | GET | `/v1/api/shipment/driver/deliveries` | `DELIVERY_PERSON` | His home deliveries: `toTake`, `toDeliver`, `toBringBack` |
 | POST | `/v1/api/shipment/driver/deliveries/take` | `DELIVERY_PERSON` | Take parcels at the warehouse: `trackingNumbers` |
 | POST | `/v1/api/shipment/driver/deliveries/{trackingNumber}/delivered` | `DELIVERY_PERSON` | `receivedBy` (`RECIPIENT` or `OTHER`), and `name` for `OTHER` |
 | POST | `/v1/api/shipment/driver/deliveries/{trackingNumber}/failed` | `DELIVERY_PERSON` | `reason`; the answer tells what happens to the parcel next |
+| GET | `/v1/api/shipment/driver/collections` | `DELIVERY_PERSON` | His `planned` visits, the parcels `toBringBack` and the `cash` that he has |
+| POST | `/v1/api/shipment/driver/collections/{id}/quote` | `DELIVERY_PERSON` | Price for the real weight: `weightKg` |
+| POST | `/v1/api/shipment/driver/collections/{id}/collect` | `DELIVERY_PERSON` | Create the shipment: `idChecked` (must be true), `weightKg`, `cashReceived` |
+| POST | `/v1/api/shipment/driver/collections/{id}/failed` | `DELIVERY_PERSON` | `reason`; the answer tells what happens to the request next |
 | GET | `/v1/api/shipment/driver/transport` | `DELIVERY_PERSON` | His round or trip on the road; 204 when there is none |
 | GET | `/v1/api/shipment/public/{trackingNumber}` | public | Status, city codes and expected date of a shipment |
 | GET | `/v1/api/shipment/client?group={group}` | `CUSTOMER` | Your own shipments, their `counts` and `toTakeBack`; `group` (`ALL` by default), `page` and `size` (20 by default, 50 at most) |
@@ -331,7 +388,7 @@ All paths below are called through the gateway.
 | Tokens | JWT signed with an HMAC key. Claims: `sub`, `roles`, `name`, `userId`, the claims of the role (see Identity), expiry (default 1 hour) |
 | Defense in depth | The gateway validates the JWT, then each service validates it again as an OAuth2 resource server and enforces roles (URL rules + `@PreAuthorize`). Anything not explicitly allowed is denied at the gateway. |
 | Service-to-service | `identity` calls `notification` and `network` with a short-lived service token (`SERVICE` role), and so does `notification` for `shipment`. `shipment` forwards the caller's JWT to `identity` and `network`. |
-| Data isolation | Customer reads filter on the `customerId` claim (shipments and tracking). Another customer's tracking number returns 404. A driver only sees his own parcels; a parcel of another driver returns 404. |
+| Data isolation | Customer reads filter on the `customerId` claim (shipments and tracking). Another customer's tracking number returns 404. A driver only sees his own parcels and visits; those of another driver return 404. A collection request of another agency returns 404 too. |
 | Codes by email | 6 digits, `SecureRandom`, hashed at rest, 5-minute expiry, usable once, 5 wrong tries at most. Emails are masked in the responses. |
 | Sessions | Stateless, CSRF disabled |
 | Errors | JSON error bodies through custom authentication-entry-point and access-denied handlers, plus a global exception handler per service |
@@ -375,6 +432,12 @@ Prerequisites: Java 21.0.13 or later (older versions still have Morocco at UTC+1
    docker compose exec -T oracle bash < scripts/oracle/02-create-payment-user.sh
    ```
 
+   On a database created before the collections at home, run this script once, before the new version of `payment` starts. It drops the old check constraint that refuses the cash type `COLLECTED_AT_HOME`, because `ddl-auto=update` never changes it. It can run twice, and a new volume does not need it:
+
+   ```bash
+   docker compose exec -T oracle sqlplus -s / as sysdba < scripts/oracle-updates/01-allow-cash-collected-at-home.sql
+   ```
+
 3. Start the backend:
 
    ```bash
@@ -392,7 +455,7 @@ Prerequisites: Java 21.0.13 or later (older versions still have Morocco at UTC+1
 
    `payment` is optional: list the other services to start without it. The agencies work, only the cash of the day answers 503.
 
-   With all the services running, `scripts/smoke-test.sh` checks the main paths: the admin creates the staff of Marrakech and Casablanca, each one chooses a password with the code received in Mailpit, an agent creates a shipment, cancels it and gives it back with its refund, then another shipment goes from `MAR-GUELIZ` to `CAS-MAARIF` until the recipient collects it, a third one is delivered at home in Casablanca at the second try, and a fourth one is refused, comes back and is given back with its return fee. The emails of each shipment must be in Mailpit, with the right address and subject, and no other. The customer activates an account the first time, then reads the shipments; the public URLs work without token. Each creation pays the price of its quote, and at the end the cash of the day of `MAR-GUELIZ` must have increased by the exact amount. It can run again with the same accounts, at any time and on Sunday.
+   With all the services running, `scripts/smoke-test.sh` checks the main paths: the admin creates the staff of Marrakech and Casablanca, each one chooses a password with the code received in Mailpit, an agent creates a shipment, cancels it and gives it back with its refund, a driver collects a parcel at home in Marrakech and brings it to the warehouse with its cash, then another shipment goes from `MAR-GUELIZ` to `CAS-MAARIF` until the recipient collects it, a third one is delivered at home in Casablanca at the second try, and a fourth one is refused, comes back and is given back with its return fee. The emails of each shipment must be in Mailpit, with the right address and subject, and no other. The customer activates an account the first time, then reads the shipments; the public URLs work without token. Each creation pays the price of its quote, and at the end the cash of the day of `MAR-GUELIZ` must have increased by the exact amount, without the cash collected at home. It can run again with the same accounts, at any time and on Sunday.
 
 4. Stop it:
 
@@ -415,7 +478,7 @@ To run one service alone, use `./mvnw spring-boot:run` from its folder.
 ```
 
 - `identity`: customer, staff, drivers, password, login, customer activation and JWT tests, on H2 with real transactions.
-- `shipment`: price, date and status unit tests, plus API tests on H2 (quote, creation, cancel, full paths, rounds, trips, arrivals, agency desk, home deliveries, driver, cash, customer list, public page, data of the emails, simultaneous requests, access); the other services and Kafka are mocked.
+- `shipment`: price, date and status unit tests, plus API tests on H2 (quote, creation, cancel, full paths, rounds, trips, arrivals, agency desk, home deliveries, collections at home, driver, cash, customer list, public page, data of the emails, simultaneous requests, access); the other services and Kafka are mocked.
 - `tracking`: controller, service and exception handler tests. The Kafka consumer test uses Testcontainers (Kafka, MongoDB) and runs only with `./mvnw test -Dtest=ShipmentEventConsumerIT`.
 - `network`: API, security, distance and starting data tests on H2.
 - `payment`: consumer, cash of the day and access tests on H2. The test with a real Kafka uses Testcontainers and runs only with `./mvnw test -Dtest=CashEventConsumerIT`.

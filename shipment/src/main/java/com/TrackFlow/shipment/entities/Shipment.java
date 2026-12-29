@@ -227,9 +227,9 @@ public class Shipment {
         return actions;
     }
 
-    /** What the sender paid when he brought the parcel. */
-    public CashAmount payment() {
-        return new CashAmount(CashType.SHIPMENT_PAID, price.total());
+    /** What the sender paid when he gave the parcel. */
+    public CashAmount payment(CashType type) {
+        return new CashAmount(type, price.total());
     }
 
     /** What the sender would get back now, empty when this agent cannot cancel. */
@@ -263,6 +263,12 @@ public class Shipment {
     public ShipmentStatusHistory start(Agent agent, Instant now) {
         location = Location.atAgency(origin);
         return record(null, ShipmentStatus.RECEIVED_AT_AGENCY, StatusChange.atAgency(origin, agent, now));
+    }
+
+    /** Sets the first status of a parcel collected at the home of its sender. The driver brings it to the warehouse. */
+    public ShipmentStatusHistory startAtHome(Employee driver, Instant now) {
+        location = Location.onRoad(origin.cityCode());
+        return record(null, ShipmentStatus.CREATED, StatusChange.atHome(origin.cityCode(), driver, now, null));
     }
 
     /** @param refund what the agent saw: refused when the real refund changed meanwhile */
@@ -396,9 +402,10 @@ public class Shipment {
                 && status.canTransitionTo(ShipmentStatus.CANCELED);
     }
 
-    /** The transport to the warehouse is not paid back. */
     private BigDecimal refundNow(BigDecimal warehouseCancelFee) {
-        return location.type() == LocationType.WAREHOUSE ? price.totalWithout(warehouseCancelFee) : price.total();
+        return location.type() == LocationType.WAREHOUSE
+                ? price.refundAtWarehouse(warehouseCancelFee)
+                : price.total();
     }
 
     private boolean isReadyAtAgencyOf(Agent agent) {

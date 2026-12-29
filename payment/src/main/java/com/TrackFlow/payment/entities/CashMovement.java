@@ -20,7 +20,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Cash received or given back at an agency. Never updated and never deleted. */
+/** Cash received or given back at an agency, or received by a driver at the home of a sender. Never updated and never deleted. */
 @Entity
 @Immutable
 @Table(indexes = {

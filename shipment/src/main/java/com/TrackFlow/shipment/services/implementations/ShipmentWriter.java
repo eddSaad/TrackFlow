@@ -4,12 +4,15 @@ import com.TrackFlow.shipment.delivery.DeliveryClock;
 import com.TrackFlow.shipment.entities.DeliveryTry;
 import com.TrackFlow.shipment.entities.Shipment;
 import com.TrackFlow.shipment.entities.ShipmentStatusHistory;
+import com.TrackFlow.shipment.entities.enums.CashType;
 import com.TrackFlow.shipment.events.ShipmentOutbox;
 import com.TrackFlow.shipment.exceptions.exceptons.ShipmentNotFoundException;
 import com.TrackFlow.shipment.pricing.PricingProperties;
 import com.TrackFlow.shipment.repositories.DeliveryTryRepository;
 import com.TrackFlow.shipment.repositories.ShipmentRepository;
 import com.TrackFlow.shipment.security.Agent;
+import com.TrackFlow.shipment.security.DeliveryPerson;
+import com.TrackFlow.shipment.security.Employee;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -33,11 +36,13 @@ public class ShipmentWriter {
 
     @Transactional
     public Shipment create(Shipment shipment, Agent agent) {
-        ShipmentStatusHistory line = shipment.start(agent, clock.instant());
-        Shipment saved = shipmentRepository.save(shipment);
-        shipmentOutbox.addCreated(line);
-        shipmentOutbox.addCash(shipment, shipment.payment(), agent, line.getChange().changedAt());
-        return saved;
+        return create(shipment.start(agent, clock.instant()), CashType.SHIPMENT_PAID, agent);
+    }
+
+    /** For a parcel that the driver has just collected at the home of its sender. */
+    @Transactional
+    public Shipment createAtHome(Shipment shipment, DeliveryPerson driver) {
+        return create(shipment.startAtHome(driver, clock.instant()), CashType.COLLECTED_AT_HOME, driver);
     }
 
     /** Also ends the home delivery that a driver has not started yet. */
@@ -67,6 +72,14 @@ public class ShipmentWriter {
         shipmentOutbox.addCash(shipment, shipment.giveBack(amount, agent, now), agent, now);
         log.info("Shipment {} given back to the sender", trackingNumber);
         return shipment;
+    }
+
+    private Shipment create(ShipmentStatusHistory line, CashType cashType, Employee employee) {
+        Shipment shipment = line.getShipment();
+        Shipment saved = shipmentRepository.save(shipment);
+        shipmentOutbox.addCreated(line);
+        shipmentOutbox.addCash(shipment, shipment.payment(cashType), employee, line.getChange().changedAt());
+        return saved;
     }
 
     private Shipment changeStatus(String trackingNumber, Function<Shipment, ShipmentStatusHistory> change) {

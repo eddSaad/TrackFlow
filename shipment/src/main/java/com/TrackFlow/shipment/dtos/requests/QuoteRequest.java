@@ -10,6 +10,10 @@ import java.util.UUID;
 public record QuoteRequest(
         @NotNull UUID destinationAgencyId,
         @NotNull DeliveryMode deliveryMode,
-        @NotNull @WeightKg BigDecimal weightKg
+        @NotNull @WeightKg BigDecimal weightKg,
+        Boolean collectedAtHome
 ) {
+    public QuoteRequest {
+        collectedAtHome = collectedAtHome != null && collectedAtHome;
+    }
 }
