@@ -30,6 +30,7 @@ public class SecurityConfig {
                         .accessDeniedHandler(accessDeniedHandler)
                 )
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/v1/api/shipment/admin/**").hasRole("ADMIN")
                         .requestMatchers("/v1/api/shipment/agent/**").hasRole("AGENT")
                         .requestMatchers("/v1/api/shipment/dispatch/**").hasRole("DISPATCHER")
                         .requestMatchers("/v1/api/shipment/driver/**").hasRole("DELIVERY_PERSON")

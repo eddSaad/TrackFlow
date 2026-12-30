@@ -46,7 +46,7 @@ Who asks what to whom, with REST:
 | `tracking` | 8082 | Consumes shipment events, serves the tracking timeline | MongoDB |
 | `notification` | 8084 | Sends the emails: codes and invitations for `identity`, and the steps of a shipment from its events | none |
 | `network` | 8086 | Regions, cities, warehouses, agencies, estimated distance between cities | Oracle (own `NETWORK` schema) |
-| `payment` | 8087 | Keeps every amount received or given back at the agencies, serves the cash of the day | Oracle (own `PAYMENT` schema) |
+| `payment` | 8087 | Keeps every amount received or given back at the agencies, serves the cash of the day and of a period | Oracle (own `PAYMENT` schema) |
 | `discovery` | 8761 | Eureka server | none |
 
 Infrastructure for local development (`docker-compose.yaml`): Oracle Free, Kafka (KRaft, single node), MongoDB 7, Mailpit (local SMTP, web UI on port 8025).
@@ -223,6 +223,23 @@ agent records ──▶ dispatcher gives ──▶ driver at the door ──▶ 
   | `shipment.pricing.warehouse-cancel-fee` | `20` | Kept from the refund of a parcel canceled at the origin warehouse |
   | `payment.time-zone` | `Africa/Casablanca` | Time zone of the cash days |
 
+**Statistics for the admin** (`shipment` and `payment`)
+- Each service gives the numbers of a period from its own data only, never those of the other one. The client joins the two answers: the parcels are per city, the cash is per agency.
+- `from` and `to` are required and both included. A day starts and ends at midnight in Morocco. The answer is 400 when `from` is after `to`, when `to` is in the future, or for more than 31 days.
+- Parcels (`shipment`): the `total`, one line for each day, also without a new parcel, and one line for each city with at least one number:
+
+  | Number | Rule |
+  |---|---|
+  | `newParcels` | Shipments created in the period, in the city of their origin agency. A canceled parcel counts, because the company received it |
+  | `delivered` | Parcels delivered in the period, at home or at the agency, in the city of their destination agency |
+  | `homeTries` | Home delivery tries finished in the period, in the city of the try, without `NOT_ATTEMPTED` because the driver never went there |
+  | `homeDeliveries` | The tries of `homeTries` that ended with a delivery. The client calculates the percentage |
+  | `averageDeliveryHours` | From the creation to the delivery of the parcels of `delivered`, with one decimal, null when there is none. The total comes from all the parcels, not from the averages of the cities |
+
+  A collection request is not a parcel until the driver collects it.
+- Cash (`payment`): `received`, `givenBack` and `total`, for all the agencies and for each agency with a movement. All the types count, also `COLLECTED_AT_HOME`, so an agency can have more here than in its cash of the day.
+- No name, phone, tracking number or employee in these answers.
+
 **Screens** (`frontend`, in English, French and Arabic)
 - Agent, "My agency" (`/agent/desk`): parcels to send, arriving, ready to collect and to give back. On the page of a shipment: hand over, send back, give back, cancel, the calls to the recipient, the tries of a home delivery, and what happens next to the parcel. The agent confirms the cash at the creation, and sees what to give or take before a cancel or a return. "Home collections" (`/agent/collections`): the visits that are planned, the senders to call again and what finished today; the page of a new request (`/agent/collections/new`) shows what to tell the sender, with the lowest price. "Cash of the day" (`/agent/cash`): the movements of a day and what must be in the cash box.
 - Dispatcher (`/dispatcher`): agency rounds, with extra rounds at any time; receive parcels, by scanning or ticking them, also the failed deliveries that each driver brings back; evening trips; home deliveries (`/dispatcher/homes`): give the parcels to a motorbike or van driver, the late ones first, change the driver until the parcel is taken, and correct a wrong address; home collections (`/dispatcher/collections`): give the visits to the drivers, then receive the parcels and count the cash of each driver.
@@ -358,12 +375,14 @@ All paths below are called through the gateway.
 | POST | `/v1/api/shipment/driver/collections/{id}/collect` | `DELIVERY_PERSON` | Create the shipment: `idChecked` (must be true), `weightKg`, `cashReceived` |
 | POST | `/v1/api/shipment/driver/collections/{id}/failed` | `DELIVERY_PERSON` | `reason`; the answer tells what happens to the request next |
 | GET | `/v1/api/shipment/driver/transport` | `DELIVERY_PERSON` | His round or trip on the road; 204 when there is none |
+| GET | `/v1/api/shipment/admin/statistics?from={yyyy-MM-dd}&to={yyyy-MM-dd}` | `ADMIN` | Parcels of a period of 31 days at most: `total`, `days`, `cities` |
 | GET | `/v1/api/shipment/public/{trackingNumber}` | public | Status, city codes and expected date of a shipment |
 | GET | `/v1/api/shipment/client?group={group}` | `CUSTOMER` | Your own shipments, their `counts` and `toTakeBack`; `group` (`ALL` by default), `page` and `size` (20 by default, 50 at most) |
 | GET | `/v1/api/shipment/client/{trackingNumber}` | `CUSTOMER` | Read one of your own shipments, with `lastDayToCollect`, `settlement`, `givenBackAt` and `goesToAgency` |
 | GET | `/v1/api/tracking/agent/shipment-historique/{trackingNumber}` | `AGENT` | Full timeline |
 | GET | `/v1/api/tracking/customer/shipment-historique/{trackingNumber}` | `CUSTOMER` | Timeline of your own shipment |
 | GET | `/v1/api/payment/agent/day?date={yyyy-MM-dd}&onlyMine={true or false}` | `AGENT` | Cash of one day at the agency of the agent, latest first; today by default, 400 for a date in the future |
+| GET | `/v1/api/payment/admin/statistics?from={yyyy-MM-dd}&to={yyyy-MM-dd}` | `ADMIN` | Cash of a period of 31 days at most: `received`, `givenBack`, `total`, `agencies` |
 | GET | `/v1/api/network/regions` | logged in | Regions |
 | GET | `/v1/api/network/cities?region={code}` | public | Cities; `region` is optional |
 | GET | `/v1/api/network/cities/{code}` | logged in | One city |
@@ -455,7 +474,7 @@ Prerequisites: Java 21.0.13 or later (older versions still have Morocco at UTC+1
 
    `payment` is optional: list the other services to start without it. The agencies work, only the cash of the day answers 503.
 
-   With all the services running, `scripts/smoke-test.sh` checks the main paths: the admin creates the staff of Marrakech and Casablanca, each one chooses a password with the code received in Mailpit, an agent creates a shipment, cancels it and gives it back with its refund, a driver collects a parcel at home in Marrakech and brings it to the warehouse with its cash, then another shipment goes from `MAR-GUELIZ` to `CAS-MAARIF` until the recipient collects it, a third one is delivered at home in Casablanca at the second try, and a fourth one is refused, comes back and is given back with its return fee. The emails of each shipment must be in Mailpit, with the right address and subject, and no other. The customer activates an account the first time, then reads the shipments; the public URLs work without token. Each creation pays the price of its quote, and at the end the cash of the day of `MAR-GUELIZ` must have increased by the exact amount, without the cash collected at home. It can run again with the same accounts, at any time and on Sunday.
+   With all the services running, `scripts/smoke-test.sh` checks the main paths: the admin creates the staff of Marrakech and Casablanca, each one chooses a password with the code received in Mailpit, an agent creates a shipment, cancels it and gives it back with its refund, a driver collects a parcel at home in Marrakech and brings it to the warehouse with its cash, then another shipment goes from `MAR-GUELIZ` to `CAS-MAARIF` until the recipient collects it, a third one is delivered at home in Casablanca at the second try, and a fourth one is refused, comes back and is given back with its return fee. The emails of each shipment must be in Mailpit, with the right address and subject, and no other. The customer activates an account the first time, then reads the shipments; the public URLs work without token. Each creation pays the price of its quote, and at the end the cash of the day of `MAR-GUELIZ` must have increased by the exact amount, without the cash collected at home. The statistics of the admin must have increased by the exact numbers of the run, and an agent gets 403. It can run again with the same accounts, at any time and on Sunday.
 
 4. Stop it:
 
@@ -478,10 +497,10 @@ To run one service alone, use `./mvnw spring-boot:run` from its folder.
 ```
 
 - `identity`: customer, staff, drivers, password, login, customer activation and JWT tests, on H2 with real transactions.
-- `shipment`: price, date and status unit tests, plus API tests on H2 (quote, creation, cancel, full paths, rounds, trips, arrivals, agency desk, home deliveries, collections at home, driver, cash, customer list, public page, data of the emails, simultaneous requests, access); the other services and Kafka are mocked.
+- `shipment`: price, date and status unit tests, plus API tests on H2 (quote, creation, cancel, full paths, rounds, trips, arrivals, agency desk, home deliveries, collections at home, driver, cash, customer list, public page, data of the emails, statistics, simultaneous requests, access); the other services and Kafka are mocked.
 - `tracking`: controller, service and exception handler tests. The Kafka consumer test uses Testcontainers (Kafka, MongoDB) and runs only with `./mvnw test -Dtest=ShipmentEventConsumerIT`.
 - `network`: API, security, distance and starting data tests on H2.
-- `payment`: consumer, cash of the day and access tests on H2. The test with a real Kafka uses Testcontainers and runs only with `./mvnw test -Dtest=CashEventConsumerIT`.
+- `payment`: consumer, cash of the day, statistics and access tests on H2. The test with a real Kafka uses Testcontainers and runs only with `./mvnw test -Dtest=CashEventConsumerIT`.
 - `gateway`: application context test and route tests (`network`, `staff`, `payment`, public URLs).
 - `notification`: codes, content of the 7 emails in both languages, ignored events, answers of `shipment` and of a mail server. The test with a real Kafka and a fake mail server (GreenMail) uses Testcontainers and runs only with `./mvnw test -Dtest=ShipmentEmailIT`.
 - `discovery`: application context test only.

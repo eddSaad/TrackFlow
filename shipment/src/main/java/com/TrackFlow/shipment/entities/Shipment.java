@@ -51,7 +51,8 @@ import java.util.UUID;
         indexes = {
                 @Index(name = "ix_shipment_location_city", columnList = "location_city_code, location_type, status"),
                 @Index(name = "ix_shipment_location_agency", columnList = "location_agency_id, status"),
-                @Index(name = "ix_shipment_customer", columnList = "customer_id, created_at")
+                @Index(name = "ix_shipment_customer", columnList = "customer_id, created_at"),
+                @Index(name = "ix_shipment_created", columnList = "created_at")
         })
 @Getter
 @Builder

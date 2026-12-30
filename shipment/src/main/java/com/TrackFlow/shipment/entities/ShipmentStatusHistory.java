@@ -21,7 +21,10 @@ import lombok.NoArgsConstructor;
 import java.util.UUID;
 
 @Entity
-@Table(indexes = @Index(name = "ix_status_history_shipment", columnList = "shipment_id, changed_at"))
+@Table(indexes = {
+        @Index(name = "ix_status_history_shipment", columnList = "shipment_id, changed_at"),
+        @Index(name = "ix_status_history_status", columnList = "to_status, changed_at")
+})
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ShipmentStatusHistory {

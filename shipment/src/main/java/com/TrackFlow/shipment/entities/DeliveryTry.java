@@ -33,7 +33,8 @@ import java.util.UUID;
         indexes = {
                 @Index(name = "ix_delivery_try_city", columnList = "city_code, open_tracking_number"),
                 @Index(name = "ix_delivery_try_driver", columnList = "driver_id, open_tracking_number"),
-                @Index(name = "ix_delivery_try_shipment", columnList = "shipment_id, given_at")
+                @Index(name = "ix_delivery_try_shipment", columnList = "shipment_id, given_at"),
+                @Index(name = "ix_delivery_try_finished", columnList = "finished_at")
         })
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)

@@ -7,6 +7,7 @@ import com.TrackFlow.shipment.dtos.exceptions.WrongAmountDTO;
 import com.TrackFlow.shipment.exceptions.exceptons.CollectionConflictException;
 import com.TrackFlow.shipment.exceptions.exceptons.CollectionNotFoundException;
 import com.TrackFlow.shipment.exceptions.exceptons.InvalidDriverException;
+import com.TrackFlow.shipment.exceptions.exceptons.InvalidPeriodException;
 import com.TrackFlow.shipment.exceptions.exceptons.InvalidShipmentException;
 import com.TrackFlow.shipment.exceptions.exceptons.InvalidStatusTransitionException;
 import com.TrackFlow.shipment.exceptions.exceptons.ParcelConflictException;
@@ -27,6 +28,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -74,7 +76,7 @@ public class GlobalExceptionHandler {
                 .body(new ExceptionDTO(Instant.now(), ex.getMessage()));
     }
 
-    @ExceptionHandler({InvalidShipmentException.class, InvalidDriverException.class})
+    @ExceptionHandler({InvalidShipmentException.class, InvalidDriverException.class, InvalidPeriodException.class})
     public ResponseEntity<ExceptionDTO> handleInvalidRequest(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ExceptionDTO(Instant.now(), ex.getMessage()));
@@ -108,6 +110,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ExceptionDTO> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ExceptionDTO(Instant.now(), "Invalid value for parameter: " + ex.getName()));
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ExceptionDTO> handleMissingParameter(MissingServletRequestParameterException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ExceptionDTO(Instant.now(), "Missing parameter: " + ex.getParameterName()));
     }
 
     @ExceptionHandler(HandlerMethodValidationException.class)

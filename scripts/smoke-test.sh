@@ -7,6 +7,7 @@
 # A fourth one is refused at home, comes back to MAR-GUELIZ and is given back with its return fee.
 # After each step, Mailpit has exactly the expected emails. The customer reads his shipments, and the public page works.
 # Each creation pays the price of its quote. At the end, the cash of the day of MAR-GUELIZ has all these amounts.
+# The statistics of the admin have increased by the exact numbers of this run.
 # It can run several times a day, at any time: each round starts at a time that is still free.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -88,6 +89,31 @@ expect_cash() { # step; the cash increased by expected_cash since the start
     sleep 2
   done
   echo "FAILED: cash of $AGENCY_CODE after $1 increased by $increase centimes instead of $expected_cash"; exit 1
+}
+
+read_statistics() { # service, last day; from the day of the start. The result is in statistics
+  statistics=$(send GET "/$1/admin/statistics?from=$start_day&to=$2" "$admin_token")
+  expect "admin reads the statistics of $1" "$statistics" "200"
+}
+
+increase_of() { # jq list of numbers, statistics at the start, statistics now
+  jq -nc --argjson start "${2%$'\n'*}" --argjson now "${3%$'\n'*}" \
+    "[[\$start, \$now] | map($1) | transpose[] | .[1] - .[0]]"
+}
+
+# In centimes: received, given back and total, for all the agencies then for the origin agency
+CASH_NUMBERS="[., ((.agencies[] | select(.agencyId == \"AGENCY\")) // {}) | .received, .givenBack, .total | . // 0 | . * 100 | round]"
+
+expect_cash_statistics() { # last day; payment reads the cash events a little later
+  local increase expected total=$((received - given_back))
+  expected="[$received,$given_back,$total,$received,$given_back,$total]"
+  for _ in {1..15}; do
+    read_statistics payment "$1"
+    increase=$(increase_of "${CASH_NUMBERS/AGENCY/$agency_id}" "$start_cash_statistics" "$statistics")
+    [[ "$increase" != "$expected" ]] || break
+    sleep 2
+  done
+  expect_equal "increase of the cash in the statistics" "$increase" "$expected"
 }
 
 quote() { # parcel in json; the result is in total
@@ -288,6 +314,7 @@ create_parcel() { # delivery mode, street address; the results are in tracking_n
     "{\"requestId\":\"$(uuidgen)\",$people,$parcel,\"cashReceived\":$total${2:+,\"streetAddress\":\"$2\"}}")
   expect "agent of Marrakech creates a shipment" "$response" "201"
   expected_cash=$((expected_cash + $(centimes "$total")))
+  received=$((received + $(centimes "$total")))
   tracking_number=$(field "$response" trackingNumber)
   parcels="\"trackingNumbers\":[\"$tracking_number\"]"
 }
@@ -381,6 +408,18 @@ expect "agent reads the cash of the day" "$response" "200"
 start_day=$(field "$response" date)
 start_cash=$(centimes "$(field "$response" total)")
 expected_cash=0
+# In centimes, also with the cash collected at home
+received=0
+given_back=0
+
+read_statistics shipment "$start_day"
+start_parcel_statistics=$statistics
+read_statistics payment "$start_day"
+start_cash_statistics=$statistics
+for service in shipment payment; do
+  expect "statistics of $service for an agent" \
+    "$(send GET "/$service/admin/statistics?from=$start_day&to=$start_day" "$agent_token")" "403"
+done
 
 echo "--- a shipment canceled at its agency"
 response=$(send POST /customer/search "$agent_token" '{"idType":"CIN","idNumber":"cl200001"}')
@@ -406,6 +445,7 @@ expect "agent sends the same request again" "$response" "200"
 expect_equal "tracking number of the second answer" "$(field "$response" trackingNumber)" "$tracking_number"
 expect_history RECEIVED_AT_AGENCY
 expected_cash=$(centimes "$total")
+received=$expected_cash
 expect_cash "the creation"
 
 response=$(send GET "/shipment/agent/$tracking_number" "$agent_token")
@@ -426,6 +466,7 @@ expect_in_list "canceled parcel to take back" 'any(.toTakeBack[]; .trackingNumbe
 response=$(send POST "/shipment/agent/$tracking_number/give-back" "$agent_token" "{\"amount\":$refund}")
 expect "agent gives the parcel and the refund back" "$response" "200"
 expected_cash=0
+given_back=$(centimes "$refund")
 expect_cash "the refund"
 customer_list ALL
 expect_in_list "canceled parcel given back" '.shipments[0].trackingNumber == $number and .shipments[0].givenBack
@@ -466,6 +507,7 @@ expect_wrong_amount "driver sends a wrong amount" "$response" "$total"
 collected="{\"idChecked\":true,\"weightKg\":3,\"cashReceived\":$total}"
 response=$(send POST "/shipment/driver/collections/$collection_id/collect" "$van_mar_token" "$collected")
 expect "driver collects the parcel" "$response" "200"
+received=$((received + $(centimes "$total")))
 tracking_number=$(field "$response" trackingNumber)
 expected_emails[$tracking_number]=""
 response=$(send POST "/shipment/driver/collections/$collection_id/collect" "$van_mar_token" "$collected")
@@ -565,7 +607,23 @@ expect_equal "employees in the history" "$(jq 'any(.[]; has("changedByName"))' <
 response=$(send POST "/shipment/agent/$tracking_number/give-back" "$agent_token" "{\"amount\":$return_fee}")
 expect "agent gives the parcel back for the return fee" "$response" "200"
 expected_cash=$((expected_cash + $(centimes "$return_fee")))
+received=$((received + $(centimes "$return_fee")))
 expect_cash "all the shipments"
+
+echo "--- the statistics of the admin"
+# Read after the last change, so the run is complete even when midnight passed
+last_day=$(field "$(send GET /payment/agent/day "$agent_token")" date)
+read_statistics shipment "$last_day"
+expect_equal "increase of the new parcels, deliveries, home tries and home deliveries" \
+  "$(increase_of '[.total | .newParcels, .delivered, .homeTries, .homeDeliveries]' \
+    "$start_parcel_statistics" "$statistics")" "[5,2,3,1]"
+expect_equal "increase of the new parcels of Marrakech, then of the deliveries, home tries and home deliveries of Casablanca" \
+  "$(increase_of '[((.cities[] | select(.cityCode == "MAR")) // {} | .newParcels // 0),
+      ((.cities[] | select(.cityCode == "CAS")) // {} | .delivered // 0, .homeTries // 0, .homeDeliveries // 0)]' \
+    "$start_parcel_statistics" "$statistics")" "[5,2,3,1]"
+expect_equal "increase of the new parcels of the days" \
+  "$(increase_of '[.days | map(.newParcels) | add]' "$start_parcel_statistics" "$statistics")" "[5]"
+expect_cash_statistics "$last_day"
 
 echo "--- without login"
 response=$(send GET /network/cities "")

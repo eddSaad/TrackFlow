@@ -29,6 +29,7 @@ public class SecurityConfig {
                         .accessDeniedHandler(accessDeniedHandler)
                 )
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/v1/api/payment/admin/**").hasRole("ADMIN")
                         .requestMatchers("/v1/api/payment/agent/**").hasRole("AGENT")
                         .anyRequest().authenticated()
                 )

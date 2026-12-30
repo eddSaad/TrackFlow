@@ -25,7 +25,8 @@ import java.util.UUID;
 @Immutable
 @Table(indexes = {
         @Index(name = "ix_cash_movement_agency", columnList = "agency_id, occurred_at"),
-        @Index(name = "ix_cash_movement_agent", columnList = "agency_id, agent_id, occurred_at")
+        @Index(name = "ix_cash_movement_agent", columnList = "agency_id, agent_id, occurred_at"),
+        @Index(name = "ix_cash_movement_occurred", columnList = "occurred_at")
 })
 @Getter
 @Builder

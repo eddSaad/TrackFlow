@@ -29,6 +29,14 @@ public class DeliveryClock {
     }
 
     public Instant startOfToday() {
-        return today().atStartOfDay(properties.timeZone()).toInstant();
+        return startOf(today());
+    }
+
+    public Instant startOf(LocalDate day) {
+        return day.atStartOfDay(properties.timeZone()).toInstant();
+    }
+
+    public LocalDate dayOf(Instant moment) {
+        return LocalDate.ofInstant(moment, properties.timeZone());
     }
 }
