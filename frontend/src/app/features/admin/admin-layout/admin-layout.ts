@@ -12,6 +12,12 @@ import {
 export class AdminLayout {
   protected readonly links: WorkspaceLink[] = [
     {
+      url: '/admin/statistics',
+      icon: 'chart',
+      label: 'admin.menu.statistics',
+      isCurrent: (url) => url.startsWith('/admin/statistics'),
+    },
+    {
       url: '/admin/agencies',
       icon: 'pin',
       label: 'admin.menu.agencies',

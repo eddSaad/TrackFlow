@@ -192,7 +192,8 @@
   "units": {
     "kg": "{{value}} kg",
     "km": "{{value}} km",
-    "mad": "{{value}} MAD"
+    "mad": "{{value}} MAD",
+    "percent": "{{value}}%"
   },
   "price": {
     "base": "Base, first 5 kg included",
@@ -793,6 +794,7 @@
   "admin": {
     "menu": {
       "label": "Administration",
+      "statistics": "Statistics",
       "agencies": "Agencies",
       "staff": "Staff"
     },
@@ -822,6 +824,40 @@
       "reactivate": "Reactivate",
       "deactivateTitle": "Deactivate {{name}}?",
       "deactivateAnyway": "Deactivate anyway"
+    },
+    "statistics": {
+      "title": "Statistics",
+      "period": "Period",
+      "dates": "From {{from}} to {{to}}",
+      "notAvailable": "Not available",
+      "newParcels": "New parcels",
+      "newParcelsHint": "Registered in the period",
+      "delivered": "Delivered",
+      "deliveredHint": "At home or at the agency",
+      "success": "Home delivery success",
+      "successHint": "Tries that end with a delivery",
+      "cash": "Cash",
+      "cashHint": "Received, minus the refunds",
+      "cashUnavailable": "The cash cannot be shown now.",
+      "parcelsUnavailable": {
+        "title": "The parcels cannot be shown now.",
+        "text": "Try again in a few minutes."
+      },
+      "agenciesUnavailable": "The cash of each city cannot be shown now.",
+      "perDay": "New parcels per day",
+      "showNumbers": "Show the numbers",
+      "showChart": "Show the chart",
+      "day": "Day",
+      "noParcel": "No parcel was registered in this period.",
+      "summary": "{{total}} in the period. Highest day: {{day}}, with {{highest}}.",
+      "byCity": "By city",
+      "city": "City",
+      "averageTime": "Average time",
+      "other": "Other",
+      "low": "Low",
+      "lowMeaning": "(under 80%)",
+      "noCity": "No city has parcels or cash in this period.",
+      "rule": "New parcels and cash count in the city where the parcel starts. Deliveries count in the city where it arrives. “Low” means under 80%."
     },
     "agencies": {
       "title": "Agencies",
@@ -926,6 +962,14 @@
       "few": "{{count}} days",
       "many": "{{count}} days",
       "other": "{{count}} days"
+    },
+    "hours": {
+      "zero": "{{count}} hours",
+      "one": "{{count}} hour",
+      "two": "{{count}} hours",
+      "few": "{{count}} hours",
+      "many": "{{count}} hours",
+      "other": "{{count}} hours"
     },
     "calls": {
       "zero": "{{count}} calls",

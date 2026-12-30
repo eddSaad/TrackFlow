@@ -1,0 +1,89 @@
+<ng-container *transloco="let t">
+  <div class="header">
+    <h2 class="card__title" id="days-title">{{ t('admin.statistics.perDay') }}</h2>
+    @if (total() > 0) {
+      <button class="button button--secondary" type="button" (click)="asTable.set(!asTable())">
+        {{ t('admin.statistics.' + (asTable() ? 'showChart' : 'showNumbers')) }}
+      </button>
+    }
+  </div>
+  @if (days(); as days) {
+    @if (total() === 0) {
+      <p class="empty">{{ t('admin.statistics.noParcel') }}</p>
+    } @else if (asTable()) {
+      <table class="table" aria-labelledby="days-title">
+        <thead>
+          <tr>
+            <th scope="col">{{ t('admin.statistics.day') }}</th>
+            <th scope="col">{{ t('admin.statistics.newParcels') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (day of days; track day.day) {
+            <tr>
+              <th scope="row">{{ day.day | shortDay: language() }}</th>
+              <td>{{ day.newParcels | localNumber: language() }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="summary" id="days-summary">
+        {{
+          t('admin.statistics.summary', {
+            total: (total() | counted: 'parcels'),
+            day: (highest().day | shortDay: language()),
+            highest: (highest().newParcels | localNumber: language()),
+          })
+        }}
+      </p>
+      <div
+        class="chart"
+        role="group"
+        aria-labelledby="days-title"
+        aria-describedby="days-summary"
+        [class.chart--crowded]="crowded()"
+      >
+        <div class="lines" aria-hidden="true">
+          @for (line of lines(); track line) {
+            <span class="line" [style.inset-block-end.%]="heightOf(line)">
+              <span class="line__value">{{ line | localNumber: language() }}</span>
+            </span>
+          }
+          <span class="line line--base"
+            ><span class="line__value">{{ 0 | localNumber: language() }}</span></span
+          >
+        </div>
+        <div class="bars">
+          @for (day of days; track day.day; let index = $index, count = $count) {
+            <div
+              class="bar"
+              role="img"
+              [class.bar--late]="index >= count / 2"
+              [attr.tabindex]="crowded() ? (index === reachable() ? 0 : -1) : null"
+              [attr.aria-label]="
+                (day.day | shortDay: language()) + ': ' + (day.newParcels | counted: 'parcels')
+              "
+              (focus)="reachable.set(index)"
+              (keydown)="move($event, index, count)"
+            >
+              <span class="bar__fill" [style.block-size.%]="heightOf(day.newParcels)">
+                <span class="bar__number">
+                  @if (crowded()) {
+                    {{ day.day | shortDay: language() }}:
+                  }
+                  <strong>{{ day.newParcels | localNumber: language() }}</strong>
+                </span>
+              </span>
+              @if (hasDate(index, count)) {
+                <span class="bar__date">{{ day.day | shortDay: language() : 'short' }}</span>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  } @else {
+    <p class="empty">{{ t('admin.list.loading') }}</p>
+  }
+</ng-container>

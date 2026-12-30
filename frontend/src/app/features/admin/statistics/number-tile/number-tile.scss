@@ -1,0 +1,45 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 22px;
+}
+
+.label {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.value {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.failure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-block-size: 40px;
+}
+
+.hint {
+  margin: auto 0 0;
+  color: var(--color-muted);
+  font-size: 15px;
+}
+
+@media (width < 600px) {
+  :host {
+    padding: 14px;
+  }
+
+  .value {
+    font-size: 25px;
+  }
+}

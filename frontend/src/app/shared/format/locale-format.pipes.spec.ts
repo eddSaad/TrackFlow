@@ -32,6 +32,7 @@ describe('format pipes', () => {
   it('writes a day without its year', () => {
     expect(new ShortDayPipe().transform('2026-12-28', 'en')).toBe('28 December');
     expect(new ShortDayPipe().transform('2026-12-28', 'fr')).toBe('28 décembre');
+    expect(new ShortDayPipe().transform('2026-12-28', 'en', 'short')).toBe('28 Dec');
   });
 
   it('does not fail on a date that cannot be read', () => {

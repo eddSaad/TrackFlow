@@ -27,6 +27,8 @@ describe('routes', () => {
     ['DISPATCHER', '/dispatcher/arrivals', '/dispatcher/arrivals'],
     ['DISPATCHER', '/dispatcher/trips', '/dispatcher/trips'],
     ['DISPATCHER', '/dispatcher/homes', '/dispatcher/homes'],
+    ['ADMIN', '/admin', '/admin/statistics'],
+    ['ADMIN', '/admin/agencies', '/admin/agencies'],
     ['AGENT', '/agent/desk', '/agent/desk'],
     ['AGENT', '/agent/cash', '/agent/cash'],
   ])('%s opens %s', async (role, url, expected) => {
@@ -36,20 +38,24 @@ describe('routes', () => {
   it.each([
     ['AGENT', '/dispatcher/rounds', '/agent/shipments/new'],
     ['AGENT', '/dispatcher/arrivals', '/agent/shipments/new'],
-    ['ADMIN', '/dispatcher/trips', '/admin/agencies'],
+    ['ADMIN', '/dispatcher/trips', '/admin/statistics'],
     ['AGENT', '/dispatcher/homes', '/agent/shipments/new'],
-    ['ADMIN', '/dispatcher/homes', '/admin/agencies'],
+    ['ADMIN', '/dispatcher/homes', '/admin/statistics'],
     ['CUSTOMER', '/dispatcher/homes', '/customer/shipments'],
     ['DELIVERY_PERSON', '/dispatcher/homes', '/driver/log-in-again'],
     ['CUSTOMER', '/dispatcher', '/customer/shipments'],
     ['DELIVERY_PERSON', '/dispatcher', '/driver/log-in-again'],
     ['DISPATCHER', '/agent/desk', '/dispatcher/rounds'],
-    ['ADMIN', '/agent/desk', '/admin/agencies'],
+    ['ADMIN', '/agent/desk', '/admin/statistics'],
     ['DISPATCHER', '/agent/cash', '/dispatcher/rounds'],
     ['CUSTOMER', '/agent/desk', '/customer/shipments'],
     ['DELIVERY_PERSON', '/agent/desk', '/driver/log-in-again'],
     ['DISPATCHER', '/driver/deliveries', '/dispatcher/rounds'],
     ['CUSTOMER', '/driver', '/customer/shipments'],
+    ['AGENT', '/admin/statistics', '/agent/shipments/new'],
+    ['DISPATCHER', '/admin/statistics', '/dispatcher/rounds'],
+    ['DELIVERY_PERSON', '/admin/statistics', '/driver/log-in-again'],
+    ['CUSTOMER', '/admin/statistics', '/customer/shipments'],
   ])('%s cannot open %s', async (role, url, home) => {
     expect(await open(url, role)).toBe(home);
   });
@@ -72,6 +78,7 @@ describe('routes', () => {
   });
 
   it.each([
+    '/admin/statistics?days=30',
     '/dispatcher/rounds',
     '/dispatcher/homes',
     '/agent/desk',
@@ -90,7 +97,7 @@ describe('routes', () => {
   });
 
   it.each([
-    ['ADMIN', '/admin/agencies'],
+    ['ADMIN', '/admin/statistics'],
     ['AGENT', '/agent/shipments/new'],
     ['DISPATCHER', '/dispatcher/rounds'],
     ['DELIVERY_PERSON', '/driver/log-in-again'],

@@ -1,0 +1,81 @@
+<ng-container *transloco="let t">
+  <h2 class="card__title title" id="cities-title">{{ t('admin.statistics.byCity') }}</h2>
+  <ng-content />
+  @if (loading()) {
+    <p class="message message--loading">{{ t('admin.list.loading') }}</p>
+  } @else if (lines().length === 0) {
+    <p class="message">{{ t('admin.statistics.noCity') }}</p>
+  } @else {
+    <div class="scroll" role="region" tabindex="0" aria-labelledby="cities-title">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">{{ t('admin.statistics.city') }}</th>
+            <th scope="col">{{ t('admin.statistics.newParcels') }}</th>
+            <th scope="col">{{ t('admin.statistics.delivered') }}</th>
+            <th scope="col">{{ t('admin.statistics.success') }}</th>
+            <th scope="col">{{ t('admin.statistics.averageTime') }}</th>
+            <th scope="col">{{ t('admin.statistics.cash') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (line of lines(); track line.city) {
+            <tr>
+              <th scope="row">
+                <strong>{{
+                  line.city === null ? t('admin.statistics.other') : cityNames.of(line.city)
+                }}</strong>
+              </th>
+              @if (line.parcels; as parcels) {
+                <td>{{ parcels.newParcels | localNumber: language() }}</td>
+                <td>{{ parcels.delivered | localNumber: language() }}</td>
+                <td>
+                  @let percent = successPercent(parcels);
+                  @if (percent === null) {
+                    -
+                  } @else {
+                    <span class="success">
+                      {{ t('units.percent', { value: percent | localNumber: language() }) }}
+                      @if (isLow(percent)) {
+                        <app-badge tone="warning">
+                          <app-icon name="alert" [size]="16" />
+                          <span>
+                            {{ t('admin.statistics.low') }}
+                            <span class="visually-hidden">{{
+                              t('admin.statistics.lowMeaning')
+                            }}</span>
+                          </span>
+                        </app-badge>
+                      }
+                    </span>
+                  }
+                </td>
+                <td>
+                  @if (parcels.averageDeliveryHours === null) {
+                    -
+                  } @else {
+                    @let time = readableTime(parcels.averageDeliveryHours);
+                    {{ time.value | counted: time.noun }}
+                  }
+                </td>
+              } @else {
+                <td>{{ t('admin.statistics.notAvailable') }}</td>
+                <td>{{ t('admin.statistics.notAvailable') }}</td>
+                <td>{{ t('admin.statistics.notAvailable') }}</td>
+                <td>{{ t('admin.statistics.notAvailable') }}</td>
+              }
+              <td>
+                @if (line.cash !== null) {
+                  {{ t('units.mad', { value: line.cash | localNumber: language() }) }}
+                } @else {
+                  {{ cashFailed() ? t('admin.statistics.notAvailable') : '…' }}
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <p class="rule">{{ t('admin.statistics.rule') }}</p>
+</ng-container>

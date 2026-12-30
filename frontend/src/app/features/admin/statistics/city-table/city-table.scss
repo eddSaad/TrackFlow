@@ -1,0 +1,68 @@
+:host {
+  display: block;
+}
+
+.title {
+  padding: 20px 24px 16px;
+}
+
+.message,
+.rule {
+  margin: 0;
+  padding: 16px 24px;
+}
+
+// About the height of the lines, so that the page does not move much.
+.message--loading {
+  min-block-size: 320px;
+}
+
+.rule {
+  border-block-start: 1px solid var(--color-line);
+  color: var(--color-muted);
+  font-size: 15px;
+}
+
+// On a phone, the table scrolls and not the page.
+.scroll {
+  position: relative;
+  overflow-x: auto;
+
+  &:focus-visible {
+    outline: 3px solid var(--color-navy);
+    outline-offset: -3px;
+  }
+}
+
+.table {
+  min-inline-size: 760px;
+
+  :is(th, td):first-child {
+    padding-inline-start: 24px;
+  }
+
+  :is(th, td) {
+    white-space: nowrap;
+  }
+}
+
+.success {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (width < 600px) {
+  .title {
+    padding: 16px 16px 12px;
+  }
+
+  .message,
+  .rule {
+    padding-inline: 16px;
+  }
+
+  .table :is(th, td):first-child {
+    padding-inline-start: 16px;
+  }
+}

@@ -28,6 +28,7 @@ src/app/core/payments/  cash of the day: API and models
 src/app/core/transports/ agency desk and dispatch APIs, models
 src/app/core/deliveries/ home deliveries: APIs of the driver and of the dispatcher, maximum weights, models
 src/app/core/collections/ home collections: APIs of the agent, of the dispatcher and of the driver, days of a visit, models
+src/app/core/statistics/ statistics of the admin: APIs of the parcels and of the cash, models
 src/app/core/time/    day and time of the agencies (Africa/Casablanca)
 src/app/shared/format/   dates and numbers in the current language
 src/app/shared/forms/    validation messages, text rules, base of the fields
@@ -63,5 +64,6 @@ src/app/features/     pages: auth (login, activate, set-password), agent, dispat
 | `/driver/round`                       | round of the agencies, to read only                           | DELIVERY_PERSON, `VAN`                |
 | `/driver/trip`                        | trip to another city, to read only                            | DELIVERY_PERSON, `INTERCITY`          |
 | `/driver/log-in-again`                | for a token without the driver type                           | DELIVERY_PERSON                       |
+| `/admin/statistics`                   | numbers of the last 7 or 30 days (`?days=30`), day and city   | ADMIN                                 |
 | `/admin/agencies`                     | list, add, edit, deactivate the agencies                      | ADMIN                                 |
 | `/admin/staff`                        | list, add, edit, invite, deactivate the staff                 | ADMIN                                 |

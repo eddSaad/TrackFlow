@@ -1,0 +1,96 @@
+<ng-container *transloco="let t">
+  <app-page-header [heading]="t('admin.statistics.title')" />
+  <main class="page statistics">
+    <div class="period">
+      <app-choice-buttons
+        [label]="t('admin.statistics.period')"
+        [choices]="[
+          { value: 7, label: (7 | counted: 'days') },
+          { value: 30, label: (30 | counted: 'days') },
+        ]"
+        [value]="days()"
+        (valueChange)="show($event)"
+      />
+      <p class="period__dates">
+        {{
+          t('admin.statistics.dates', {
+            from: period().from | localDay: language(),
+            to: period().to | localDay: language(),
+          })
+        }}
+      </p>
+    </div>
+    <p class="visually-hidden" role="status">
+      {{ parcels.isLoading() || cash.isLoading() ? t('admin.list.loading') : '' }}
+    </p>
+
+    @let total = parcelNumbers()?.total;
+    @let failed = parcelsError() !== null;
+    <div class="numbers">
+      <app-number-tile
+        [label]="t('admin.statistics.newParcels')"
+        [hint]="t('admin.statistics.newParcelsHint')"
+        [value]="total && (total.newParcels | localNumber: language())"
+        [failed]="failed"
+      />
+      <app-number-tile
+        [label]="t('admin.statistics.delivered')"
+        [hint]="t('admin.statistics.deliveredHint')"
+        [value]="total && (total.delivered | localNumber: language())"
+        [failed]="failed"
+      />
+      @let percent = success();
+      <app-number-tile
+        [label]="t('admin.statistics.success')"
+        [hint]="t('admin.statistics.successHint')"
+        [value]="
+          total &&
+          (percent === null || percent === undefined
+            ? '-'
+            : t('units.percent', { value: percent | localNumber: language() }))
+        "
+        [failed]="failed"
+      />
+      @let money = cashNumbers();
+      <app-number-tile
+        [label]="t('admin.statistics.cash')"
+        [hint]="t('admin.statistics.cashHint')"
+        [value]="money && t('units.mad', { value: money.total | localNumber: language() })"
+        [failed]="cashError() !== null"
+      >
+        <div role="alert">{{ t('admin.statistics.cashUnavailable') }}</div>
+        <button class="button button--secondary" type="button" (click)="cash.reload()">
+          {{ t('admin.list.retry') }}
+        </button>
+      </app-number-tile>
+    </div>
+
+    @if (parcelsError(); as error) {
+      <section class="card message">
+        <app-error-notice [error]="error" [specific]="specificErrors">
+          <button class="button button--secondary" type="button" (click)="parcels.reload()">
+            {{ t('admin.list.retry') }}
+          </button>
+        </app-error-notice>
+      </section>
+    } @else {
+      <app-days-chart class="card" [days]="parcelNumbers()?.days" />
+    }
+
+    <app-city-table
+      class="card"
+      [lines]="cityLines()"
+      [loading]="parcels.isLoading()"
+      [cashFailed]="cashError() !== null || agenciesError() !== null"
+    >
+      @if (agenciesError()) {
+        <div class="agencies-error">
+          <span role="alert">{{ t('admin.statistics.agenciesUnavailable') }}</span>
+          <button class="button button--secondary" type="button" (click)="agencies.reload()">
+            {{ t('admin.list.retry') }}
+          </button>
+        </div>
+      }
+    </app-city-table>
+  </main>
+</ng-container>

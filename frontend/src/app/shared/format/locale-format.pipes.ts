@@ -23,8 +23,8 @@ export class LocalDayPipe implements PipeTransform {
 /** The same day without its year, for a day that is near. */
 @Pipe({ name: 'shortDay' })
 export class ShortDayPipe implements PipeTransform {
-  transform(day: string, language: Language): string {
-    const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', timeZone: 'UTC' };
+  transform(day: string, language: Language, month: 'long' | 'short' = 'long'): string {
+    const options: Intl.DateTimeFormatOptions = { day: 'numeric', month, timeZone: 'UTC' };
     return new Intl.DateTimeFormat(LOCALES[language], options).format(new Date(day));
   }
 }

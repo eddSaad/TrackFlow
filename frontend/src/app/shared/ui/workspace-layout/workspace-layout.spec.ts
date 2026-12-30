@@ -46,6 +46,7 @@ describe('WorkspaceLayout', () => {
     ['/dispatcher/rounds', en.dispatcher.menu.rounds],
     ['/dispatcher/arrivals', en.dispatcher.menu.arrivals],
     ['/dispatcher/trips', en.dispatcher.menu.trips],
+    ['/admin/statistics?days=30', en.admin.menu.statistics],
     ['/admin/agencies', en.admin.menu.agencies],
     ['/admin/staff?role=AGENT', en.admin.menu.staff],
   ])('on %s, marks "%s" as the current page', async (url, label) => {

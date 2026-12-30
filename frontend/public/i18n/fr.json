@@ -192,7 +192,8 @@
   "units": {
     "kg": "{{value}} kg",
     "km": "{{value}} km",
-    "mad": "{{value}} MAD"
+    "mad": "{{value}} MAD",
+    "percent": "{{value}} %"
   },
   "price": {
     "base": "Base, 5 premiers kg inclus",
@@ -793,6 +794,7 @@
   "admin": {
     "menu": {
       "label": "Administration",
+      "statistics": "Statistiques",
       "agencies": "Agences",
       "staff": "Personnel"
     },
@@ -822,6 +824,40 @@
       "reactivate": "Réactiver",
       "deactivateTitle": "Désactiver {{name}} ?",
       "deactivateAnyway": "Désactiver quand même"
+    },
+    "statistics": {
+      "title": "Statistiques",
+      "period": "Période",
+      "dates": "Du {{from}} au {{to}}",
+      "notAvailable": "Non disponible",
+      "newParcels": "Nouveaux colis",
+      "newParcelsHint": "Enregistrés pendant la période",
+      "delivered": "Livrés",
+      "deliveredHint": "À domicile ou à l’agence",
+      "success": "Réussite à domicile",
+      "successHint": "Essais qui finissent par une livraison",
+      "cash": "Argent",
+      "cashHint": "Reçu, moins les remboursements",
+      "cashUnavailable": "L’argent ne peut pas être affiché maintenant.",
+      "parcelsUnavailable": {
+        "title": "Les colis ne peuvent pas être affichés maintenant.",
+        "text": "Réessayez dans quelques minutes."
+      },
+      "agenciesUnavailable": "L’argent de chaque ville ne peut pas être affiché maintenant.",
+      "perDay": "Nouveaux colis par jour",
+      "showNumbers": "Afficher les chiffres",
+      "showChart": "Afficher le graphique",
+      "day": "Jour",
+      "noParcel": "Aucun colis n’a été enregistré pendant cette période.",
+      "summary": "{{total}} pendant la période. Jour le plus haut : {{day}}, avec {{highest}}.",
+      "byCity": "Par ville",
+      "city": "Ville",
+      "averageTime": "Délai moyen",
+      "other": "Autre",
+      "low": "Faible",
+      "lowMeaning": "(moins de 80 %)",
+      "noCity": "Aucune ville n’a de colis ou d’argent pendant cette période.",
+      "rule": "Les nouveaux colis et l’argent comptent dans la ville de départ du colis. Les livraisons comptent dans la ville d’arrivée. « Faible » veut dire moins de 80 %."
     },
     "agencies": {
       "title": "Agences",
@@ -926,6 +962,14 @@
       "few": "{{count}} jours",
       "many": "{{count}} jours",
       "other": "{{count}} jours"
+    },
+    "hours": {
+      "zero": "{{count}} heure",
+      "one": "{{count}} heure",
+      "two": "{{count}} heures",
+      "few": "{{count}} heures",
+      "many": "{{count}} heures",
+      "other": "{{count}} heures"
     },
     "calls": {
       "zero": "{{count}} appel",
