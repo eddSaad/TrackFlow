@@ -214,7 +214,7 @@ agent records ──▶ dispatcher gives ──▶ driver at the door ──▶ 
 - One event for each amount, in the outbox with the change of the shipment. A refund of 0 has no event. `shipment` never calls `payment`: when `payment` is stopped the agencies still work, and the movements arrive when it starts again.
 - `payment` saves one movement for each event, with the id of the event: a duplicate is ignored. A movement is never updated or deleted. An invalid event goes to `shipment.cash.DLT` at once. When the database is unavailable, the event waits: a new try every 5 seconds, without limit, and never the dead-letter topic. After any other failure there are 3 more tries, 1 second apart, before the dead-letter topic.
 - The cash of the day is always the one of the agency of the JWT: `total` = `received` (`SHIPMENT_PAID` and `RETURN_FEE`) - `givenBack` (`REFUND`). The amounts are positive, the type gives the direction. `COLLECTED_AT_HOME` is saved with the origin agency and the driver, but it is never in the cash of the day: the driver brings it to the warehouse.
-- **Deploy `payment` before `shipment`**: an old `payment` does not know `COLLECTED_AT_HOME` and would send these events to the dead-letter topic. On a database created before this type, also run the update script first (see [Getting started](#getting-started)).
+- **Deploy `payment` before `shipment`**: an old `payment` does not know `COLLECTED_AT_HOME` and would send these events to the dead-letter topic.
 - Settings:
 
   | Property | Value | Meaning |
@@ -452,11 +452,7 @@ Prerequisites: Java 21.0.13 or later (older versions still have Morocco at UTC+1
    docker compose exec -T oracle bash < scripts/oracle/02-create-payment-user.sh
    ```
 
-   On a database created before the collections at home, run this script once, before the new version of `payment` starts. It drops the old check constraint that refuses the cash type `COLLECTED_AT_HOME`, because `ddl-auto=update` never changes it. It can run twice, and a new volume does not need it:
-
-   ```bash
-   docker compose exec -T oracle sqlplus -s / as sysdba < scripts/oracle-updates/01-allow-cash-collected-at-home.sql
-   ```
+   A database created before Flyway needs one special first start: see [Database migrations](#database-migrations).
 
 3. Start the backend:
 
@@ -489,7 +485,45 @@ To run one service alone, use `./mvnw spring-boot:run` from its folder.
 
    All emails can be read in Mailpit at http://localhost:8025.
 
-`identity`, `shipment`, `network` and `payment` update their schema at startup (`spring.jpa.hibernate.ddl-auto=update`). `identity` creates the first admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD` when none exists.
+`identity`, `shipment`, `network` and `payment` create and update their tables at startup, with [Flyway](#database-migrations). `identity` creates the first admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD` when none exists.
+
+## Database migrations
+
+`identity`, `network`, `shipment` and `payment` create their Oracle tables with Flyway, from the scripts of `src/main/resources/db/migration`. At each start, Flyway runs the scripts that are new for this database, then Hibernate only compares the tables with the entities (`ddl-auto=validate`): the service does not start when a column is missing or has another type.
+
+- `V1__create_<service>_tables.sql` creates the tables. `V2__drop_enum_check_constraints.sql` drops the old check constraints that Hibernate created on the enum columns, which refused each new value.
+- `identity` and `shipment` share one schema. Each service has its own history table, `flyway_schema_history_<service>`, and its scripts contain only its own tables.
+- The unit tests use H2 without Flyway, because the scripts are for Oracle. `MigrationIT` runs them on a real Oracle.
+
+**Add a migration**: change the entity, and add a new file with the next number, for example `V3__add_customer_language.sql`. Never change a file that already ran: Flyway keeps its checksum, and the service would not start. A new column on a table with rows must be nullable or have a default value. Then run `./mvnw test -Dtest=MigrationIT` in the service.
+
+The keys, the foreign keys and some unique constraints have a clear name (`pk_users`, `fk_customers_user`) only on a database created by Flyway: on an older one, they have names given by Hibernate or Oracle. A migration that drops one of them must find it in `user_constraints`, as V2 does.
+
+**First start on a database created before Flyway** (one time only): its tables already exist, so mark them as version 1. Make a backup first, then:
+
+```bash
+docker compose up -d oracle kafka
+SPRING_FLYWAY_BASELINEVERSION=1 scripts/start-backend.sh identity network shipment payment
+```
+
+V1 does not run, V2 runs, and the rows do not change. The next starts need no variable. Never give this variable on a new database that already has the tables of another service: V1 would not run.
+
+Without the variable, this first start fails on V1 with `ORA-00955` (the name is already used) and changes no table, but the history of the service then exists and the variable has no effect any more. Drop only this history table, `DROP TABLE "flyway_schema_history_<service>"`, and start again with the variable.
+
+**If a migration fails**: Oracle has no rollback for the changes of tables, so the statements before the error stay, and Flyway refuses to start the service until it is repaired.
+
+1. Read the error in `logs/<service>.log`: it gives the file, the line and the ORA code.
+2. Connect with the user of the service, and undo by hand the statements that ran before the error.
+3. Delete the failed line of the history. The names need the quotes:
+
+   ```sql
+   DELETE FROM "flyway_schema_history_<service>" WHERE "success" = 0;
+   COMMIT;
+   ```
+
+4. Correct the file, which never succeeded on this database, and start the service again. If it already succeeded on another one, add a new file instead.
+
+To avoid most of this, write one change of table per file. Never run Flyway `clean`, which deletes the whole schema: it is disabled.
 
 ## Tests
 
@@ -500,6 +534,7 @@ To run one service alone, use `./mvnw spring-boot:run` from its folder.
 - `identity`: customer, staff, drivers, password, login, customer activation and JWT tests, on H2 with real transactions.
 - `shipment`: price, date and status unit tests, plus API tests on H2 (quote, creation, cancel, full paths, rounds, trips, arrivals, agency desk, home deliveries, collections at home, driver, cash, customer list, public page, data of the emails, statistics, simultaneous requests, access); the other services and Kafka are mocked.
 - `tracking`: controller, service and exception handler tests. The Kafka consumer test uses Testcontainers (Kafka, MongoDB) and runs only with `./mvnw test -Dtest=ShipmentEventConsumerIT`.
+- `identity`, `network`, `shipment`, `payment`: `MigrationIT` tests the Flyway scripts with Testcontainers (Oracle, about 2 GB of memory and 3 GB of disk). It runs only with `./mvnw test -Dtest=MigrationIT`, one service at a time on a small laptop.
 - `network`: API, security, distance and starting data tests on H2.
 - `payment`: consumer, cash of the day, statistics and access tests on H2. The test with a real Kafka uses Testcontainers and runs only with `./mvnw test -Dtest=CashEventConsumerIT`.
 - `gateway`: application context test and route tests (`network`, `staff`, `payment`, public URLs).
@@ -512,8 +547,9 @@ To run one service alone, use `./mvnw spring-boot:run` from its folder.
 `.github/workflows/ci.yml` runs on every push, and on the pull requests to `main`:
 
 1. The unit tests of the 8 services, without the `*IT` tests, and the lint, the tests and the build of the frontend. No `.env` is needed.
-2. When all of them pass, one Docker image per application is built.
-3. Only on a push to `main`, the images are published to `ghcr.io/eddsaad/trackflow/<application>`, with the tags `latest` and the SHA of the commit.
+2. The migrations of `identity`, `network`, `shipment` and `payment` on a real Oracle (`MigrationIT`).
+3. When all of them pass, one Docker image per application is built.
+4. Only on a push to `main`, the images are published to `ghcr.io/eddsaad/trackflow/<application>`, with the tags `latest` and the SHA of the commit.
 
 To build one image:
 
@@ -525,4 +561,4 @@ An image contains no `.env`: give the variables of [Getting started](#getting-st
 
 ## Tech stack
 
-Java 21, Spring Boot 4, Spring Security (OAuth2 resource server), Spring Data JPA, Spring Data MongoDB, Spring Kafka, Spring Cloud Gateway (WebMVC), Resilience4j, Netflix Eureka, jjwt, Spring Mail, Thymeleaf, OpenFeign, Oracle (ojdbc11), MongoDB, Apache Kafka, Testcontainers, Lombok, Maven, Docker Compose.
+Java 21, Spring Boot 4, Spring Security (OAuth2 resource server), Spring Data JPA, Spring Data MongoDB, Spring Kafka, Spring Cloud Gateway (WebMVC), Resilience4j, Netflix Eureka, jjwt, Spring Mail, Thymeleaf, OpenFeign, Oracle (ojdbc11), Flyway, MongoDB, Apache Kafka, Testcontainers, Lombok, Maven, Docker Compose.

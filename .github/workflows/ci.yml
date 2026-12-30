@@ -32,6 +32,26 @@ jobs:
       # Surefire ignores the *IT tests by default
       - run: ./mvnw -B -ntp test
 
+  migrations:
+    name: Migrations ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [identity, network, shipment, payment]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: ${{ matrix.app }}/pom.xml
+      - run: ./mvnw -B -ntp test -Dtest=MigrationIT
+
   frontend:
     name: Test frontend
     runs-on: ubuntu-latest
@@ -52,7 +72,7 @@ jobs:
 
   images:
     name: Image ${{ matrix.app }}
-    needs: [backend, frontend]
+    needs: [backend, migrations, frontend]
     runs-on: ubuntu-latest
     permissions:
       contents: read
